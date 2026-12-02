@@ -1,0 +1,2806 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerShow · guida interattiva</title>
+<meta name="generator" content="PowerShow (PRSW)">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Space+Grotesk:wght@400;700&display=swap">
+<style>
+:root {
+  --sfondo: #0b0b0f;
+  --superficie: #18171d;
+  --testo: #f3ede4;
+  --debole: #8c857c;
+  --accento: #f2a516;
+  --accento2: #7dd3fc;
+  --f-titoli: 'Inter', system-ui, sans-serif;
+  --f-corpo: 'Inter', system-ui, sans-serif;
+}
+@property --p { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+.palco { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; perspective: 2400px; }
+.slide { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; display: none; overflow: hidden; perspective: 1800px; }
+.slide.attiva { display: block; z-index: 2; }
+.slide.uscente { display: block; z-index: 1; }
+.palco.tela { background: var(--sfondo); }
+.tela .mondo { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.tela .slide { display: block; transform-origin: 50% 50%; }
+.slide.veneziana { -webkit-mask-image: linear-gradient(90deg, #000 var(--p), transparent var(--p)); mask-image: linear-gradient(90deg, #000 var(--p), transparent var(--p)); -webkit-mask-size: 160px 100%; mask-size: 160px 100%; }
+.el { position: absolute; box-sizing: border-box; }
+.el.testo { white-space: pre-wrap; overflow-wrap: anywhere; }
+.el.immagine { overflow: hidden; }
+.el.immagine img { display: block; width: 100%; height: 100%; object-fit: var(--fit, cover); }
+.el.tracciato svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.el.tracciato path { stroke-dasharray: 1; stroke-linecap: round; stroke-linejoin: round; }
+[data-clic] { cursor: pointer; }
+.el.video video { display: block; width: 100%; height: 100%; object-fit: var(--fit, cover); }
+.el.incorpora iframe { display: block; width: 100%; height: 100%; border: 0; }
+.el.incorpora .ph, .el.video .ph { display: grid; place-items: center; width: 100%; height: 100%; background: #0008; color: #fff; font: 600 28px system-ui, sans-serif; text-align: center; padding: 20px; }
+.el.audio { display: flex; align-items: center; justify-content: center; gap: .4em; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font: 600 22px system-ui, sans-serif; overflow: hidden; }
+.el.grafico .gr { display: flex; width: 100%; height: 100%; gap: .6em; }
+.el.grafico .gb { background: var(--gc); }
+.el.grafico .gi:nth-child(even) .gb { background: var(--gc2, var(--gc)); }
+.el.grafico .gv { font-weight: 700; white-space: nowrap; }
+.el.grafico .gl { opacity: .75; font-size: .8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.gr-colonne .gi { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.gr-colonne .gt { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.gr-colonne .gb { width: 100%; height: var(--v); border-radius: .25em .25em 0 0; transform-origin: 50% 100%; }
+.gr-barre { flex-direction: column; justify-content: space-around; }
+.gr-barre .gi { display: grid; grid-template-columns: 26% 1fr auto; align-items: center; gap: .5em; flex: 1; min-height: 0; }
+.gr-barre .gl { text-align: right; }
+.gr-barre .gt { height: 70%; }
+.gr-barre .gb { height: 100%; width: var(--v); border-radius: 0 .25em .25em 0; transform-origin: 0 50%; }
+.el.audio:not([data-mostra]) { opacity: 0; pointer-events: none; }
+#prsw-barra { position: fixed; left: 0; bottom: 0; height: 5px; width: 0; z-index: 8; background: var(--accento); transition: width .5s cubic-bezier(.16,1,.3,1); }
+#prsw-segnale { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 9; padding: 10px 16px; border-radius: 9px; background: #f3ede4; color: #111; font: 500 15px system-ui, sans-serif; opacity: 0; pointer-events: none; }
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  html, body { height: auto; overflow: visible; }
+  .palco, .mondo { position: static; transform: none !important; height: auto; }
+  .slide { position: relative; display: block; width: 1920px; height: 1080px; break-after: page; transform: none !important; left: 0 !important; top: 0 !important; }
+  .el { visibility: visible !important; }
+}
+
+/* slide 1 */
+#copertina { background-color: var(--sfondo); }
+#copertina__riga1 {
+  left: 260px;
+  top: 300px;
+  width: 1400px;
+  height: 4px;
+  background-color: var(--accento);
+  border-radius: 0px;
+}
+#copertina__titolo {
+  left: 260px;
+  top: 330px;
+  width: 1400px;
+  height: 260px;
+  font-family: var(--f-titoli);
+  font-size: 230px;
+  font-weight: 800;
+  line-height: 1;
+  color: transparent;
+  text-align: center;
+  background-image: linear-gradient(100deg, var(--testo), var(--accento));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+#copertina__riga2 {
+  left: 260px;
+  top: 610px;
+  width: 1400px;
+  height: 2px;
+  background-color: var(--debole);
+  border-radius: 0px;
+}
+#copertina__sottotitolo {
+  left: 260px;
+  top: 640px;
+  width: 1400px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#copertina__versione {
+  left: 860px;
+  top: 760px;
+  width: 200px;
+  height: 64px;
+  font-family: var(--f-corpo);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 999px;
+}
+#copertina__scarabocchio {
+  left: 660px;
+  top: 850px;
+  width: 600px;
+  height: 50px;
+}
+#copertina__avanti {
+  left: 460px;
+  top: 960px;
+  width: 1000px;
+  height: 40px;
+  font-family: var(--f-corpo);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+/* slide 2 */
+#idea { background-color: var(--sfondo); }
+#idea__titolo {
+  left: 120px;
+  top: 90px;
+  width: 700px;
+  height: 110px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1;
+  color: transparent;
+  text-align: left;
+  background-image: linear-gradient(100deg, var(--testo), var(--accento));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+#idea__riga1 {
+  left: 120px;
+  top: 220px;
+  width: 1680px;
+  height: 4px;
+  background-color: var(--accento);
+  border-radius: 0px;
+}
+#idea__idea1 {
+  left: 120px;
+  top: 270px;
+  width: 1680px;
+  height: 80px;
+  font-family: var(--f-titoli);
+  font-size: 60px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#idea__p1 {
+  left: 120px;
+  top: 470px;
+  width: 1500px;
+  height: 70px;
+  font-family: var(--f-corpo);
+  font-size: 52px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#idea__p2 {
+  left: 120px;
+  top: 580px;
+  width: 1500px;
+  height: 70px;
+  font-family: var(--f-corpo);
+  font-size: 52px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#idea__p3 {
+  left: 120px;
+  top: 690px;
+  width: 1500px;
+  height: 70px;
+  font-family: var(--f-corpo);
+  font-size: 52px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#idea__clicca {
+  left: 120px;
+  top: 900px;
+  width: 1200px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--accento);
+  text-align: left;
+}
+/* slide 3 */
+#entrate { background-color: var(--sfondo); }
+#entrate__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#entrate__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#entrate__e0 {
+  left: 100px;
+  top: 320px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e1 {
+  left: 540px;
+  top: 320px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e2 {
+  left: 980px;
+  top: 320px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e3 {
+  left: 1420px;
+  top: 320px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e4 {
+  left: 100px;
+  top: 550px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e5 {
+  left: 540px;
+  top: 550px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e6 {
+  left: 980px;
+  top: 550px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e7 {
+  left: 1420px;
+  top: 550px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e8 {
+  left: 100px;
+  top: 780px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e9 {
+  left: 540px;
+  top: 780px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e10 {
+  left: 980px;
+  top: 780px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e11 {
+  left: 1420px;
+  top: 780px;
+  width: 400px;
+  height: 190px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 4.75;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+/* slide 4 */
+#cinetico { background-color: var(--superficie); }
+#cinetico__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#cinetico__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#cinetico__t1 {
+  left: 120px;
+  top: 330px;
+  width: 1680px;
+  height: 90px;
+  font-family: var(--f-titoli);
+  font-size: 70px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#cinetico__t2 {
+  left: 120px;
+  top: 460px;
+  width: 1680px;
+  height: 90px;
+  font-family: var(--f-titoli);
+  font-size: 70px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--accento2);
+  text-align: left;
+}
+#cinetico__t3 {
+  left: 120px;
+  top: 590px;
+  width: 1680px;
+  height: 90px;
+  font-family: var(--f-titoli);
+  font-size: 70px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--accento);
+  text-align: left;
+  letter-spacing: 0.05em;
+}
+#cinetico__t4 {
+  left: 120px;
+  top: 720px;
+  width: 1680px;
+  height: 90px;
+  font-family: var(--f-titoli);
+  font-size: 70px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#cinetico__t5 {
+  left: 120px;
+  top: 850px;
+  width: 1680px;
+  height: 90px;
+  font-family: var(--f-titoli);
+  font-size: 70px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+  font-style: italic;
+}
+/* slide 5 */
+#curve { background-color: var(--sfondo); }
+#curve__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#curve__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#curve__l0 {
+  left: 120px;
+  top: 330px;
+  width: 300px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--debole);
+  text-align: left;
+}
+#curve__g0 {
+  left: 470px;
+  top: 358px;
+  width: 1240px;
+  height: 4px;
+  background-color: var(--superficie);
+  border-radius: 0px;
+}
+#curve__c0 {
+  left: 440px;
+  top: 330px;
+  width: 60px;
+  height: 60px;
+  background-color: var(--accento);
+  border-radius: 50%;
+}
+#curve__l1 {
+  left: 120px;
+  top: 460px;
+  width: 300px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--debole);
+  text-align: left;
+}
+#curve__g1 {
+  left: 470px;
+  top: 488px;
+  width: 1240px;
+  height: 4px;
+  background-color: var(--superficie);
+  border-radius: 0px;
+}
+#curve__c1 {
+  left: 440px;
+  top: 460px;
+  width: 60px;
+  height: 60px;
+  background-color: var(--accento2);
+  border-radius: 50%;
+}
+#curve__l2 {
+  left: 120px;
+  top: 590px;
+  width: 300px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--debole);
+  text-align: left;
+}
+#curve__g2 {
+  left: 470px;
+  top: 618px;
+  width: 1240px;
+  height: 4px;
+  background-color: var(--superficie);
+  border-radius: 0px;
+}
+#curve__c2 {
+  left: 440px;
+  top: 590px;
+  width: 60px;
+  height: 60px;
+  background-color: var(--accento);
+  border-radius: 50%;
+}
+#curve__l3 {
+  left: 120px;
+  top: 720px;
+  width: 300px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--debole);
+  text-align: left;
+}
+#curve__g3 {
+  left: 470px;
+  top: 748px;
+  width: 1240px;
+  height: 4px;
+  background-color: var(--superficie);
+  border-radius: 0px;
+}
+#curve__c3 {
+  left: 440px;
+  top: 720px;
+  width: 60px;
+  height: 60px;
+  background-color: var(--accento2);
+  border-radius: 50%;
+}
+#curve__l4 {
+  left: 120px;
+  top: 850px;
+  width: 300px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--debole);
+  text-align: left;
+}
+#curve__g4 {
+  left: 470px;
+  top: 878px;
+  width: 1240px;
+  height: 4px;
+  background-color: var(--superficie);
+  border-radius: 0px;
+}
+#curve__c4 {
+  left: 440px;
+  top: 850px;
+  width: 60px;
+  height: 60px;
+  background-color: var(--accento);
+  border-radius: 50%;
+}
+/* slide 6 */
+#movimento { background-color: var(--sfondo); }
+#movimento__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#movimento__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#movimento__lp {
+  left: 120px;
+  top: 920px;
+  width: 700px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#movimento__freccia {
+  left: 150px;
+  top: 760px;
+  width: 110px;
+  height: 70px;
+  background-color: var(--accento);
+  border-radius: 0px;
+  clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%);
+}
+#movimento__lf {
+  left: 1320px;
+  top: 920px;
+  width: 500px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#movimento__quadro {
+  left: 1420px;
+  top: 440px;
+  width: 300px;
+  height: 300px;
+  background-color: var(--accento2);
+  border-radius: 40px;
+}
+/* slide 7 */
+#loop { background-color: var(--sfondo); }
+#loop__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#loop__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#loop__f0 {
+  left: 230px;
+  top: 340px;
+  width: 140px;
+  height: 140px;
+  background-color: var(--accento);
+  border-radius: 24px;
+}
+#loop__n0 {
+  left: 150px;
+  top: 510px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f1 {
+  left: 650px;
+  top: 340px;
+  width: 140px;
+  height: 140px;
+  background-color: var(--accento2);
+  border-radius: 50%;
+}
+#loop__n1 {
+  left: 570px;
+  top: 510px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f2 {
+  left: 1070px;
+  top: 340px;
+  width: 140px;
+  height: 140px;
+  background-color: var(--accento);
+  border-radius: 24px;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+#loop__n2 {
+  left: 990px;
+  top: 510px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f3 {
+  left: 1490px;
+  top: 340px;
+  width: 140px;
+  height: 140px;
+  background-color: var(--accento2);
+  border-radius: 24px;
+}
+#loop__n3 {
+  left: 1410px;
+  top: 510px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f4 {
+  left: 230px;
+  top: 630px;
+  width: 140px;
+  height: 140px;
+  background-color: var(--accento);
+  border-radius: 50%;
+}
+#loop__n4 {
+  left: 150px;
+  top: 800px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f5 {
+  left: 650px;
+  top: 630px;
+  width: 140px;
+  height: 140px;
+  background-color: var(--accento2);
+  border-radius: 24px;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+#loop__n5 {
+  left: 570px;
+  top: 800px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f6 {
+  left: 1070px;
+  top: 630px;
+  width: 140px;
+  height: 140px;
+  background-color: var(--accento);
+  border-radius: 24px;
+}
+#loop__n6 {
+  left: 990px;
+  top: 800px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f7 {
+  left: 1490px;
+  top: 630px;
+  width: 140px;
+  height: 140px;
+  background-color: var(--accento2);
+  border-radius: 50%;
+}
+#loop__n7 {
+  left: 1410px;
+  top: 800px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__onda {
+  left: 120px;
+  top: 960px;
+  width: 1680px;
+  height: 70px;
+  font-family: var(--f-titoli);
+  font-size: 50px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--accento);
+  text-align: center;
+}
+/* slide 8 */
+#forme { background-color: var(--sfondo); }
+#forme__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#forme__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#forme__s0 {
+  left: 120px;
+  top: 320px;
+  width: 210px;
+  height: 210px;
+  background-color: var(--accento);
+  border-radius: 0px;
+  background-image: linear-gradient(90deg, var(--accento), var(--accento2));
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+#forme__s1 {
+  left: 365px;
+  top: 320px;
+  width: 210px;
+  height: 210px;
+  background-color: var(--accento2);
+  border-radius: 0px;
+  background-image: linear-gradient(0deg, var(--accento2), var(--accento));
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+#forme__s2 {
+  left: 610px;
+  top: 320px;
+  width: 210px;
+  height: 210px;
+  background-color: var(--accento);
+  border-radius: 0px;
+  background-image: linear-gradient(135deg, var(--accento), #ff5a7a);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+#forme__s3 {
+  left: 855px;
+  top: 320px;
+  width: 210px;
+  height: 210px;
+  background-color: #ffd166;
+  border-radius: 0px;
+  background-image: radial-gradient(circle, #ffd166, var(--accento));
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+#forme__s4 {
+  left: 1100px;
+  top: 320px;
+  width: 210px;
+  height: 120px;
+  background-color: var(--accento2);
+  border-radius: 0px;
+  background-image: linear-gradient(0deg, var(--accento2), #a78bfa);
+  clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%);
+}
+#forme__s5 {
+  left: 1345px;
+  top: 320px;
+  width: 210px;
+  height: 210px;
+  background-color: #a78bfa;
+  border-radius: 0px;
+  background-image: linear-gradient(160deg, #a78bfa, var(--accento2));
+  clip-path: polygon(0 0, 100% 0, 100% 75%, 32% 75%, 14% 100%, 16% 75%, 0 75%);
+}
+#forme__s6 {
+  left: 1590px;
+  top: 320px;
+  width: 210px;
+  height: 120px;
+  background-color: var(--accento);
+  border-radius: 9999px;
+  background-image: linear-gradient(90deg, var(--accento), var(--accento2));
+}
+#forme__grad {
+  left: 120px;
+  top: 610px;
+  width: 1160px;
+  height: 110px;
+  font-family: var(--f-titoli);
+  font-size: 84px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: transparent;
+  text-align: left;
+  background-image: linear-gradient(90deg, var(--accento), var(--accento2));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+#forme__fa {
+  left: 1330px;
+  top: 560px;
+  width: 300px;
+  height: 300px;
+  background-color: var(--accento);
+  border-radius: 50%;
+}
+#forme__fb {
+  left: 1500px;
+  top: 640px;
+  width: 300px;
+  height: 300px;
+  background-color: var(--accento2);
+  border-radius: 50%;
+  mix-blend-mode: difference;
+}
+#forme__lfus {
+  left: 1330px;
+  top: 960px;
+  width: 470px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+/* slide 9 */
+#grafici { background-color: var(--superficie); }
+#grafici__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#grafici__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#grafici__colonne {
+  left: 120px;
+  top: 320px;
+  width: 800px;
+  height: 640px;
+  font-family: var(--f-corpo);
+  font-size: 30px;
+  color: var(--testo);
+  --gc: var(--accento);
+}
+#grafici__barre {
+  left: 1020px;
+  top: 360px;
+  width: 780px;
+  height: 520px;
+  font-family: var(--f-corpo);
+  font-size: 30px;
+  color: var(--testo);
+  --gc: var(--accento2);
+  --gc2: var(--accento);
+}
+/* slide 10 */
+#passi { background-color: var(--sfondo); }
+#passi__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#passi__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#passi__a {
+  left: 160px;
+  top: 460px;
+  width: 1600px;
+  height: 160px;
+  font-family: var(--f-titoli);
+  font-size: 110px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: center;
+}
+#passi__b {
+  left: 160px;
+  top: 460px;
+  width: 1600px;
+  height: 160px;
+  font-family: var(--f-titoli);
+  font-size: 110px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--accento2);
+  text-align: center;
+}
+#passi__c {
+  left: 160px;
+  top: 460px;
+  width: 1600px;
+  height: 160px;
+  font-family: var(--f-titoli);
+  font-size: 110px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--accento);
+  text-align: center;
+}
+#passi__clicca {
+  left: 860px;
+  top: 800px;
+  width: 200px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+/* slide 11 */
+#profondita { background-color: var(--superficie); }
+#profondita__lontano {
+  left: 1080px;
+  top: 140px;
+  width: 700px;
+  height: 700px;
+  translate: calc(var(--mx, 0) * 54.00px) calc(var(--my, 0) * 54.00px) -900px;
+  opacity: 0.8;
+  background-color: var(--accento2);
+  border-radius: 50%;
+}
+#profondita__medio {
+  left: 980px;
+  top: 420px;
+  width: 460px;
+  height: 400px;
+  translate: calc(var(--mx, 0) * 18.00px) calc(var(--my, 0) * 18.00px) -300px;
+  background-color: var(--accento);
+  border-radius: 0px;
+  background-image: linear-gradient(135deg, var(--accento), #ff5a7a);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+#profondita__tit {
+  left: 120px;
+  top: 330px;
+  width: 1000px;
+  height: 170px;
+  translate: calc(var(--mx, 0) * -5.40px) calc(var(--my, 0) * -5.40px) 90px;
+  font-family: var(--f-titoli);
+  font-size: 150px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#profondita__sot {
+  left: 120px;
+  top: 540px;
+  width: 860px;
+  height: 110px;
+  translate: calc(var(--mx, 0) * -2.40px) calc(var(--my, 0) * -2.40px) 40px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+/* slide 12 */
+#interazione { background-color: var(--sfondo); }
+#interazione__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#interazione__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#interazione__b1 {
+  left: 120px;
+  top: 360px;
+  width: 720px;
+  height: 110px;
+  font-family: var(--f-corpo);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 2.5;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 999px;
+}
+#interazione__b2 {
+  left: 120px;
+  top: 520px;
+  width: 720px;
+  height: 110px;
+  font-family: var(--f-corpo);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 2.5;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento2);
+  padding: 0.15em 0.3em;
+  border-radius: 999px;
+}
+#interazione__b3 {
+  left: 120px;
+  top: 680px;
+  width: 720px;
+  height: 110px;
+  font-family: var(--f-corpo);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 2.5;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 999px;
+}
+#interazione__voce {
+  left: 1200px;
+  top: 330px;
+  width: 460px;
+  height: 460px;
+  background-color: var(--accento);
+  border-radius: 50%;
+  background-image: radial-gradient(circle, var(--accento), #ff5a7a);
+}
+#interazione__lvoce {
+  left: 1100px;
+  top: 830px;
+  width: 660px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+/* slide 13 */
+#media { background-color: var(--sfondo); }
+#media__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#media__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#media__q0 {
+  left: 120px;
+  top: 320px;
+  width: 530px;
+  height: 640px;
+  background-color: var(--superficie);
+  border-radius: 28px;
+}
+#media__h0 {
+  left: 164px;
+  top: 364px;
+  width: 442px;
+  height: 70px;
+  font-family: var(--f-titoli);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--accento);
+  text-align: left;
+}
+#media__c0 {
+  left: 164px;
+  top: 460px;
+  width: 442px;
+  height: 460px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--testo);
+  text-align: left;
+}
+#media__q1 {
+  left: 690px;
+  top: 320px;
+  width: 530px;
+  height: 640px;
+  background-color: var(--superficie);
+  border-radius: 28px;
+}
+#media__h1 {
+  left: 734px;
+  top: 364px;
+  width: 442px;
+  height: 70px;
+  font-family: var(--f-titoli);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--accento);
+  text-align: left;
+}
+#media__c1 {
+  left: 734px;
+  top: 460px;
+  width: 442px;
+  height: 460px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--testo);
+  text-align: left;
+}
+#media__q2 {
+  left: 1260px;
+  top: 320px;
+  width: 530px;
+  height: 640px;
+  background-color: var(--superficie);
+  border-radius: 28px;
+}
+#media__h2 {
+  left: 1304px;
+  top: 364px;
+  width: 442px;
+  height: 70px;
+  font-family: var(--f-titoli);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--accento);
+  text-align: left;
+}
+#media__c2 {
+  left: 1304px;
+  top: 460px;
+  width: 442px;
+  height: 460px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--testo);
+  text-align: left;
+}
+/* slide 14 */
+#dalvivo { background-color: var(--superficie); }
+#dalvivo__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#dalvivo__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#dalvivo__k0 {
+  left: 120px;
+  top: 330px;
+  width: 130px;
+  height: 130px;
+  font-family: var(--f-corpo);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 2;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#dalvivo__d0 {
+  left: 280px;
+  top: 370px;
+  width: 380px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#dalvivo__k1 {
+  left: 690px;
+  top: 330px;
+  width: 130px;
+  height: 130px;
+  font-family: var(--f-corpo);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 2;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#dalvivo__d1 {
+  left: 850px;
+  top: 370px;
+  width: 380px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#dalvivo__k2 {
+  left: 1260px;
+  top: 330px;
+  width: 130px;
+  height: 130px;
+  font-family: var(--f-corpo);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 2;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#dalvivo__d2 {
+  left: 1420px;
+  top: 370px;
+  width: 380px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#dalvivo__k3 {
+  left: 120px;
+  top: 540px;
+  width: 130px;
+  height: 130px;
+  font-family: var(--f-corpo);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 2;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#dalvivo__d3 {
+  left: 280px;
+  top: 580px;
+  width: 380px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#dalvivo__k4 {
+  left: 690px;
+  top: 540px;
+  width: 130px;
+  height: 130px;
+  font-family: var(--f-corpo);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 2;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#dalvivo__d4 {
+  left: 850px;
+  top: 580px;
+  width: 380px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#dalvivo__k5 {
+  left: 1260px;
+  top: 540px;
+  width: 130px;
+  height: 130px;
+  font-family: var(--f-corpo);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 2;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#dalvivo__d5 {
+  left: 1420px;
+  top: 580px;
+  width: 380px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#dalvivo__k6 {
+  left: 120px;
+  top: 750px;
+  width: 130px;
+  height: 130px;
+  font-family: var(--f-corpo);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 2;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#dalvivo__d6 {
+  left: 280px;
+  top: 790px;
+  width: 380px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#dalvivo__k7 {
+  left: 690px;
+  top: 750px;
+  width: 130px;
+  height: 130px;
+  font-family: var(--f-corpo);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 2;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#dalvivo__d7 {
+  left: 850px;
+  top: 790px;
+  width: 380px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#dalvivo__k8 {
+  left: 1260px;
+  top: 750px;
+  width: 130px;
+  height: 130px;
+  font-family: var(--f-corpo);
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 2;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#dalvivo__d8 {
+  left: 1420px;
+  top: 790px;
+  width: 380px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+/* slide 15 */
+#codice { background-color: var(--sfondo); }
+#codice__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#codice__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#codice__codice {
+  left: 120px;
+  top: 320px;
+  width: 860px;
+  height: 560px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--accento2);
+  text-align: left;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 24px;
+  padding: 40px;
+  font-family: ui-monospace, Menlo, monospace;
+}
+#codice__e1 {
+  left: 1060px;
+  top: 360px;
+  width: 760px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#codice__e2 {
+  left: 1060px;
+  top: 470px;
+  width: 760px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#codice__e3 {
+  left: 1060px;
+  top: 580px;
+  width: 760px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#codice__e4 {
+  left: 1060px;
+  top: 690px;
+  width: 760px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#codice__e5 {
+  left: 1060px;
+  top: 800px;
+  width: 760px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+/* slide 16 */
+#fine { background-color: var(--testo); }
+#fine__alone {
+  left: 660px;
+  top: 140px;
+  width: 600px;
+  height: 600px;
+  opacity: 0.9;
+  background-color: var(--accento);
+  border-radius: 50%;
+  background-image: radial-gradient(circle, var(--accento), var(--accento2));
+}
+#fine__fine {
+  left: 160px;
+  top: 330px;
+  width: 1600px;
+  height: 200px;
+  font-family: var(--f-titoli);
+  font-size: 170px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--sfondo);
+  text-align: center;
+}
+#fine__sug {
+  left: 160px;
+  top: 780px;
+  width: 1600px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#fine__ricomincia {
+  left: 760px;
+  top: 890px;
+  width: 400px;
+  height: 70px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.8;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento);
+  padding: 0.15em 0.3em;
+  border-radius: 999px;
+}
+</style>
+</head>
+<body data-parallasse="1">
+<main class="palco" id="palco">
+  <section class="slide" id="copertina" data-transizione="dissolvenza" data-durata="700" data-note="Copertina. Il titolo entra lettera per lettera dal centro con una curva a molla (scheda Anima → Testo, Ordine, Curva). Le righe usano «Si allunga», lo scarabocchio «Si disegna» (fatto con la penna ✎), l'etichetta «Rimbalzo» più il loop «Fluttua».">
+    <div class="el forma" id="copertina__riga1" data-id="riga1" data-entrata="allunga" data-durata="1100" data-ritardo="0" data-curva="dolce"></div>
+    <div class="el testo" id="copertina__titolo" data-id="titolo" data-entrata="sale" data-durata="900" data-ritardo="250" data-curva="molla:170:12" data-testo="lettere" data-sfalsa="45" data-ordine="centro">PowerShow</div>
+    <div class="el forma" id="copertina__riga2" data-id="riga2" data-entrata="allunga" data-durata="1100" data-ritardo="300" data-curva="dolce"></div>
+    <div class="el testo" id="copertina__sottotitolo" data-id="sottotitolo" data-entrata="dissolvenza" data-durata="700" data-ritardo="1500" data-testo="parole" data-sfalsa="60">Guida interattiva: ogni slide mostra una funzione in azione</div>
+    <div class="el testo" id="copertina__versione" data-id="versione" data-entrata="rimbalzo" data-durata="1000" data-ritardo="2200" data-loop="fluttua" data-loop-dur="2.4" data-loop-int="10">v0.3</div>
+    <div class="el tracciato" id="copertina__scarabocchio" data-id="scarabocchio" data-entrata="disegna" data-durata="1300" data-ritardo="2800" data-curva="dolce"><svg viewBox="0 0 600 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q60 4 120 26 Q180 48 240 22 Q300 0 360 24 Q420 46 480 20 Q540 2 600 28" pathLength="1" style="fill: transparent; stroke: var(--accento2); stroke-width: 6px"/></svg></div>
+    <div class="el testo" id="copertina__avanti" data-id="avanti" data-entrata="dissolvenza" data-durata="800" data-ritardo="3600" data-loop="respira" data-loop-dur="2.2" data-loop-int="40">Clic, spazio o → per andare avanti · ? per i comandi</div>
+  </section>
+  <section class="slide" id="idea" data-transizione="magic" data-durata="1000" data-note="Magic Move: «titolo» ha lo stesso nome nella slide prima, quindi vola qui da solo. I tre punti sono «Passo a clic» 1, 2, 3. Il suggerimento «Clicca» ha un'Uscita al clic 1.">
+    <div class="el testo" id="idea__titolo" data-id="titolo">PowerShow</div>
+    <div class="el forma" id="idea__riga1" data-id="riga1"></div>
+    <div class="el testo" id="idea__idea1" data-id="idea1" data-entrata="maschera" data-durata="900" data-ritardo="300" data-curva="dolce">Un editor di presentazioni dove ogni cosa si muove.</div>
+    <div class="el testo" id="idea__p1" data-id="p1" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="70" data-passo="1">1 · Ogni elemento porta con sé le sue animazioni</div>
+    <div class="el testo" id="idea__p2" data-id="p2" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="70" data-passo="2">2 · La timeline ⏱ mostra tempi, durate e fotogrammi chiave</div>
+    <div class="el testo" id="idea__p3" data-id="p3" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="70" data-passo="3">3 · Il codice &lt;/&gt; si scrive da solo, e puoi modificarlo</div>
+    <div class="el testo" id="idea__clicca" data-id="clicca" data-entrata="dissolvenza" data-durata="600" data-ritardo="1400" data-loop="pulsa" data-loop-dur="1.4" data-loop-int="4" data-esce="sale" data-esce-passo="1" data-esce-dur="400">Clicca per far comparire i punti uno alla volta</div>
+  </section>
+  <section class="slide" id="entrate" data-transizione="scorrimento" data-durata="900" data-note="Dodici delle 25 entrate. Ogni tessera ha la sua; i ritardi crescono di 150 ms (scheda Slide → Coreografia li calcola in automatico). Seleziona una tessera e premi ▶ nella barra fluttuante per riprovarla.">
+    <div class="el testo" id="entrate__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">25 modi di entrare</div>
+    <div class="el testo" id="entrate__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Scheda Anima → Entrata. Qui ne vedi dodici, una dopo l'altra.</div>
+    <div class="el testo" id="entrate__e0" data-id="e0" data-entrata="dissolvenza" data-durata="900" data-ritardo="600">Dissolvenza</div>
+    <div class="el testo" id="entrate__e1" data-id="e1" data-entrata="sale" data-durata="900" data-ritardo="750">Sale dal basso</div>
+    <div class="el testo" id="entrate__e2" data-id="e2" data-entrata="zoom" data-durata="900" data-ritardo="900">Zoom</div>
+    <div class="el testo" id="entrate__e3" data-id="e3" data-entrata="sfocatura" data-durata="900" data-ritardo="1050">Dalla sfocatura</div>
+    <div class="el testo" id="entrate__e4" data-id="e4" data-entrata="maschera" data-durata="900" data-ritardo="1200">Maschera</div>
+    <div class="el testo" id="entrate__e5" data-id="e5" data-entrata="iride" data-durata="900" data-ritardo="1350">Iride</div>
+    <div class="el testo" id="entrate__e6" data-id="e6" data-entrata="rimbalzo" data-durata="900" data-ritardo="1500">Rimbalzo</div>
+    <div class="el testo" id="entrate__e7" data-id="e7" data-entrata="vortice" data-durata="900" data-ritardo="1650">Vortice</div>
+    <div class="el testo" id="entrate__e8" data-id="e8" data-entrata="ribalta" data-durata="900" data-ritardo="1800">Ribalta 3D</div>
+    <div class="el testo" id="entrate__e9" data-id="e9" data-entrata="gira3d" data-durata="900" data-ritardo="1950">Gira 3D</div>
+    <div class="el testo" id="entrate__e10" data-id="e10" data-entrata="glitch" data-durata="900" data-ritardo="2100">Glitch</div>
+    <div class="el testo" id="entrate__e11" data-id="e11" data-entrata="luce" data-durata="900" data-ritardo="2250">Lampo di luce</div>
+  </section>
+  <section class="slide" id="cinetico" data-transizione="tendina" data-durata="900" data-note="Testo cinetico: scheda Anima → Testo. Lettere e parole hanno Sfalsa e Ordine (qui casuale e dal centro). Decodifica e Contatore riscrivono il testo; il contatore riconosce i numeri all'italiana (1.250 o 3,5).">
+    <div class="el testo" id="cinetico__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Testo cinetico</div>
+    <div class="el testo" id="cinetico__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Lo stesso testo può entrare in cinque modi diversi.</div>
+    <div class="el testo" id="cinetico__t1" data-id="t1" data-entrata="zoom" data-durata="600" data-ritardo="600" data-testo="lettere" data-sfalsa="25" data-ordine="casuale">Lettera per lettera, in ordine casuale</div>
+    <div class="el testo" id="cinetico__t2" data-id="t2" data-entrata="sfocatura" data-durata="800" data-ritardo="2000" data-testo="parole" data-sfalsa="120" data-ordine="centro">Parola per parola, dal centro verso i bordi</div>
+    <div class="el testo" id="cinetico__t3" data-id="t3" data-entrata="dissolvenza" data-durata="1600" data-ritardo="3200" data-testo="decodifica">DECODIFICA IN CORSO…</div>
+    <div class="el testo" id="cinetico__t4" data-id="t4" data-entrata="dissolvenza" data-durata="1800" data-ritardo="4600" data-testo="contatore">1.250 studenti contati in un attimo</div>
+    <div class="el testo" id="cinetico__t5" data-id="t5" data-entrata="macchina" data-durata="1800" data-ritardo="6200">E infine, la macchina da scrivere.</div>
+  </section>
+  <section class="slide" id="curve" data-transizione="zoom" data-durata="800" data-note="Curve di velocità. Ogni pallina fa lo stesso viaggio con la stessa durata: cambia solo la curva del secondo fotogramma chiave. Nel pannello Anima c'è anche un editor grafico per disegnare una curva tua. Clic su una pallina per ripeterla.">
+    <div class="el testo" id="curve__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Curve di velocità</div>
+    <div class="el testo" id="curve__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Stesso percorso, stessa durata: cambia solo il «carattere» del movimento. Clic su una pallina per ripeterla.</div>
+    <div class="el testo" id="curve__l0" data-id="l0">Lineare</div>
+    <div class="el forma" id="curve__g0" data-id="g0"></div>
+    <div class="el forma" id="curve__c0" data-id="c0" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;lineare&quot;}]" data-clic="ripeti"></div>
+    <div class="el testo" id="curve__l1" data-id="l1">Dolce</div>
+    <div class="el forma" id="curve__g1" data-id="g1"></div>
+    <div class="el forma" id="curve__c1" data-id="c1" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;dolce&quot;}]" data-clic="ripeti"></div>
+    <div class="el testo" id="curve__l2" data-id="l2">Molla fisica</div>
+    <div class="el forma" id="curve__g2" data-id="g2"></div>
+    <div class="el forma" id="curve__c2" data-id="c2" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;molla:160:9&quot;}]" data-clic="ripeti"></div>
+    <div class="el testo" id="curve__l3" data-id="l3">Elastica</div>
+    <div class="el forma" id="curve__g3" data-id="g3"></div>
+    <div class="el forma" id="curve__c3" data-id="c3" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;elastica&quot;}]" data-clic="ripeti"></div>
+    <div class="el testo" id="curve__l4" data-id="l4">Rimbalzo</div>
+    <div class="el forma" id="curve__g4" data-id="g4"></div>
+    <div class="el forma" id="curve__c4" data-id="c4" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;rimbalzo&quot;}]" data-clic="ripeti"></div>
+  </section>
+  <section class="slide" id="movimento" data-transizione="veneziana" data-durata="1000" data-note="A sinistra un percorso disegnato a mano (Anima → Percorso → Disegna) con «Si gira lungo il percorso». A destra fotogrammi chiave: scala, rotazione, spostamento, sfocatura e opacità nel tempo. Apri la timeline ⏱ per vedere i rombi e trascinarli.">
+    <div class="el testo" id="movimento__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Percorsi e fotogrammi chiave</div>
+    <div class="el testo" id="movimento__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Disegna la strada, oppure registra posizioni nel tempo con ● Registra nella timeline.</div>
+    <div class="el testo" id="movimento__lp" data-id="lp">Percorso disegnato</div>
+    <div class="el forma" id="movimento__freccia" data-id="freccia" data-entrata="zoom" data-durata="500" data-ritardo="400" data-percorso="{&quot;p&quot;:[[0,0],[120,-180],[320,-260],[520,-120],[640,60],[820,40],[960,-160],[1000,-320]],&quot;durata&quot;:3200,&quot;orienta&quot;:true,&quot;curva&quot;:&quot;dolce&quot;}"></div>
+    <div class="el testo" id="movimento__lf" data-id="lf">Fotogrammi chiave</div>
+    <div class="el forma" id="movimento__quadro" data-id="quadro" data-entrata="zoom" data-durata="600" data-ritardo="400" data-fotogrammi="[{&quot;t&quot;:1000,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2000,&quot;dx&quot;:-120,&quot;dy&quot;:-60,&quot;scala&quot;:1.4,&quot;rot&quot;:90,&quot;curva&quot;:&quot;molla:160:12&quot;},{&quot;t&quot;:3000,&quot;dx&quot;:60,&quot;dy&quot;:80,&quot;scala&quot;:0.6,&quot;rot&quot;:180,&quot;sfoca&quot;:10,&quot;opacita&quot;:0.4,&quot;curva&quot;:&quot;dolce&quot;},{&quot;t&quot;:4200,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:360,&quot;sfoca&quot;:0,&quot;opacita&quot;:1,&quot;curva&quot;:&quot;elastica&quot;}]"></div>
+  </section>
+  <section class="slide" id="loop" data-transizione="cerchio" data-durata="1000" data-note="Animazioni continue (Anima → Animazione continua): partono a fine entrata e non si fermano finché la slide è sullo schermo. «Intensità» regola quanto. L'onda vale solo per i testi.">
+    <div class="el testo" id="loop__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Animazioni continue</div>
+    <div class="el testo" id="loop__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Partono quando finisce l'entrata e continuano finché resti sulla slide.</div>
+    <div class="el forma" id="loop__f0" data-id="f0" data-entrata="zoom" data-durata="600" data-ritardo="300" data-curva="elastica" data-loop="fluttua" data-loop-dur="1.8" data-loop-int="22"></div>
+    <div class="el testo" id="loop__n0" data-id="n0">Fluttua</div>
+    <div class="el forma" id="loop__f1" data-id="f1" data-entrata="zoom" data-durata="600" data-ritardo="390" data-curva="elastica" data-loop="pulsa" data-loop-dur="1.8" data-loop-int="12"></div>
+    <div class="el testo" id="loop__n1" data-id="n1">Pulsa</div>
+    <div class="el forma" id="loop__f2" data-id="f2" data-entrata="zoom" data-durata="600" data-ritardo="480" data-curva="elastica" data-loop="battito" data-loop-dur="1.8" data-loop-int="14"></div>
+    <div class="el testo" id="loop__n2" data-id="n2">Battito</div>
+    <div class="el forma" id="loop__f3" data-id="f3" data-entrata="zoom" data-durata="600" data-ritardo="570" data-curva="elastica" data-loop="oscilla" data-loop-dur="1.8" data-loop-int="12"></div>
+    <div class="el testo" id="loop__n3" data-id="n3">Oscilla</div>
+    <div class="el forma" id="loop__f4" data-id="f4" data-entrata="zoom" data-durata="600" data-ritardo="660" data-curva="elastica" data-loop="ruota" data-loop-dur="4"></div>
+    <div class="el testo" id="loop__n4" data-id="n4">Ruota</div>
+    <div class="el forma" id="loop__f5" data-id="f5" data-entrata="zoom" data-durata="600" data-ritardo="750" data-curva="elastica" data-loop="orbita" data-loop-dur="3" data-loop-int="26"></div>
+    <div class="el testo" id="loop__n5" data-id="n5">Orbita</div>
+    <div class="el forma" id="loop__f6" data-id="f6" data-entrata="zoom" data-durata="600" data-ritardo="840" data-curva="elastica" data-loop="tremola" data-loop-dur="1.8" data-loop-int="6"></div>
+    <div class="el testo" id="loop__n6" data-id="n6">Tremola</div>
+    <div class="el forma" id="loop__f7" data-id="f7" data-entrata="zoom" data-durata="600" data-ritardo="930" data-curva="elastica" data-loop="colore" data-loop-dur="1.8"></div>
+    <div class="el testo" id="loop__n7" data-id="n7">Cambia colore</div>
+    <div class="el testo" id="loop__onda" data-id="onda" data-entrata="dissolvenza" data-durata="600" data-ritardo="1200" data-loop="onda" data-loop-dur="1.6" data-loop-int="12">E i testi possono fare l'onda</div>
+  </section>
+  <section class="slide" id="forme" data-transizione="cubo" data-durata="1200" data-note="Forme dal menu Inserisci ▾. Stile → Sfumatura (lineare o radiale, anche nelle lettere). Stile → Effetti → Fusione: i due cerchi in basso usano «Differenza», per questo dove si sovrappongono il colore cambia.">
+    <div class="el testo" id="forme__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Forme, sfumature e fusione</div>
+    <div class="el testo" id="forme__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Sette forme nuove, colori sfumati e modi di fusione come in un programma di grafica.</div>
+    <div class="el forma" id="forme__s0" data-id="s0" data-entrata="zoom" data-durata="800" data-ritardo="400" data-curva="elastica"></div>
+    <div class="el forma" id="forme__s1" data-id="s1" data-entrata="zoom" data-durata="800" data-ritardo="520" data-curva="elastica"></div>
+    <div class="el forma" id="forme__s2" data-id="s2" data-entrata="zoom" data-durata="800" data-ritardo="640" data-curva="elastica"></div>
+    <div class="el forma" id="forme__s3" data-id="s3" data-entrata="zoom" data-durata="800" data-ritardo="760" data-curva="elastica"></div>
+    <div class="el forma" id="forme__s4" data-id="s4" data-entrata="zoom" data-durata="800" data-ritardo="880" data-curva="elastica"></div>
+    <div class="el forma" id="forme__s5" data-id="s5" data-entrata="zoom" data-durata="800" data-ritardo="1000" data-curva="elastica"></div>
+    <div class="el forma" id="forme__s6" data-id="s6" data-entrata="zoom" data-durata="800" data-ritardo="1120" data-curva="elastica"></div>
+    <div class="el testo" id="forme__grad" data-id="grad" data-entrata="maschera" data-durata="1100" data-ritardo="1400" data-curva="dolce">Sfumature anche nel testo</div>
+    <div class="el forma" id="forme__fa" data-id="fa" data-entrata="sinistra" data-durata="900" data-ritardo="1800"></div>
+    <div class="el forma" id="forme__fb" data-id="fb" data-entrata="destra" data-durata="900" data-ritardo="1900"></div>
+    <div class="el testo" id="forme__lfus" data-id="lfus">Fusione: Differenza</div>
+  </section>
+  <section class="slide" id="grafici" data-transizione="profondita" data-durata="1100" data-note="Grafici animati (Inserisci ▾ → Grafico). Una riga per barra nel formato «Etichetta: valore». Entrata «Cresce»: le barre salgono una dopo l'altra (Sfalsa barre) e i numeri contano. I dati sono inventati, solo per la demo.">
+    <div class="el testo" id="grafici__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Grafici che crescono</div>
+    <div class="el testo" id="grafici__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Scrivi i numeri, PowerShow disegna e anima. (Dati di esempio, inventati.)</div>
+    <div class="el grafico" id="grafici__colonne" data-id="colonne" data-entrata="cresce" data-durata="1100" data-ritardo="400" data-curva="molla:150:13" data-stile="colonne" data-sfalsa="140"><div class="gr gr-colonne"><div class="gi"><div class="gv">42</div><div class="gt"><div class="gb" style="--v:47.7%"></div></div><div class="gl">Lun</div></div><div class="gi"><div class="gv">58</div><div class="gt"><div class="gb" style="--v:65.9%"></div></div><div class="gl">Mar</div></div><div class="gi"><div class="gv">71</div><div class="gt"><div class="gb" style="--v:80.7%"></div></div><div class="gl">Mer</div></div><div class="gi"><div class="gv">64</div><div class="gt"><div class="gb" style="--v:72.7%"></div></div><div class="gl">Gio</div></div><div class="gi"><div class="gv">88</div><div class="gt"><div class="gb" style="--v:100.0%"></div></div><div class="gl">Ven</div></div></div></div>
+    <div class="el grafico" id="grafici__barre" data-id="barre" data-entrata="cresce" data-durata="1000" data-ritardo="1400" data-curva="dolce" data-stile="barre" data-sfalsa="160"><div class="gr gr-barre"><div class="gi"><div class="gl">Sport</div><div class="gt"><div class="gb" style="--v:100.0%"></div></div><div class="gv">46%</div></div><div class="gi"><div class="gl">Musica</div><div class="gt"><div class="gb" style="--v:67.4%"></div></div><div class="gv">31%</div></div><div class="gi"><div class="gl">Cinema</div><div class="gt"><div class="gb" style="--v:32.6%"></div></div><div class="gv">15%</div></div><div class="gi"><div class="gl">Altro</div><div class="gt"><div class="gb" style="--v:17.4%"></div></div><div class="gv">8%</div></div></div></div>
+  </section>
+  <section class="slide" id="passi" data-transizione="ribalta" data-durata="1000" data-note="Passi a clic + Uscite (scheda Anima). A ha Passo 1 e Uscita al clic 2; B ha Passo 2 e Uscita al clic 3; C ha Passo 3. Così nello stesso punto si alternano tre messaggi. Tornando indietro (←) tutto si ripristina.">
+    <div class="el testo" id="passi__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Compare, poi sparisce</div>
+    <div class="el testo" id="passi__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Passo a clic + Uscita: più messaggi nello stesso spazio. Clicca tre volte.</div>
+    <div class="el testo" id="passi__a" data-id="a" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="90" data-passo="1" data-esce="sale" data-esce-passo="2" data-esce-dur="450">Clic 1 → io compaio</div>
+    <div class="el testo" id="passi__b" data-id="b" data-entrata="zoom" data-durata="700" data-ritardo="300" data-passo="2" data-esce="sfocatura" data-esce-passo="3" data-esce-dur="450">Clic 2 → lui esce, io entro</div>
+    <div class="el testo" id="passi__c" data-id="c" data-entrata="glitch" data-durata="700" data-ritardo="300" data-passo="3">Clic 3 → resto solo io</div>
+    <div class="el testo" id="passi__clicca" data-id="clicca" data-entrata="dissolvenza" data-durata="600" data-ritardo="900" data-loop="pulsa" data-loop-dur="1.2" data-loop-int="6" data-esce="dissolvenza" data-esce-passo="1" data-esce-dur="300">Clicca</div>
+  </section>
+  <section class="slide" id="profondita" data-transizione="sfocatura" data-durata="900" data-note="Ogni elemento ha una Profondità 3D (Stile → Posizione). Con «Parallasse 3D col mouse» attiva (scheda Presentazione), muovendo il mouse gli oggetti lontani si spostano meno di quelli vicini.">
+    <div class="el forma" id="profondita__lontano" data-id="lontano" data-entrata="profondita" data-durata="1400" data-ritardo="200" data-loop="orbita" data-loop-dur="9" data-loop-int="30" data-op="0.8"></div>
+    <div class="el forma" id="profondita__medio" data-id="medio" data-entrata="gira3d" data-durata="1200" data-ritardo="500" data-curva="anticipa"></div>
+    <div class="el testo" id="profondita__tit" data-id="tit" data-entrata="ribalta" data-durata="1100" data-ritardo="300" data-testo="lettere" data-sfalsa="45">Profondità</div>
+    <div class="el testo" id="profondita__sot" data-id="sot" data-entrata="luce" data-durata="900" data-ritardo="1400">Muovi il mouse: ogni oggetto sta a una distanza diversa.</div>
+  </section>
+  <section class="slide" id="interazione" data-transizione="glitch" data-durata="600" data-note="Anima → Interazione. «Al clic» trasforma un elemento in un pulsante: vai a una slide, ripeti l'animazione, pulsa, apri un link. «Voce 🎤» fa reagire un elemento al microfono (tasto M; funziona nel file esportato, non nell'anteprima dentro Claude).">
+    <div class="el testo" id="interazione__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Elementi che rispondono</div>
+    <div class="el testo" id="interazione__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Ogni elemento può diventare un pulsante, o reagire alla tua voce.</div>
+    <div class="el testo" id="interazione__b1" data-id="b1" data-entrata="sinistra" data-durata="700" data-ritardo="400" data-clic="vai:1">↺  Torna alla copertina</div>
+    <div class="el testo" id="interazione__b2" data-id="b2" data-entrata="vortice" data-durata="1000" data-ritardo="600" data-clic="ripeti">✦  Ripeti la mia entrata</div>
+    <div class="el testo" id="interazione__b3" data-id="b3" data-entrata="sinistra" data-durata="700" data-ritardo="800" data-clic="pulsa">♥  Pulsa</div>
+    <div class="el forma" id="interazione__voce" data-id="voce" data-entrata="iride" data-durata="1200" data-ritardo="400" data-loop="respira" data-loop-dur="2.5" data-loop-int="20" data-audio="80"></div>
+    <div class="el testo" id="interazione__lvoce" data-id="lvoce" data-entrata="dissolvenza" data-durata="700" data-ritardo="1500">Premi M e parla: il cerchio segue la voce</div>
+  </section>
+  <section class="slide" id="media" data-transizione="scorrimento" data-durata="900" data-note="Tre funzioni che si usano dal pannello e dal menu Inserisci ▾. I file (video, audio, font, immagini) restano salvati nel browser e finiscono dentro il file esportato o nel progetto .json.">
+    <div class="el testo" id="media__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Formati, font e media</div>
+    <div class="el testo" id="media__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Scheda Presentazione e menu Inserisci ▾.</div>
+    <div class="el forma" id="media__q0" data-id="q0" data-entrata="sale" data-durata="900" data-ritardo="400" data-curva="molla:160:14"></div>
+    <div class="el testo" id="media__h0" data-id="h0" data-entrata="sale" data-durata="900" data-ritardo="520" data-curva="molla:160:14">Formati</div>
+    <div class="el testo" id="media__c0" data-id="c0" data-entrata="sale" data-durata="900" data-ritardo="640" data-curva="molla:160:14">16:9 · 4:3 · 1:1
+4:5 per Instagram
+9:16 per storie e reel
+A4 orizzontale
+
+Gli elementi si riposizionano da soli.</div>
+    <div class="el forma" id="media__q1" data-id="q1" data-entrata="sale" data-durata="900" data-ritardo="600" data-curva="molla:160:14"></div>
+    <div class="el testo" id="media__h1" data-id="h1" data-entrata="sale" data-durata="900" data-ritardo="720" data-curva="molla:160:14">Font</div>
+    <div class="el testo" id="media__c1" data-id="c1" data-entrata="sale" data-durata="900" data-ritardo="840" data-curva="molla:160:14">Carica i tuoi font (.ttf .otf .woff2) o aggiungi un Google Font scrivendone il nome.
+
+Poi sceglili nel tema o testo per testo.</div>
+    <div class="el forma" id="media__q2" data-id="q2" data-entrata="sale" data-durata="900" data-ritardo="800" data-curva="molla:160:14"></div>
+    <div class="el testo" id="media__h2" data-id="h2" data-entrata="sale" data-durata="900" data-ritardo="920" data-curva="molla:160:14">Media</div>
+    <div class="el testo" id="media__c2" data-id="c2" data-entrata="sale" data-durata="900" data-ritardo="1040" data-curva="molla:160:14">Video da file o da indirizzo, audio e musica, YouTube, Vimeo e Google Slides incorporati.
+
+Partono quando compaiono e si fermano cambiando slide.</div>
+  </section>
+  <section class="slide" id="dalvivo" data-transizione="zoom" data-durata="800" data-note="Strumenti mentre presenti. Provali adesso: L accende il puntatore laser, D apre la lavagna per disegnare sopra la slide (C cancella), B oscura lo schermo. La barra in basso è l'avanzamento (scheda Presentazione → Dal vivo).">
+    <div class="el testo" id="dalvivo__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Mentre presenti</div>
+    <div class="el testo" id="dalvivo__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Provali adesso: premi L, poi D e disegna, poi B.</div>
+    <div class="el testo" id="dalvivo__k0" data-id="k0" data-entrata="rimbalzo" data-durata="700" data-ritardo="300">→</div>
+    <div class="el testo" id="dalvivo__d0" data-id="d0" data-entrata="sinistra" data-durata="600" data-ritardo="400">avanti</div>
+    <div class="el testo" id="dalvivo__k1" data-id="k1" data-entrata="rimbalzo" data-durata="700" data-ritardo="400">←</div>
+    <div class="el testo" id="dalvivo__d1" data-id="d1" data-entrata="sinistra" data-durata="600" data-ritardo="500">indietro</div>
+    <div class="el testo" id="dalvivo__k2" data-id="k2" data-entrata="rimbalzo" data-durata="700" data-ritardo="500">L</div>
+    <div class="el testo" id="dalvivo__d2" data-id="d2" data-entrata="sinistra" data-durata="600" data-ritardo="600">laser</div>
+    <div class="el testo" id="dalvivo__k3" data-id="k3" data-entrata="rimbalzo" data-durata="700" data-ritardo="600">D</div>
+    <div class="el testo" id="dalvivo__d3" data-id="d3" data-entrata="sinistra" data-durata="600" data-ritardo="700">lavagna</div>
+    <div class="el testo" id="dalvivo__k4" data-id="k4" data-entrata="rimbalzo" data-durata="700" data-ritardo="700">B</div>
+    <div class="el testo" id="dalvivo__d4" data-id="d4" data-entrata="sinistra" data-durata="600" data-ritardo="800">schermo nero</div>
+    <div class="el testo" id="dalvivo__k5" data-id="k5" data-entrata="rimbalzo" data-durata="700" data-ritardo="800">R</div>
+    <div class="el testo" id="dalvivo__d5" data-id="d5" data-entrata="sinistra" data-durata="600" data-ritardo="900">vista relatore</div>
+    <div class="el testo" id="dalvivo__k6" data-id="k6" data-entrata="rimbalzo" data-durata="700" data-ritardo="900">M</div>
+    <div class="el testo" id="dalvivo__d6" data-id="d6" data-entrata="sinistra" data-durata="600" data-ritardo="1000">microfono</div>
+    <div class="el testo" id="dalvivo__k7" data-id="k7" data-entrata="rimbalzo" data-durata="700" data-ritardo="1000">F</div>
+    <div class="el testo" id="dalvivo__d7" data-id="d7" data-entrata="sinistra" data-durata="600" data-ritardo="1100">schermo intero</div>
+    <div class="el testo" id="dalvivo__k8" data-id="k8" data-entrata="rimbalzo" data-durata="700" data-ritardo="1100">?</div>
+    <div class="el testo" id="dalvivo__d8" data-id="d8" data-entrata="sinistra" data-durata="600" data-ritardo="1200">aiuto</div>
+  </section>
+  <section class="slide" id="codice" data-transizione="dissolvenza" data-durata="700" data-note="Pannello &lt;/&gt;: HTML, CSS e JS generati. «✎ Modifica» + «Applica» riporta le modifiche sul palco; CSS+ e JS+ sono codice tuo. Menu File: esporta l'HTML, index.html per Netlify, o un sito a scorrimento.">
+    <div class="el testo" id="codice__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Codice ed esportazione</div>
+    <div class="el testo" id="codice__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Tutto quello che vedi è HTML, CSS e JavaScript. Puoi leggerlo e modificarlo.</div>
+    <div class="el testo" id="codice__codice" data-id="codice" data-entrata="macchina" data-durata="2600" data-ritardo="400">&lt;section class=&quot;slide&quot;&gt;
+  &lt;div class=&quot;el testo&quot;
+       data-entrata=&quot;sale&quot;
+       data-testo=&quot;parole&quot;&gt;
+    Ciao!
+  &lt;/div&gt;
+&lt;/section&gt;</div>
+    <div class="el testo" id="codice__e1" data-id="e1" data-entrata="destra" data-durata="700" data-ritardo="1200">✎  Modifica e Applica: il palco si aggiorna</div>
+    <div class="el testo" id="codice__e2" data-id="e2" data-entrata="destra" data-durata="700" data-ritardo="1400">+  CSS+ e JS+ per il tuo codice</div>
+    <div class="el testo" id="codice__e3" data-id="e3" data-entrata="destra" data-durata="700" data-ritardo="1600">⤓  Esporta un unico file .html</div>
+    <div class="el testo" id="codice__e4" data-id="e4" data-entrata="destra" data-durata="700" data-ritardo="1800">☁  index.html pronto per Netlify</div>
+    <div class="el testo" id="codice__e5" data-id="e5" data-entrata="destra" data-durata="700" data-ritardo="2000">↕  Oppure un sito a scorrimento</div>
+  </section>
+  <section class="slide" id="fine" data-transizione="liquido" data-durata="1400" data-note="Transizione «Liquido». Il titolo entra lettera per lettera in ordine casuale e poi fa l'onda. «Ricomincia» è un pulsante: Al clic → Vai alla slide 1. Per partire da zero: File → Nuovo progetto vuoto.">
+    <div class="el forma" id="fine__alone" data-id="alone" data-entrata="iride" data-durata="1200" data-ritardo="0" data-loop="respira" data-loop-dur="3" data-loop-int="30" data-op="0.9"></div>
+    <div class="el testo" id="fine__fine" data-id="fine" data-entrata="luce" data-durata="900" data-ritardo="600" data-testo="lettere" data-sfalsa="50" data-ordine="casuale" data-loop="onda" data-loop-dur="2" data-loop-int="12">Ora tocca a te</div>
+    <div class="el testo" id="fine__sug" data-id="sug" data-entrata="dissolvenza" data-durata="800" data-ritardo="2000">File → Nuovo progetto vuoto, oppure modifica questa guida</div>
+    <div class="el testo" id="fine__ricomincia" data-id="ricomincia" data-entrata="rimbalzo" data-durata="900" data-ritardo="2600" data-clic="vai:1">↺ Ricomincia</div>
+  </section>
+</main>
+<div id="prsw-barra"></div>
+<script>
+/* ====================================================================
+   POWERSHOW · MOTORE
+   Lo stesso codice gira nell'editor e nella presentazione esportata.
+   Ogni elemento porta le sue istruzioni negli attributi data-*.
+   ==================================================================== */
+const EASE = 'cubic-bezier(.16,1,.3,1)';
+const RIDUCI = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------------------------------------------------------------- entrate */
+const PRESET = {
+  dissolvenza: [{ opacity: 0 }, { opacity: 1 }],
+  sale: [{ opacity: 0, transform: 'translateY(70px)' }, { opacity: 1, transform: 'none' }],
+  scende: [{ opacity: 0, transform: 'translateY(-70px)' }, { opacity: 1, transform: 'none' }],
+  sinistra: [{ opacity: 0, transform: 'translateX(-140px)' }, { opacity: 1, transform: 'none' }],
+  destra: [{ opacity: 0, transform: 'translateX(140px)' }, { opacity: 1, transform: 'none' }],
+  zoom: [{ opacity: 0, transform: 'scale(.5)' }, { opacity: 1, transform: 'none' }],
+  avvicina: [{ opacity: 0, transform: 'scale(1.4)' }, { opacity: 1, transform: 'none' }],
+  sfocatura: [{ opacity: 0, filter: 'blur(28px)' }, { opacity: 1, filter: 'blur(0px)' }],
+  maschera: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
+  tendina: [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }],
+  apertura: [{ clipPath: 'inset(0 50% 0 50%)' }, { clipPath: 'inset(0 0% 0 0%)' }],
+  iride: [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }],
+  rimbalzo: [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.08)', offset: .55 }, { transform: 'scale(.96)', offset: .78 }, { opacity: 1, transform: 'none' }],
+  ruota: [{ opacity: 0, transform: 'rotate(-28deg) scale(.7)' }, { opacity: 1, transform: 'none' }],
+  vortice: [{ opacity: 0, transform: 'rotate(-540deg) scale(0)' }, { opacity: 1, transform: 'none' }],
+  ribalta: [{ opacity: 0, transform: 'perspective(1400px) rotateX(85deg)' }, { opacity: 1, transform: 'perspective(1400px) rotateX(0deg)' }],
+  gira3d: [{ opacity: 0, transform: 'perspective(1400px) rotateY(-95deg)' }, { opacity: 1, transform: 'perspective(1400px) rotateY(0deg)' }],
+  profondita: [{ opacity: 0, transform: 'perspective(1400px) translateZ(-900px)' }, { opacity: 1, transform: 'perspective(1400px) translateZ(0px)' }],
+  cade: [{ opacity: 0, transform: 'translateY(-500px)' }, { opacity: 1, transform: 'none' }],
+  allunga: [{ opacity: 0, transform: 'scaleX(0)' }, { opacity: 1, transform: 'scaleX(1)' }],
+  luce: [{ opacity: 0, filter: 'brightness(4) blur(10px)' }, { opacity: 1, filter: 'brightness(1) blur(0px)' }],
+  glitch: [
+    { opacity: 0, clipPath: 'inset(40% 0 45% 0)', transform: 'translateX(-40px)', filter: 'hue-rotate(90deg)' },
+    { opacity: 1, clipPath: 'inset(10% 0 70% 0)', transform: 'translateX(30px)', offset: .2 },
+    { clipPath: 'inset(60% 0 10% 0)', transform: 'translateX(-20px)', filter: 'hue-rotate(-60deg)', offset: .4 },
+    { clipPath: 'inset(25% 0 30% 0)', transform: 'translateX(12px)', offset: .6 },
+    { clipPath: 'inset(0 0 0 0)', transform: 'translateX(-4px)', filter: 'hue-rotate(0deg)', offset: .8 },
+    { opacity: 1, clipPath: 'inset(0 0 0 0)', transform: 'none', filter: 'none' }],
+  macchina: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
+};
+
+/* ---------------------------------------------------------------- animazioni continue (loop) */
+function caso(i) { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); }
+const LOOP = {
+  fluttua: i => [{ transform: 'translateY(0px)' }, { transform: 'translateY(' + -(i || 18) + 'px)' }],
+  pulsa: i => [{ transform: 'scale(1)' }, { transform: 'scale(' + (1 + (i || 6) / 100) + ')' }],
+  oscilla: i => [{ transform: 'rotate(' + -(i || 5) + 'deg)' }, { transform: 'rotate(' + (i || 5) + 'deg)' }],
+  ruota: () => [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }],
+  respira: i => [{ opacity: 0 }, { opacity: -(i || 45) / 100 }],
+  colore: () => [{ filter: 'hue-rotate(0deg)' }, { filter: 'hue-rotate(360deg)' }],
+  tremola: i => {
+    const a = i || 4, f = [];
+    for (let j = 0; j < 10; j++) f.push({ transform: 'translate(' + ((caso(j) - .5) * 2 * a).toFixed(1) + 'px,' + ((caso(j + 50) - .5) * 2 * a).toFixed(1) + 'px)' });
+    f.push(f[0]);
+    return f;
+  },
+  battito: i => {
+    const s = 'scale(' + (1 + (i || 10) / 100) + ')';
+    return [{ transform: 'scale(1)' }, { transform: s, offset: .12 }, { transform: 'scale(1)', offset: .26 }, { transform: s, offset: .4 }, { transform: 'scale(1)', offset: .65 }, { transform: 'scale(1)' }];
+  },
+  orbita: i => {
+    const r = i || 20, f = [];
+    for (let j = 0; j <= 16; j++) { const a = j / 16 * Math.PI * 2; f.push({ transform: 'translate(' + (Math.cos(a) * r).toFixed(1) + 'px,' + (Math.sin(a) * r).toFixed(1) + 'px)' }); }
+    return f;
+  },
+};
+const LOOP_CONTINUI = ['ruota', 'colore', 'tremola', 'battito', 'orbita'];
+
+/* ---------------------------------------------------------------- curve di velocità e molle */
+const CACHE_CURVE = new Map();
+function campiona(f, n) {
+  const p = [];
+  for (let i = 0; i <= n; i++) p.push(+f(i / n).toFixed(4));
+  return 'linear(' + p.join(', ') + ')';
+}
+function molla(k, c) {                       // oscillatore smorzato: massa 1, rigidità k, attrito c
+  let x = 0, v = 0, t = 0;
+  const dt = 1 / 240, ys = [0];
+  while (t < 8) {
+    v += (-k * (x - 1) - c * v) * dt;
+    x += v * dt;
+    t += dt;
+    ys.push(x);
+    if (t > .05 && Math.abs(x - 1) < 5e-4 && Math.abs(v) < 5e-3) break;
+  }
+  return { f: u => ys[Math.min(ys.length - 1, Math.round(u * (ys.length - 1)))], ms: Math.round(t * 1000) };
+}
+function rimbalzo(u) {
+  const n = 7.5625, d = 2.75;
+  if (u < 1 / d) return n * u * u;
+  if (u < 2 / d) return n * (u -= 1.5 / d) * u + .75;
+  if (u < 2.5 / d) return n * (u -= 2.25 / d) * u + .9375;
+  return n * (u -= 2.625 / d) * u + .984375;
+}
+function easing(s) {
+  s = s || 'morbida';
+  if (CACHE_CURVE.has(s)) return CACHE_CURVE.get(s);
+  let r = EASE;
+  if (s === 'lineare') r = 'linear';
+  else if (s === 'accelera') r = 'cubic-bezier(.55,0,1,.45)';
+  else if (s === 'frena') r = 'cubic-bezier(0,.55,.45,1)';
+  else if (s === 'dolce') r = 'cubic-bezier(.65,0,.35,1)';
+  else if (s === 'anticipa') r = 'cubic-bezier(.68,-0.6,.32,1.6)';
+  else if (s === 'rimbalzo') r = campiona(rimbalzo, 60);
+  else if (s === 'elastica') r = campiona(molla(260, 7).f, 70);
+  else if (s.startsWith('molla:')) { const [, k, c] = s.split(':'); r = campiona(molla(+k || 180, +c || 12).f, 70); }
+  else if (s.startsWith('cb:')) r = 'cubic-bezier(' + s.slice(3) + ')';
+  if (typeof CSS !== 'undefined' && !CSS.supports('animation-timing-function', r)) r = EASE;
+  CACHE_CURVE.set(s, r);
+  return r;
+}
+
+/* ---------------------------------------------------------------- testo cinetico */
+function ordina(n, tipo) {
+  const idx = [...Array(n).keys()];
+  if (tipo === 'fine') return idx.map(i => n - 1 - i);
+  if (tipo === 'centro') return idx.map(i => Math.abs(i - (n - 1) / 2));
+  if (tipo === 'bordi') return idx.map(i => (n - 1) / 2 - Math.abs(i - (n - 1) / 2));
+  if (tipo === 'casuale') {
+    const o = [];
+    idx.map(i => [caso(i + 1), i]).sort((a, b) => a[0] - b[0]).forEach(([, i], j) => { o[i] = j; });
+    return o;
+  }
+  return idx;
+}
+function dividi(el, modo) {
+  if (el.dataset.diviso === modo) return [...el.querySelectorAll('.pz')];
+  ricomponi(el);
+  const testo = el.textContent;
+  el.dataset.originale = testo;
+  el.setAttribute('aria-label', testo);
+  el.textContent = '';
+  const pezzi = [];
+  for (const parte of testo.split(/(\s+)/)) {
+    if (!parte) continue;
+    if (/^\s+$/.test(parte)) { el.append(parte); continue; }
+    const w = document.createElement('span');
+    w.setAttribute('aria-hidden', 'true');
+    w.style.cssText = 'display:inline-block;white-space:nowrap';
+    if (modo === 'parole') { w.className = 'pz'; w.textContent = parte; pezzi.push(w); }
+    else for (const ch of parte) {
+      const s = document.createElement('span');
+      s.className = 'pz';
+      s.style.display = 'inline-block';
+      s.textContent = ch;
+      w.append(s);
+      pezzi.push(s);
+    }
+    el.append(w);
+  }
+  el.dataset.diviso = modo;
+  return pezzi;
+}
+function ricomponi(el) {
+  if (el.dataset.originale == null) return;
+  el.textContent = el.dataset.originale;
+  delete el.dataset.originale;
+  delete el.dataset.diviso;
+  el.removeAttribute('aria-label');
+}
+const SEGNI = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$*+=';
+function decodifica(el, dur, rit) {
+  ricomponi(el);
+  const finale = el.textContent;
+  let id, t0 = null, fermo = false;
+  const passo = now => {
+    if (fermo) return;
+    if (t0 === null) t0 = now;
+    const u = Math.min(1, (now - t0) / dur), fissi = Math.floor(u * finale.length);
+    let s = '';
+    for (let i = 0; i < finale.length; i++) s += i < fissi || /\s/.test(finale[i]) ? finale[i] : SEGNI[Math.floor(Math.random() * SEGNI.length)];
+    el.textContent = s;
+    if (u < 1) id = requestAnimationFrame(passo);
+  };
+  el.textContent = '';
+  const to = setTimeout(() => { id = requestAnimationFrame(passo); }, rit);
+  el._ferma = () => { fermo = true; clearTimeout(to); cancelAnimationFrame(id); el.textContent = finale; delete el._ferma; };
+}
+function contatore(el, dur, rit) {
+  ricomponi(el);
+  const finale = el.textContent, m = finale.match(/-?\d[\d.,]*\d|\d/);
+  if (!m) return;
+  const grezzo = m[0], dec = (grezzo.match(/,(\d+)$/) || [0, ''])[1].length;
+  const valore = parseFloat(grezzo.replace(/\./g, '').replace(',', '.'));
+  const fmt = new Intl.NumberFormat('it-IT', { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: grezzo.includes('.') });
+  const scrivi = v => { el.textContent = finale.slice(0, m.index) + fmt.format(v) + finale.slice(m.index + grezzo.length); };
+  let id, t0 = null, fermo = false;
+  const passo = now => {
+    if (fermo) return;
+    if (t0 === null) t0 = now;
+    const u = Math.min(1, (now - t0) / dur);
+    scrivi(valore * (1 - Math.pow(1 - u, 4)));
+    if (u < 1) id = requestAnimationFrame(passo);
+  };
+  scrivi(0);
+  const to = setTimeout(() => { id = requestAnimationFrame(passo); }, rit);
+  el._ferma = () => { fermo = true; clearTimeout(to); cancelAnimationFrame(id); el.textContent = finale; delete el._ferma; };
+}
+
+/* ---------------------------------------------------------------- la regia di un elemento */
+function leggi(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+
+// Avvia tutte le animazioni di un elemento: entrata, fotogrammi chiave,
+// percorso, loop. Restituisce le Animation (per la timeline dell'editor)
+// e il momento in cui finisce l'entrata.
+function animaElemento(el, opz) {
+  const statico = opz && opz.statico;
+  const d = el.dataset, anims = [];
+  el.style.visibility = 'visible';
+  if (RIDUCI) return { anims, fine: 0 };
+  const dur = +d.durata || 800, rit = +d.ritardo || 0, eas = easing(d.curva);
+  const nome = d.entrata, modo = d.testo;
+  let fineIngresso = rit;
+  const p = (target, kf, o) => { try { anims.push(target.animate(kf, o)); } catch (e) { /* proprietà non supportata */ } };
+
+  if (opz && opz.senzaIngresso) {
+    fineIngresso = 0;
+  } else if (nome === 'cresce' && el.classList.contains('grafico')) {
+    const barre = [...el.querySelectorAll('.gb')], sf = +d.sfalsa || 90, orizz = el.dataset.stile === 'barre';
+    barre.forEach((b, i) => p(b, [{ transform: orizz ? 'scaleX(0)' : 'scaleY(0)' }, { transform: 'none' }], { duration: dur, delay: rit + i * sf, easing: eas, fill: 'backwards' }));
+    if (!statico) el.querySelectorAll('.gv').forEach((v, i) => contatore(v, dur, rit + i * sf));
+    fineIngresso = rit + dur + Math.max(0, barre.length - 1) * sf;
+  } else if (nome === 'disegna') {
+    for (const path of el.querySelectorAll('path')) p(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay: rit, easing: eas, fill: 'backwards' });
+    fineIngresso = rit + dur;
+  } else if (modo === 'decodifica' || modo === 'contatore') {
+    if (!statico) (modo === 'decodifica' ? decodifica : contatore)(el, dur, rit);
+    fineIngresso = rit + dur;
+  } else if (PRESET[nome]) {
+    if (modo === 'lettere' || modo === 'parole') {
+      const pz = dividi(el, modo), sf = +d.sfalsa || (modo === 'lettere' ? 35 : 110), o = ordina(pz.length, d.ordine);
+      pz.forEach((s, i) => p(s, PRESET[nome], { duration: dur, delay: rit + o[i] * sf, easing: eas, fill: 'backwards' }));
+      fineIngresso = rit + dur + Math.max(0, ...o) * sf;
+    } else {
+      const e2 = nome === 'macchina' ? 'steps(' + Math.max(1, el.textContent.length) + ')' : eas;
+      p(el, PRESET[nome], { duration: dur, delay: rit, easing: e2, fill: 'backwards' });
+      fineIngresso = rit + dur;
+    }
+  }
+
+  // fotogrammi chiave: spostamento, scala, rotazione, opacità, sfocatura nel tempo
+  const fg = leggi(d.fotogrammi);
+  if (fg && fg.length) {
+    const base = d.op != null ? +d.op : 1;
+    const pts = [...fg].sort((a, b) => a.t - b.t);
+    const t0 = Math.min(fineIngresso, pts[0].t);
+    if (pts[0].t > t0) pts.unshift({ t: t0 });
+    if (pts.length === 1) pts.push({ ...pts[0], t: pts[0].t + 1 });
+    const t1 = pts[pts.length - 1].t, tot = Math.max(1, t1 - t0);
+    const kf = pts.map(q => ({
+      offset: (q.t - t0) / tot,
+      transform: 'translate(' + (q.dx || 0) + 'px,' + (q.dy || 0) + 'px) rotate(' + (q.rot || 0) + 'deg) scale(' + (q.scala == null ? 1 : q.scala) + ')',
+      opacity: q.opacita == null ? base : q.opacita,
+      filter: 'blur(' + (q.sfoca || 0) + 'px)',
+      easing: easing(q.curva),
+    }));
+    p(el, kf, { duration: tot, delay: t0, fill: 'forwards' });
+  }
+
+  // percorso disegnato a mano
+  const pc = leggi(d.percorso);
+  if (pc && pc.p && pc.p.length > 1) {
+    const n = pc.p.length;
+    const kf = pc.p.map(([x, y], i) => {
+      let r = 0;
+      if (pc.orienta) {
+        const [x1, y1] = pc.p[Math.max(0, i - 1)], [x2, y2] = pc.p[Math.min(n - 1, i + 1)];
+        r = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+      }
+      return { transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + r.toFixed(1) + 'deg)' };
+    });
+    p(el, kf, { duration: pc.durata || 2000, delay: fineIngresso + (pc.ritardo || 0), easing: easing(pc.curva || 'dolce'), fill: 'forwards', composite: 'add' });
+  }
+
+  // video e audio partono quando l'elemento compare
+  const media = el.querySelector('video, audio');
+  if (media && d.auto === '1' && !statico) {
+    try { media.currentTime = 0; } catch (e) { /* non ancora caricato */ }
+    clearTimeout(el._avvio);
+    el._avvio = setTimeout(() => { const pr = media.play(); if (pr && pr.catch) pr.catch(() => {}); }, rit);
+  }
+
+  // animazione continua
+  if (d.loop && d.loop !== 'nessuno') {
+    const int = +d.loopInt || 0, durL = (+d.loopDur || 3) * 1000;
+    if (d.loop === 'onda' && el.classList.contains('testo')) {
+      const pz = dividi(el, d.testo === 'parole' ? 'parole' : 'lettere');
+      pz.forEach((s, i) => p(s, [{ transform: 'translateY(0px)' }, { transform: 'translateY(' + -(int || 14) + 'px)' }],
+        { duration: durL / 2, delay: fineIngresso + i * 70, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', composite: 'add' }));
+    } else if (LOOP[d.loop]) {
+      const cont = LOOP_CONTINUI.includes(d.loop);
+      p(el, LOOP[d.loop](int), { duration: durL, delay: fineIngresso, iterations: Infinity, direction: cont ? 'normal' : 'alternate',
+        easing: d.loop === 'ruota' || d.loop === 'colore' || d.loop === 'orbita' ? 'linear' : 'ease-in-out', composite: 'add' });
+    }
+  }
+  return { anims, fine: fineIngresso };
+}
+
+function ferma(radice) {
+  radice.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  for (const e of radice.querySelectorAll('.el')) { if (e._ferma) e._ferma(); clearTimeout(e._avvio); }
+  for (const m of radice.querySelectorAll('video, audio')) { try { m.pause(); } catch (e) { /* niente */ } }
+}
+
+/* uscita di un elemento: l'entrata scelta, al contrario */
+function esci(el) {
+  const d = el.dataset, kf = PRESET[d.esce] || PRESET.dissolvenza;
+  if (RIDUCI) { el.style.visibility = 'hidden'; return; }
+  const a = el.animate(kf, { duration: +d.esceDur || 600, easing: easing(d.esceCurva || 'accelera'), direction: 'reverse', fill: 'forwards' });
+  el._uscita = a;
+  a.finished.then(() => { el.style.visibility = 'hidden'; }, () => {});
+}
+function rientra(el) {
+  if (el._uscita) { el._uscita.cancel(); delete el._uscita; }
+  el.style.visibility = 'visible';
+}
+
+/* ---------------------------------------------------------------- transizioni speciali */
+const GLITCH_SLIDE = [0, 1, 2, 3, 4, 5, 6].map(j => ({
+  clipPath: 'inset(' + Math.round(caso(j) * 55) + '% 0 ' + Math.round(caso(j + 9) * 35) + '% 0)',
+  transform: 'translateX(' + Math.round((caso(j + 3) - .5) * 120) + 'px)',
+  filter: 'hue-rotate(' + Math.round(caso(j + 5) * 360) + 'deg) saturate(2.5)',
+})).concat([{ clipPath: 'inset(0 0 0 0)', transform: 'none', filter: 'none' }]);
+
+const RELATORE = '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Vista relatore</title><style>' +
+  'body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#111;color:#eee;display:grid;grid-template-rows:auto 1fr auto;height:100vh}' +
+  'header{display:flex;gap:24px;align-items:center;padding:14px 20px;background:#1b1b1f}#t{font:700 34px ui-monospace,monospace;color:#f2a516}' +
+  '#n{font-size:20px}main{padding:20px 26px;overflow:auto;font-size:28px;line-height:1.45}#dopo{color:#999;font-size:18px;margin-top:24px}' +
+  'footer{display:flex;gap:10px;padding:14px 20px;background:#1b1b1f}button{font:600 18px system-ui;padding:12px 22px;border-radius:10px;border:0;background:#2a2a30;color:#fff;cursor:pointer}' +
+  'button.p{background:#f2a516;color:#111}</style></head><body><header><span id="t">00:00</span><span id="n"></span><button id="az">Azzera</button></header>' +
+  '<main><div id="nota"></div><div id="dopo"></div></main><footer><button id="pr">◀ Indietro</button><button id="nx" class="p">Avanti ▶</button></footer>' +
+  '<scr' + 'ipt>let t0=Date.now();const d=()=>opener&&opener.deck;' +
+  'setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);document.getElementById("t").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")},500);' +
+  'function aggiorna(){const k=d();if(!k)return;const s=k.slide[k.i],m=k.passiDi(s);document.getElementById("n").textContent="Slide "+(k.i+1)+" di "+k.slide.length+(m?" · passo "+k.passo+" di "+m:"");' +
+  'document.getElementById("nota").textContent=s.dataset.note||"(nessuna nota)";const p=k.slide[k.i+1];document.getElementById("dopo").textContent=p?"Dopo: "+(p.dataset.note||"slide "+(k.i+2)):"Ultima slide"}' +
+  'document.getElementById("az").onclick=()=>{t0=Date.now()};document.getElementById("nx").onclick=()=>d().next();document.getElementById("pr").onclick=()=>d().prev();' +
+  'addEventListener("keydown",e=>{if(["ArrowRight"," ","PageDown"].includes(e.key)){e.preventDefault();d().next()}if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();d().prev()}});aggiorna();</scr' + 'ipt></body></html>';
+
+/* ---------------------------------------------------------------- il regista della presentazione */
+class Regista {
+  constructor() {
+    this.palco = document.getElementById('palco');
+    this.mondo = this.palco.querySelector('.mondo');
+    this.tela = !!this.mondo;
+    this.slide = [...document.querySelectorAll('.slide')];
+    this.i = -1;
+    this.passo = 0;
+    this.W = this.palco.offsetWidth || 1920;
+    this.H = this.palco.offsetHeight || 1080;
+    if (this.tela) for (const s of this.slide) for (const e of s.querySelectorAll('.el[data-passo]')) e.style.visibility = 'hidden';
+    this.scala();
+    addEventListener('resize', () => this.scala());
+    this.comandi();
+    if (document.body.dataset.parallasse === '1') this.parallasse();
+    const h = parseInt(location.hash.slice(1), 10);
+    this.go(Number.isFinite(h) ? h - 1 : 0, { subito: true });
+  }
+
+  scala() {
+    const k = Math.min(innerWidth / this.W, innerHeight / this.H);
+    this.palco.style.transform = 'translate(' + (innerWidth - this.W * k) / 2 + 'px,' + (innerHeight - this.H * k) / 2 + 'px) scale(' + k + ')';
+  }
+  passiDi(s) { return Math.max(0, ...[...s.querySelectorAll('.el')].map(e => Math.max(+e.dataset.passo || 0, +e.dataset.escePasso || 0))); }
+
+  // Magic Move: fotografia degli elementi con nome
+  misura(s) {
+    const m = new Map();
+    for (const e of s.querySelectorAll('.el[data-id]')) m.set(e.dataset.id, this.stato(e));
+    return m;
+  }
+  stato(e) {
+    const c = getComputedStyle(e);
+    return { left: e.offsetLeft + 'px', top: e.offsetTop + 'px', width: e.offsetWidth + 'px', height: e.offsetHeight + 'px',
+      rotate: c.rotate === 'none' ? '0deg' : c.rotate, opacity: c.opacity, color: c.color, backgroundColor: c.backgroundColor,
+      borderRadius: c.borderRadius, fontSize: c.fontSize, letterSpacing: c.letterSpacing };
+  }
+
+  entraSlide(a, indietro, prima, durata) {
+    for (const el of a.querySelectorAll('.el')) {
+      const p = +el.dataset.passo || 0;
+      if (el._uscita) { el._uscita.cancel(); delete el._uscita; }
+      if (indietro) { el.style.visibility = +el.dataset.escePasso ? 'hidden' : 'visible'; continue; }
+      if (p > 0) { el.style.visibility = 'hidden'; continue; }
+      const v = prima && prima.get(el.dataset.id);
+      if (v) {
+        el.style.visibility = 'visible';
+        el.animate([v, this.stato(el)], { duration: durata, easing: EASE });
+        animaElemento(el, { senzaIngresso: true });   // fotogrammi, percorso e loop continuano
+      } else animaElemento(el);
+    }
+  }
+
+  go(n, opz) {
+    const indietro = opz && opz.indietro, subito = opz && opz.subito;
+    n = Math.max(0, Math.min(n, this.slide.length - 1));
+    if (n === this.i) return;
+    const da = this.slide[this.i], a = this.slide[n];
+    const tipo = subito || RIDUCI || !da ? 'nessuna' : (a.dataset.transizione || 'dissolvenza');
+    const durata = +a.dataset.durata || 700;
+    const prima = tipo === 'magic' && !this.tela ? this.misura(da) : null;
+    for (const s of this.slide) {
+      if (s !== da) ferma(s);
+      s.getAnimations().forEach(x => x.cancel());
+      s.classList.remove('attiva', 'uscente', 'veneziana');
+      s.style.filter = s.style.opacity = s.style.transformOrigin = '';
+    }
+    a.classList.add('attiva');
+    this.i = n;
+    this.passo = indietro ? this.passiDi(a) : 0;
+    this.entraSlide(a, indietro, prima, durata);
+    if (this.tela) { if (da) ferma(da); this.vola(da, a, subito ? 0 : durata); }
+    else if (da && tipo !== 'nessuna') this.transizione(da, a, tipo, durata, indietro ? -1 : 1, prima);
+    else if (da) ferma(da);
+    try { history.replaceState(null, '', '#' + (n + 1)); } catch (e) { /* anteprima */ }
+    this.avvisa();
+  }
+
+  /* telecamera sulla tela infinita */
+  camera(s) { const c = s.dataset; return { x: +c.cx || 0, y: +c.cy || 0, r: +c.cr || 0, s: +c.cs || 1 }; }
+  inquadra(c) { return 'translate(' + this.W / 2 + 'px,' + this.H / 2 + 'px) scale(' + 1 / c.s + ') rotate(' + -c.r + 'deg) translate(' + -c.x + 'px,' + -c.y + 'px)'; }
+  vola(da, a, durata) {
+    const c2 = this.camera(a), fine = this.inquadra(c2);
+    this.mondo.getAnimations().forEach(x => x.cancel());
+    this.mondo.style.transform = fine;
+    if (!da || !durata) return;
+    const c1 = this.camera(da), dist = Math.hypot(c2.x - c1.x, c2.y - c1.y);
+    const mid = { x: (c1.x + c2.x) / 2, y: (c1.y + c2.y) / 2, r: (c1.r + c2.r) / 2, s: Math.max(c1.s, c2.s) * (1 + Math.min(2.5, dist / 2600)) };
+    this.mondo.animate([{ transform: this.inquadra(c1) }, { transform: this.inquadra(mid), offset: .5 }, { transform: fine }],
+      { duration: Math.max(durata, 1000), easing: 'cubic-bezier(.65,0,.35,1)' });
+  }
+
+  transizione(da, a, tipo, durata, segno, prima) {
+    da.classList.add('uscente');
+    const o = { duration: durata, easing: EASE }, anims = [];
+    const fine = () => {
+      da.classList.remove('uscente');
+      ferma(da);
+      for (const s of [a, da]) { s.getAnimations().forEach(x => x.cancel()); s.style.filter = s.style.opacity = s.style.transformOrigin = ''; s.classList.remove('veneziana'); }
+    };
+    if (tipo === 'dissolvenza') anims.push(a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durata, easing: 'ease' }));
+    else if (tipo === 'scorrimento') anims.push(
+      a.animate([{ transform: 'translateX(' + 100 * segno + '%)' }, { transform: 'none' }], o),
+      da.animate([{ transform: 'none' }, { transform: 'translateX(' + -100 * segno + '%)' }], o));
+    else if (tipo === 'zoom') anims.push(a.animate([{ opacity: 0, transform: 'scale(1.15)' }, { opacity: 1, transform: 'none' }], o));
+    else if (tipo === 'tendina') anims.push(a.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }], o));
+    else if (tipo === 'cerchio') anims.push(a.animate([{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }], o));
+    else if (tipo === 'veneziana') { a.classList.add('veneziana'); anims.push(a.animate([{ '--p': '0%' }, { '--p': '100%' }], o)); }
+    else if (tipo === 'sfocatura') anims.push(
+      a.animate([{ opacity: 0, filter: 'blur(40px)' }, { opacity: 1, filter: 'blur(0px)' }], o),
+      da.animate([{ filter: 'blur(0px)' }, { filter: 'blur(40px)' }], o));
+    else if (tipo === 'glitch') anims.push(a.animate(GLITCH_SLIDE, { duration: Math.max(450, durata), easing: 'linear' }));
+    else if (tipo === 'cubo') {
+      a.style.transformOrigin = da.style.transformOrigin = '50% 50% -960px';
+      anims.push(a.animate([{ transform: 'rotateY(' + 90 * segno + 'deg)' }, { transform: 'rotateY(0deg)' }], o),
+        da.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(' + -90 * segno + 'deg)' }], o));
+    }
+    else if (tipo === 'profondita') anims.push(
+      a.animate([{ transform: 'translateZ(-1600px)', opacity: 0 }, { transform: 'translateZ(0px)', opacity: 1 }], o),
+      da.animate([{ transform: 'translateZ(0px)', opacity: 1 }, { transform: 'translateZ(800px)', opacity: 0 }], o));
+    else if (tipo === 'ribalta') {
+      a.style.transformOrigin = '50% 0%';
+      anims.push(a.animate([{ transform: 'rotateX(-100deg)', opacity: 0 }, { transform: 'rotateX(0deg)', opacity: 1 }], o));
+    }
+    else if (tipo === 'liquido') anims.push({ finished: this.liquido(da, a, durata) });
+    else if (tipo === 'magic') {
+      for (const el of da.querySelectorAll('.el[data-id]'))
+        if (prima.has(el.dataset.id) && a.querySelector('.el[data-id="' + CSS.escape(el.dataset.id) + '"]')) el.style.visibility = 'hidden';
+      const bg = getComputedStyle(a).backgroundColor;
+      da.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durata * .6, fill: 'forwards' });
+      anims.push(a.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, { backgroundColor: bg }], { duration: durata, easing: 'ease' }));
+    }
+    Promise.all(anims.map(x => x.finished)).then(fine, fine);
+  }
+
+  liquido(da, a, durata) {
+    if (!document.getElementById('prsw-filtri')) {
+      const f = id => '<filter id="' + id + '" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="2" seed="7"/>' +
+        '<feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>';
+      document.body.insertAdjacentHTML('beforeend', '<svg id="prsw-filtri" width="0" height="0" style="position:absolute" aria-hidden="true">' + f('prsw-liq-a') + f('prsw-liq-b') + '</svg>');
+    }
+    const ma = document.querySelector('#prsw-liq-a feDisplacementMap'), mb = document.querySelector('#prsw-liq-b feDisplacementMap');
+    da.style.filter = 'url(#prsw-liq-a)';
+    a.style.filter = 'url(#prsw-liq-b)';
+    const t0 = performance.now();
+    return new Promise(ok => {
+      const passo = now => {
+        const u = Math.min(1, (now - t0) / durata), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        ma.setAttribute('scale', (420 * e).toFixed(1));
+        mb.setAttribute('scale', (420 * (1 - e)).toFixed(1));
+        da.style.opacity = 1 - e;
+        a.style.opacity = e;
+        if (u < 1) requestAnimationFrame(passo); else ok();
+      };
+      requestAnimationFrame(passo);
+    });
+  }
+
+  next() {
+    const s = this.slide[this.i];
+    if (this.passo < this.passiDi(s)) {
+      this.passo++;
+      for (const el of s.querySelectorAll('.el')) {
+        if (+el.dataset.passo === this.passo) animaElemento(el);
+        if (+el.dataset.escePasso === this.passo) esci(el);
+      }
+      this.avvisa();
+    } else this.go(this.i + 1);
+  }
+  prev() {
+    const s = this.slide[this.i];
+    if (this.passo > 0) {
+      for (const el of s.querySelectorAll('.el')) {
+        if (+el.dataset.escePasso === this.passo) rientra(el);
+        if (+el.dataset.passo === this.passo) {
+          el.getAnimations({ subtree: true }).forEach(x => x.cancel());
+          if (el._ferma) el._ferma();
+          el.style.visibility = 'hidden';
+        }
+      }
+      this.passo--;
+      this.avvisa();
+    } else this.go(this.i - 1, { indietro: true });
+  }
+
+  /* azioni al clic su un elemento */
+  azione(el) {
+    const [cosa, ...resto] = el.dataset.clic.split(':'), v = resto.join(':');
+    if (cosa === 'vai') this.go((+v || 1) - 1);
+    else if (cosa === 'ripeti') { el.getAnimations({ subtree: true }).forEach(x => x.cancel()); if (el._ferma) el._ferma(); animaElemento(el); }
+    else if (cosa === 'pulsa') el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 500, easing: EASE, composite: 'add' });
+    else if (cosa === 'link' && /^https?:\/\//.test(v)) window.open(v, '_blank', 'noopener');
+  }
+
+  parallasse() {
+    let tx = 0, ty = 0, x = 0, y = 0;
+    addEventListener('pointermove', e => { tx = e.clientX / innerWidth * 2 - 1; ty = e.clientY / innerHeight * 2 - 1; });
+    const passo = () => {
+      x += (tx - x) * .07; y += (ty - y) * .07;
+      this.palco.style.setProperty('--mx', x.toFixed(4));
+      this.palco.style.setProperty('--my', y.toFixed(4));
+      requestAnimationFrame(passo);
+    };
+    if (!RIDUCI) requestAnimationFrame(passo);
+  }
+
+  async microfono() {
+    if (this.mic) { this.mic.stop(); this.mic = null; return this.segnale('Microfono spento'); }
+    try {
+      const flusso = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const ctx = new AudioContext(), an = ctx.createAnalyser();
+      an.fftSize = 512;
+      ctx.createMediaStreamSource(flusso).connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      let liv = 0, vivo = true;
+      const passo = () => {
+        if (!vivo) return;
+        an.getByteTimeDomainData(buf);
+        let q = 0;
+        for (const v of buf) q += ((v - 128) / 128) ** 2;
+        liv += (Math.min(1, Math.sqrt(q / buf.length) * 5) - liv) * .35;
+        for (const el of this.slide[this.i].querySelectorAll('[data-audio]')) el.style.scale = (1 + liv * (+el.dataset.audio) / 100).toFixed(3);
+        requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
+      this.mic = { stop: () => { vivo = false; flusso.getTracks().forEach(t => t.stop()); ctx.close(); document.querySelectorAll('[data-audio]').forEach(e => { e.style.scale = ''; }); } };
+      this.segnale('Microfono attivo: gli elementi reagiscono alla voce (M per spegnere)');
+    } catch (e) { this.segnale('Microfono non disponibile in questa pagina'); }
+  }
+
+  apriRelatore() {
+    const w = window.open('', 'prsw-relatore', 'width=900,height=620');
+    if (!w) return this.segnale('Il browser ha bloccato la finestra del relatore');
+    w.document.open();
+    w.document.write(RELATORE);
+    w.document.close();
+    this.relatore = w;
+  }
+
+  /* strumenti dal vivo: puntatore laser, lavagna, schermo nero, aiuto */
+  laser() {
+    let p = document.getElementById('prsw-laser');
+    if (p) { p.remove(); document.body.style.cursor = ''; removeEventListener('pointermove', this.muoviLaser); return; }
+    p = document.createElement('div');
+    p.id = 'prsw-laser';
+    p.style.cssText = 'position:fixed;z-index:20;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#ff2a2a;box-shadow:0 0 18px 6px rgb(255 40 40 / .6);pointer-events:none;left:-50px;top:-50px';
+    document.body.append(p);
+    document.body.style.cursor = 'none';
+    this.muoviLaser = e => { p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px'; };
+    addEventListener('pointermove', this.muoviLaser);
+  }
+  lavagna() {
+    let cv = document.getElementById('prsw-lavagna');
+    if (cv) { cv.remove(); this.tela2d = null; this.disegnando = false; return this.segnale('Lavagna chiusa'); }
+    cv = document.createElement('canvas');
+    cv.id = 'prsw-lavagna';
+    cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:15;cursor:crosshair;touch-action:none';
+    document.body.append(cv);
+    const c = cv.getContext('2d');
+    c.scale(devicePixelRatio, devicePixelRatio);
+    c.lineWidth = 5; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#ff2a2a';
+    this.tela2d = c; this.disegnando = true;
+    let giu = false;
+    cv.addEventListener('pointerdown', e => { giu = true; c.beginPath(); c.moveTo(e.clientX, e.clientY); cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (giu) { c.lineTo(e.clientX, e.clientY); c.stroke(); } });
+    cv.addEventListener('pointerup', () => { giu = false; });
+    this.segnale('Lavagna: disegna sopra la slide · C cancella · D chiude');
+  }
+  velo(colore) {
+    let v = document.getElementById('prsw-velo');
+    if (v) { v.remove(); return; }
+    v = document.createElement('div');
+    v.id = 'prsw-velo';
+    v.style.cssText = 'position:fixed;inset:0;z-index:18;background:' + colore;
+    v.addEventListener('click', () => v.remove());
+    document.body.append(v);
+  }
+  aiuto() {
+    let a = document.getElementById('prsw-aiuto');
+    if (a) { a.remove(); return; }
+    const t = [['→ spazio clic', 'avanti'], ['←', 'indietro'], ['Home / Fine', 'prima / ultima'], ['F', 'schermo intero'], ['R', 'vista relatore'], ['M', 'microfono'],
+      ['L', 'puntatore laser'], ['D', 'lavagna (C cancella)'], ['B / W', 'schermo nero / bianco'], ['? / H', 'questo aiuto']];
+    a = document.createElement('div');
+    a.id = 'prsw-aiuto';
+    a.style.cssText = 'position:fixed;z-index:30;left:50%;top:50%;translate:-50% -50%;padding:22px 28px;border-radius:14px;background:#141417ee;color:#eee;font:16px/1.9 system-ui,sans-serif;box-shadow:0 20px 60px #0008';
+    a.innerHTML = '<b style="font-size:18px">Comandi</b><br>' + t.map(([k2, v]) => '<span style="display:inline-block;min-width:130px;color:#f2a516;font-family:ui-monospace,monospace">' + k2 + '</span>' + v).join('<br>');
+    a.addEventListener('click', () => a.remove());
+    document.body.append(a);
+  }
+
+  segnale(t) {
+    let s = document.getElementById('prsw-segnale');
+    if (!s) { s = document.createElement('div'); s.id = 'prsw-segnale'; s.setAttribute('role', 'status'); document.body.append(s); }
+    s.textContent = t;
+    s.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: 2800, fill: 'forwards' });
+  }
+
+  avvisa() {
+    const b = document.getElementById('prsw-barra');
+    if (b) b.style.width = ((this.i + (this.passo / (this.passiDi(this.slide[this.i]) + 1))) / Math.max(1, this.slide.length - 1) * 100).toFixed(2) + '%';
+    const auto = +document.body.dataset.auto;
+    if (auto > 0) {
+      clearTimeout(this.timerAuto);
+      this.timerAuto = setTimeout(() => {
+        const fine = this.i === this.slide.length - 1 && this.passo >= this.passiDi(this.slide[this.i]);
+        if (fine) { if (document.body.dataset.ciclo === '1') this.go(0); } else this.next();
+      }, auto * 1000);
+    }
+    try { if (parent !== window) parent.postMessage({ stato: { i: this.i, passo: this.passo, n: this.slide.length, max: this.passiDi(this.slide[this.i]) } }, '*'); } catch (e) { /* niente */ }
+    try { if (this.relatore && !this.relatore.closed && this.relatore.aggiorna) this.relatore.aggiorna(); } catch (e) { /* finestra chiusa */ }
+  }
+
+  comandi() {
+    addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key;
+      if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) { e.preventDefault(); this.next(); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); this.prev(); }
+      else if (k === 'Home') this.go(0);
+      else if (k === 'End') this.go(this.slide.length - 1, { indietro: true });
+      else if (k === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+      else if (k === 'm') this.microfono();
+      else if (k === 'r') this.apriRelatore();
+      else if (k === 'l') this.laser();
+      else if (k === 'd') this.lavagna();
+      else if (k === 'c' && this.tela2d) this.tela2d.clearRect(0, 0, innerWidth, innerHeight);
+      else if (k === 'b' || k === 'w') this.velo(k === 'b' ? '#000' : '#fff');
+      else if (k === '?' || k === 'h') this.aiuto();
+      else if (k === 'Escape' && parent !== window) parent.postMessage({ esci: true }, '*');
+    });
+    addEventListener('click', e => {
+      if (this.disegnando || e.target.closest('#prsw-aiuto, #prsw-velo')) return;
+      const t = e.target.closest('.slide.attiva [data-clic]');
+      if (t) { e.stopPropagation(); return this.azione(t); }
+      if (!e.target.closest('a, button, video, audio, iframe')) this.next();
+    });
+    let x0 = null;
+    addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    addEventListener('touchend', e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 50) { if (dx < 0) this.next(); else this.prev(); }
+    });
+    addEventListener('message', e => {
+      const m = e.data || {};
+      if (typeof m.vai === 'number') this.go(m.vai, { subito: true });
+      if (m.cmd === 'next') this.next();
+      if (m.cmd === 'prev') this.prev();
+      if (m.cmd === 'mic') this.microfono();
+    });
+  }
+}
+
+window.deck = new Regista();
+</script>
+</body>
+</html>
