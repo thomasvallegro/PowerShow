@@ -7,21 +7,31 @@ Editor web di presentazioni animate, nato per andare oltre Keynote: ogni element
 
 Tutto sta in un unico file `index.html`, senza installazioni né server: si apre nel browser.
 
-## Funzioni (v0.3)
+## Funzioni (v0.4)
 
-**Elementi**: testo, forme (rettangolo, cerchio, pillola, triangolo, rombo, esagono, stella, freccia, fumetto), tracciati a mano libera, immagini, video, audio, contenuti incorporati (YouTube, Vimeo, Google Slides, pagine web) e grafici animati.
+**Elementi**: testo formattato, forme (rettangolo, cerchio, pillola, triangolo, rombo, esagono, stella, freccia, fumetto), tracciati a mano libera, immagini, video, audio, contenuti incorporati (YouTube, Vimeo, Google Slides, pagine web), grafici e tabelle animati.
+
+**Layout pronti** per le nuove slide (freccina ▾ accanto a «+ Slide»): titolo, elenco, foto e testo, citazione, numero grande, due colonne, tabella, grafico, divisore di sezione.
+
+**Testo formattato**: `**grassetto**`, `*corsivo*`, `==evidenziato==`, `[[colore accento]]`; una riga che inizia con `- ` diventa un punto elenco.
 
 **Animazioni**
-- 25 entrate (anche 3D, glitch, iride, macchina da scrivere, «si disegna», «cresce» per i grafici)
-- Testo cinetico: lettera per lettera, parola per parola, decodifica, contatore numerico, con ordine e sfalsamento
+- Oltre 30 entrate (anche 3D, glitch, neon, spirale, elastico, cartolina, macchina da scrivere, «si disegna», «cresce» per i grafici)
+- Testo cinetico: lettera per lettera, parola per parola, riga per riga, decodifica, contatore numerico, con ordine e sfalsamento
+- Tabelle che entrano riga per riga
 - Curve di velocità: preset, molla fisica, bezier disegnata a mano
-- Timeline con fotogrammi chiave e registrazione, percorsi disegnati, 11 animazioni continue
+- Timeline con fotogrammi chiave e registrazione, percorsi disegnati, 15 animazioni continue
 - Passi a clic e uscite al clic
-- 13 transizioni (Magic Move, cubo 3D, liquido, glitch…) e tela infinita con telecamera
+- 19 transizioni (Magic Move, cubo 3D, liquido, pagina 3D, zoom attraverso, glitch…) e tela infinita con telecamera
+- Magic Move anche da e verso elementi lasciati fuori dal palco
 
 **Stile**: 8 temi con colori a token, sfumature (anche nel testo), modi di fusione, CSS aggiuntivo per elemento, font propri o Google Font, formati 16:9 · 4:3 · 1:1 · 4:5 · 9:16 · A4.
 
-**Editor**: livelli (nascondi, blocca, ordina), griglia con aggancio, guide magnetiche, annulla/ripeti, codice HTML e CSS modificabile con «Applica», CSS+ e JS+ personalizzati.
+**Immagini**: maschere a forma (cerchio, stella, esagono…), filtri (bianco e nero, seppia, duotono con i colori del tema…), effetto Ken Burns, riquadri segnaposto su cui trascinare le foto.
+
+**Sfondi animati** per ogni slide: aurora, sfumatura che scorre, particelle, cielo stellato, bolle, griglia neon, onde, raggi.
+
+**Editor**: selezione multipla (⇧ clic o riquadro), gruppi, allinea e distribuisci, zoom e spostamento con righelli, elementi fuori dal palco come su PowerPoint, livelli (nascondi, blocca, ordina), griglia con aggancio, guide magnetiche, annulla/ripeti, codice HTML e CSS modificabile con «Applica», CSS+ e JS+ personalizzati.
 
 **In presentazione**: vista relatore con note e timer, puntatore laser, lavagna, schermo nero, elementi che reagiscono al microfono, pulsanti interattivi, parallasse 3D, barra di avanzamento, avanzamento automatico.
 
@@ -36,6 +46,10 @@ Tutto sta in un unico file `index.html`, senza installazioni né server: si apre
 | `G` | griglia | `F` | schermo intero |
 | `⌘Z` / `⇧⌘Z` | annulla / ripeti | `R` | vista relatore |
 | `⌘D` | duplica | `L` | puntatore laser |
+| `⌘A` / `⇧` clic | seleziona tutto / aggiungi | | |
+| `⌘G` / `⇧⌘G` | raggruppa / separa | | |
+| `⌘+` `⌘−` `⌘0` | zoom / adatta | | |
+| spazio + trascina | sposta la vista | | |
 | `⌘↩` | presenta | `D` | lavagna (`C` cancella) |
 | `spazio` | riproduci la timeline | `B` / `W` | schermo nero / bianco |
 | `?` | tutte le scorciatoie | `M` | microfono |

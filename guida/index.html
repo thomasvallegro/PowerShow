@@ -51,6 +51,44 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 .gr-barre .gl { text-align: right; }
 .gr-barre .gt { height: 70%; }
 .gr-barre .gb { height: 100%; width: var(--v); border-radius: 0 .25em .25em 0; transform-origin: 0 50%; }
+.el.testo .rg { display: block; }
+.el.testo .rg.li { position: relative; padding-left: 1.1em; }
+.el.testo .rg.li::before { content: "•"; position: absolute; left: .1em; color: var(--accento); }
+.el.testo b { font-weight: 800; }
+.el.testo mark { background: color-mix(in srgb, var(--accento) 35%, transparent); color: inherit; padding: 0 .12em; border-radius: .12em; }
+.el.testo .acc { color: var(--accento); }
+.el.tabella .tb { display: flex; flex-direction: column; width: 100%; height: 100%; gap: .18em; }
+.el.tabella .tbr { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--col, repeat(var(--nc), minmax(0, 1fr))); align-items: center; border-radius: .3em; }
+.el.tabella .tbr.tbh { background: var(--tbh); color: var(--tbht); font-weight: 700; }
+.el.tabella.zebra .tbr:not(.tbh):nth-child(even) { background: color-mix(in srgb, currentColor 8%, transparent); }
+.el.tabella .tbc { padding: 0 .6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.el.immagine img, .el.video video { filter: var(--flt, none); }
+.el.immagine::after, .el.video::after { content: ""; position: absolute; inset: 0; background: var(--duo, none); mix-blend-mode: color; pointer-events: none; }
+.el.immagine .ph { display: grid; place-items: center; width: 100%; height: 100%; background: color-mix(in srgb, var(--testo) 10%, transparent); color: var(--debole); font: 600 30px system-ui, sans-serif; border: 3px dashed color-mix(in srgb, var(--testo) 25%, transparent); text-align: center; }
+.sf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: var(--sfo, 1); }
+.sf i { position: absolute; display: block; }
+.sf-aurora i { width: 70%; height: 70%; border-radius: 50%; filter: blur(110px); opacity: .55; animation: sfVaga calc(18s / var(--sfv, 1)) ease-in-out infinite alternate; }
+.sf-aurora i:nth-child(1) { background: var(--accento); left: -12%; top: -15%; }
+.sf-aurora i:nth-child(2) { background: var(--accento2); right: -18%; top: 5%; animation-duration: calc(23s / var(--sfv, 1)); animation-delay: -6s; }
+.sf-aurora i:nth-child(3) { background: color-mix(in srgb, var(--accento) 50%, var(--accento2)); left: 18%; bottom: -30%; animation-duration: calc(27s / var(--sfv, 1)); animation-delay: -11s; }
+@keyframes sfVaga { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(14%, 9%) scale(1.15); } 100% { transform: translate(-9%, 15%) scale(.9); } }
+.sf-grad { background: linear-gradient(120deg, var(--sfondo), var(--accento), var(--accento2), var(--sfondo)); background-size: 400% 400%; animation: sfScorri calc(16s / var(--sfv, 1)) ease-in-out infinite alternate; }
+@keyframes sfScorri { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+.sf-part i, .sf-bolle i { border-radius: 50%; animation: sfSale calc(var(--d) / var(--sfv, 1)) linear infinite; animation-delay: var(--r); top: 105%; }
+.sf-part i { background: var(--c); box-shadow: 0 0 12px var(--c); }
+.sf-bolle i { border: 3px solid var(--c); }
+@keyframes sfSale { 0% { top: 105%; opacity: 0; } 12% { opacity: .85; } 88% { opacity: .85; } 100% { top: -8%; opacity: 0; } }
+.sf-stelle i { border-radius: 50%; background: var(--testo); animation: sfBrilla calc(var(--d) / var(--sfv, 1)) ease-in-out infinite alternate; animation-delay: var(--r); }
+@keyframes sfBrilla { from { opacity: .08; } to { opacity: 1; } }
+.sf-griglia { perspective: 600px; }
+.sf-griglia i { left: -50%; right: -50%; top: 52%; height: 130%; transform-origin: 50% 0; transform: rotateX(72deg); background-image: linear-gradient(var(--accento2) 2px, transparent 2px), linear-gradient(90deg, var(--accento2) 2px, transparent 2px); background-size: 90px 90px; opacity: .6; animation: sfAvanza calc(2.4s / var(--sfv, 1)) linear infinite; -webkit-mask-image: linear-gradient(transparent, #000 30%); mask-image: linear-gradient(transparent, #000 30%); }
+.sf-griglia::after { content: ""; position: absolute; left: 0; right: 0; top: 30%; height: 24%; background: radial-gradient(ellipse at 50% 100%, var(--accento) 0%, transparent 70%); opacity: .55; }
+@keyframes sfAvanza { from { background-position: 0 0; } to { background-position: 0 90px; } }
+.sf-onde svg { position: absolute; left: 0; bottom: 0; width: 200%; height: 38%; animation: sfOnda calc(var(--d) / var(--sfv, 1)) linear infinite; }
+@keyframes sfOnda { to { transform: translateX(-50%); } }
+.sf-raggi i { inset: -60%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--accento) 16%, transparent) 0 9deg, transparent 9deg 18deg); animation: sfGira calc(50s / var(--sfv, 1)) linear infinite; }
+@keyframes sfGira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sf, .sf * { animation: none !important; } }
 .el.audio:not([data-mostra]) { opacity: 0; pointer-events: none; }
 #prsw-barra { position: fixed; left: 0; bottom: 0; height: 5px; width: 0; z-index: 8; background: var(--accento); transition: width .5s cubic-bezier(.16,1,.3,1); }
 #prsw-segnale { position: fixed; left: 50%; bottom: 24px; translate: -50% 0; z-index: 9; padding: 10px 16px; border-radius: 9px; background: #f3ede4; color: #111; font: 500 15px system-ui, sans-serif; opacity: 0; pointer-events: none; }
@@ -253,13 +291,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e0 {
   left: 100px;
-  top: 320px;
+  top: 300px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -268,13 +306,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e1 {
   left: 540px;
-  top: 320px;
+  top: 300px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -283,13 +321,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e2 {
   left: 980px;
-  top: 320px;
+  top: 300px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -298,13 +336,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e3 {
   left: 1420px;
-  top: 320px;
+  top: 300px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -313,13 +351,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e4 {
   left: 100px;
-  top: 550px;
+  top: 485px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -328,13 +366,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e5 {
   left: 540px;
-  top: 550px;
+  top: 485px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -343,13 +381,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e6 {
   left: 980px;
-  top: 550px;
+  top: 485px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -358,13 +396,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e7 {
   left: 1420px;
-  top: 550px;
+  top: 485px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -373,13 +411,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e8 {
   left: 100px;
-  top: 780px;
+  top: 670px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -388,13 +426,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e9 {
   left: 540px;
-  top: 780px;
+  top: 670px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -403,13 +441,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e10 {
   left: 980px;
-  top: 780px;
+  top: 670px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -418,13 +456,73 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 }
 #entrate__e11 {
   left: 1420px;
-  top: 780px;
+  top: 670px;
   width: 400px;
-  height: 190px;
+  height: 160px;
   font-family: var(--f-corpo);
-  font-size: 40px;
+  font-size: 38px;
   font-weight: 600;
-  line-height: 4.75;
+  line-height: 4.2105263157894735;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e12 {
+  left: 100px;
+  top: 855px;
+  width: 400px;
+  height: 160px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 4.2105263157894735;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e13 {
+  left: 540px;
+  top: 855px;
+  width: 400px;
+  height: 160px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 4.2105263157894735;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e14 {
+  left: 980px;
+  top: 855px;
+  width: 400px;
+  height: 160px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 4.2105263157894735;
+  color: var(--testo);
+  text-align: center;
+  background-color: var(--superficie);
+  padding: 0.15em 0.3em;
+  border-radius: 22px;
+}
+#entrate__e15 {
+  left: 1420px;
+  top: 855px;
+  width: 400px;
+  height: 160px;
+  font-family: var(--f-corpo);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 4.2105263157894735;
   color: var(--testo);
   text-align: center;
   background-color: var(--superficie);
@@ -520,6 +618,69 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   font-style: italic;
 }
 /* slide 5 */
+#formattato { background-color: var(--sfondo); }
+#formattato__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#formattato__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#formattato__regole {
+  left: 120px;
+  top: 320px;
+  width: 1680px;
+  height: 70px;
+  font-family: var(--f-corpo);
+  font-size: 48px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#formattato__elenco {
+  left: 120px;
+  top: 470px;
+  width: 1680px;
+  height: 330px;
+  font-family: var(--f-corpo);
+  font-size: 56px;
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--testo);
+  text-align: left;
+}
+#formattato__codice {
+  left: 120px;
+  top: 900px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+  font-family: ui-monospace, Menlo, monospace;
+}
+/* slide 6 */
 #curve { background-color: var(--sfondo); }
 #curve__tit {
   left: 120px;
@@ -685,7 +846,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   background-color: var(--accento);
   border-radius: 50%;
 }
-/* slide 6 */
+/* slide 7 */
 #movimento { background-color: var(--sfondo); }
 #movimento__tit {
   left: 120px;
@@ -752,7 +913,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   background-color: var(--accento2);
   border-radius: 40px;
 }
-/* slide 7 */
+/* slide 8 */
 #loop { background-color: var(--sfondo); }
 #loop__tit {
   left: 120px;
@@ -779,162 +940,244 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   text-align: left;
 }
 #loop__f0 {
-  left: 230px;
-  top: 340px;
-  width: 140px;
-  height: 140px;
+  left: 240px;
+  top: 300px;
+  width: 120px;
+  height: 120px;
   background-color: var(--accento);
   border-radius: 24px;
 }
 #loop__n0 {
   left: 150px;
-  top: 510px;
+  top: 435px;
   width: 300px;
   height: 50px;
   font-family: var(--f-corpo);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--debole);
   text-align: center;
 }
 #loop__f1 {
-  left: 650px;
-  top: 340px;
-  width: 140px;
-  height: 140px;
+  left: 660px;
+  top: 300px;
+  width: 120px;
+  height: 120px;
   background-color: var(--accento2);
   border-radius: 50%;
 }
 #loop__n1 {
   left: 570px;
-  top: 510px;
+  top: 435px;
   width: 300px;
   height: 50px;
   font-family: var(--f-corpo);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--debole);
   text-align: center;
 }
 #loop__f2 {
-  left: 1070px;
-  top: 340px;
-  width: 140px;
-  height: 140px;
+  left: 1080px;
+  top: 300px;
+  width: 120px;
+  height: 120px;
   background-color: var(--accento);
   border-radius: 24px;
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 #loop__n2 {
   left: 990px;
-  top: 510px;
+  top: 435px;
   width: 300px;
   height: 50px;
   font-family: var(--f-corpo);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--debole);
   text-align: center;
 }
 #loop__f3 {
-  left: 1490px;
-  top: 340px;
-  width: 140px;
-  height: 140px;
+  left: 1500px;
+  top: 300px;
+  width: 120px;
+  height: 120px;
   background-color: var(--accento2);
   border-radius: 24px;
 }
 #loop__n3 {
   left: 1410px;
-  top: 510px;
+  top: 435px;
   width: 300px;
   height: 50px;
   font-family: var(--f-corpo);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--debole);
   text-align: center;
 }
 #loop__f4 {
-  left: 230px;
-  top: 630px;
-  width: 140px;
-  height: 140px;
+  left: 240px;
+  top: 510px;
+  width: 120px;
+  height: 120px;
   background-color: var(--accento);
   border-radius: 50%;
 }
 #loop__n4 {
   left: 150px;
-  top: 800px;
+  top: 645px;
   width: 300px;
   height: 50px;
   font-family: var(--f-corpo);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--debole);
   text-align: center;
 }
 #loop__f5 {
-  left: 650px;
-  top: 630px;
-  width: 140px;
-  height: 140px;
+  left: 660px;
+  top: 510px;
+  width: 120px;
+  height: 120px;
   background-color: var(--accento2);
   border-radius: 24px;
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 #loop__n5 {
   left: 570px;
-  top: 800px;
+  top: 645px;
   width: 300px;
   height: 50px;
   font-family: var(--f-corpo);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--debole);
   text-align: center;
 }
 #loop__f6 {
-  left: 1070px;
-  top: 630px;
-  width: 140px;
-  height: 140px;
+  left: 1080px;
+  top: 510px;
+  width: 120px;
+  height: 120px;
   background-color: var(--accento);
   border-radius: 24px;
 }
 #loop__n6 {
   left: 990px;
-  top: 800px;
+  top: 645px;
   width: 300px;
   height: 50px;
   font-family: var(--f-corpo);
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--debole);
   text-align: center;
 }
 #loop__f7 {
-  left: 1490px;
-  top: 630px;
-  width: 140px;
-  height: 140px;
+  left: 1500px;
+  top: 510px;
+  width: 120px;
+  height: 120px;
   background-color: var(--accento2);
   border-radius: 50%;
 }
 #loop__n7 {
   left: 1410px;
-  top: 800px;
+  top: 645px;
   width: 300px;
   height: 50px;
   font-family: var(--f-corpo);
-  font-size: 32px;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f8 {
+  left: 240px;
+  top: 720px;
+  width: 120px;
+  height: 120px;
+  background-color: var(--accento);
+  border-radius: 24px;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+#loop__n8 {
+  left: 150px;
+  top: 855px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f9 {
+  left: 660px;
+  top: 720px;
+  width: 120px;
+  height: 120px;
+  background-color: var(--accento2);
+  border-radius: 24px;
+}
+#loop__n9 {
+  left: 570px;
+  top: 855px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f10 {
+  left: 1080px;
+  top: 720px;
+  width: 120px;
+  height: 120px;
+  background-color: var(--accento);
+  border-radius: 50%;
+}
+#loop__n10 {
+  left: 990px;
+  top: 855px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#loop__f11 {
+  left: 1500px;
+  top: 720px;
+  width: 120px;
+  height: 120px;
+  background-color: var(--accento2);
+  border-radius: 24px;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+#loop__n11 {
+  left: 1410px;
+  top: 855px;
+  width: 300px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 30px;
   font-weight: 400;
   line-height: 1.15;
   color: var(--debole);
@@ -952,7 +1195,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   color: var(--accento);
   text-align: center;
 }
-/* slide 8 */
+/* slide 9 */
 #forme { background-color: var(--sfondo); }
 #forme__tit {
   left: 120px;
@@ -1091,7 +1334,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   color: var(--debole);
   text-align: center;
 }
-/* slide 9 */
+/* slide 10 */
 #grafici { background-color: var(--superficie); }
 #grafici__tit {
   left: 120px;
@@ -1138,7 +1381,262 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   --gc: var(--accento2);
   --gc2: var(--accento);
 }
-/* slide 10 */
+/* slide 11 */
+#tabelle { background-color: var(--sfondo); }
+#tabelle__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#tabelle__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#tabelle__tab {
+  left: 120px;
+  top: 320px;
+  width: 1680px;
+  height: 600px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  color: var(--testo);
+  text-align: left;
+  --tbh: var(--accento);
+  --tbht: var(--sfondo);
+}
+/* slide 12 */
+#immagini { background-color: var(--superficie); }
+#immagini__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#immagini__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#immagini__img1 {
+  left: 120px;
+  top: 330px;
+  width: 520px;
+  height: 520px;
+  border-radius: 50%;
+  overflow: hidden;
+  --fit: cover;
+  --flt: grayscale(1) contrast(1.2);
+  --duo: linear-gradient(135deg, var(--accento), var(--accento2));
+}
+#immagini__img2 {
+  left: 700px;
+  top: 330px;
+  width: 520px;
+  height: 520px;
+  border-radius: 0px;
+  overflow: hidden;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  --fit: cover;
+  --flt: grayscale(1);
+}
+#immagini__img3 {
+  left: 1280px;
+  top: 330px;
+  width: 520px;
+  height: 520px;
+  border-radius: 32px;
+  overflow: hidden;
+  --fit: cover;
+  --flt: saturate(1.6) contrast(1.08);
+}
+#immagini__l0 {
+  left: 120px;
+  top: 880px;
+  width: 520px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#immagini__l1 {
+  left: 700px;
+  top: 880px;
+  width: 520px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+#immagini__l2 {
+  left: 1280px;
+  top: 880px;
+  width: 520px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+/* slide 13 */
+#sfondi { background-color: var(--sfondo); }
+#sfondi__tit {
+  left: 120px;
+  top: 150px;
+  width: 1680px;
+  height: 150px;
+  font-family: var(--f-titoli);
+  font-size: 120px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: center;
+}
+#sfondi__sot {
+  left: 120px;
+  top: 330px;
+  width: 1680px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--accento2);
+  text-align: center;
+}
+/* slide 14 */
+#fuori1 { background-color: var(--sfondo); }
+#fuori1__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#fuori1__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#fuori1__razzo {
+  left: -700px;
+  top: 470px;
+  width: 420px;
+  height: 200px;
+  background-color: var(--accento);
+  border-radius: 0px;
+  background-image: linear-gradient(0deg, var(--accento), #ff5a7a);
+  clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%);
+}
+#fuori1__razzoTesto {
+  left: -700px;
+  top: 700px;
+  width: 420px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--accento);
+  text-align: center;
+}
+/* slide 15 */
+#fuori2 { background-color: var(--sfondo); }
+#fuori2__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#fuori2__razzo {
+  left: 700px;
+  top: 430px;
+  width: 520px;
+  height: 250px;
+  rotate: -8deg;
+  background-color: var(--accento);
+  border-radius: 0px;
+  background-image: linear-gradient(0deg, var(--accento), #ff5a7a);
+  clip-path: polygon(0 30%, 60% 30%, 60% 0, 100% 50%, 60% 100%, 60% 70%, 0 70%);
+}
+#fuori2__razzoTesto {
+  left: 660px;
+  top: 720px;
+  width: 600px;
+  height: 70px;
+  font-family: var(--f-corpo);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--accento);
+  text-align: center;
+}
+#fuori2__spiega {
+  left: 120px;
+  top: 900px;
+  width: 1680px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: center;
+}
+/* slide 16 */
 #passi { background-color: var(--sfondo); }
 #passi__tit {
   left: 120px;
@@ -1212,7 +1710,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   color: var(--debole);
   text-align: center;
 }
-/* slide 11 */
+/* slide 17 */
 #profondita { background-color: var(--superficie); }
 #profondita__lontano {
   left: 1080px;
@@ -1261,7 +1759,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   color: var(--debole);
   text-align: left;
 }
-/* slide 12 */
+/* slide 18 */
 #interazione { background-color: var(--sfondo); }
 #interazione__tit {
   left: 120px;
@@ -1353,7 +1851,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   color: var(--debole);
   text-align: center;
 }
-/* slide 13 */
+/* slide 19 */
 #media { background-color: var(--sfondo); }
 #media__tit {
   left: 120px;
@@ -1475,7 +1973,195 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   color: var(--testo);
   text-align: left;
 }
-/* slide 14 */
+/* slide 20 */
+#editor { background-color: var(--superficie); }
+#editor__tit {
+  left: 120px;
+  top: 90px;
+  width: 1680px;
+  height: 120px;
+  font-family: var(--f-titoli);
+  font-size: 96px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#editor__sot {
+  left: 120px;
+  top: 214px;
+  width: 1680px;
+  height: 50px;
+  font-family: var(--f-corpo);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--debole);
+  text-align: left;
+}
+#editor__k0 {
+  left: 120px;
+  top: 320px;
+  width: 150px;
+  height: 150px;
+  font-family: var(--f-corpo);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 2.7;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento2);
+  padding: 0.15em 0.3em;
+  border-radius: 26px;
+}
+#editor__d0 {
+  left: 310px;
+  top: 368px;
+  width: 660px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#editor__k1 {
+  left: 980px;
+  top: 320px;
+  width: 150px;
+  height: 150px;
+  font-family: var(--f-corpo);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 2.7;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento2);
+  padding: 0.15em 0.3em;
+  border-radius: 26px;
+}
+#editor__d1 {
+  left: 1170px;
+  top: 368px;
+  width: 660px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#editor__k2 {
+  left: 120px;
+  top: 530px;
+  width: 150px;
+  height: 150px;
+  font-family: var(--f-corpo);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 2.7;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento2);
+  padding: 0.15em 0.3em;
+  border-radius: 26px;
+}
+#editor__d2 {
+  left: 310px;
+  top: 578px;
+  width: 660px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#editor__k3 {
+  left: 980px;
+  top: 530px;
+  width: 150px;
+  height: 150px;
+  font-family: var(--f-corpo);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 2.7;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento2);
+  padding: 0.15em 0.3em;
+  border-radius: 26px;
+}
+#editor__d3 {
+  left: 1170px;
+  top: 578px;
+  width: 660px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#editor__k4 {
+  left: 120px;
+  top: 740px;
+  width: 150px;
+  height: 150px;
+  font-family: var(--f-corpo);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 2.7;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento2);
+  padding: 0.15em 0.3em;
+  border-radius: 26px;
+}
+#editor__d4 {
+  left: 310px;
+  top: 788px;
+  width: 660px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+#editor__k5 {
+  left: 980px;
+  top: 740px;
+  width: 150px;
+  height: 150px;
+  font-family: var(--f-corpo);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 2.7;
+  color: var(--sfondo);
+  text-align: center;
+  background-color: var(--accento2);
+  padding: 0.15em 0.3em;
+  border-radius: 26px;
+}
+#editor__d5 {
+  left: 1170px;
+  top: 788px;
+  width: 660px;
+  height: 60px;
+  font-family: var(--f-corpo);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--testo);
+  text-align: left;
+}
+/* slide 21 */
 #dalvivo { background-color: var(--superficie); }
 #dalvivo__tit {
   left: 120px;
@@ -1744,7 +2430,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   color: var(--testo);
   text-align: left;
 }
-/* slide 15 */
+/* slide 22 */
 #codice { background-color: var(--sfondo); }
 #codice__tit {
   left: 120px;
@@ -1847,7 +2533,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
   color: var(--testo);
   text-align: left;
 }
-/* slide 16 */
+/* slide 23 */
 #fine { background-color: var(--testo); }
 #fine__alone {
   left: 660px;
@@ -1903,99 +2589,119 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
 <body data-parallasse="1">
 <main class="palco" id="palco">
   <section class="slide" id="copertina" data-transizione="dissolvenza" data-durata="700" data-note="Copertina. Il titolo entra lettera per lettera dal centro con una curva a molla (scheda Anima → Testo, Ordine, Curva). Le righe usano «Si allunga», lo scarabocchio «Si disegna» (fatto con la penna ✎), l'etichetta «Rimbalzo» più il loop «Fluttua».">
+    <div class="sf sf-aurora" style="--sfv:1;--sfo:0.55" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="el forma" id="copertina__riga1" data-id="riga1" data-entrata="allunga" data-durata="1100" data-ritardo="0" data-curva="dolce"></div>
-    <div class="el testo" id="copertina__titolo" data-id="titolo" data-entrata="sale" data-durata="900" data-ritardo="250" data-curva="molla:170:12" data-testo="lettere" data-sfalsa="45" data-ordine="centro">PowerShow</div>
+    <div class="el testo" id="copertina__titolo" data-id="titolo" data-entrata="sale" data-durata="900" data-ritardo="250" data-curva="molla:170:12" data-testo="lettere" data-sfalsa="45" data-ordine="centro"><span class="rg">PowerShow</span></div>
     <div class="el forma" id="copertina__riga2" data-id="riga2" data-entrata="allunga" data-durata="1100" data-ritardo="300" data-curva="dolce"></div>
-    <div class="el testo" id="copertina__sottotitolo" data-id="sottotitolo" data-entrata="dissolvenza" data-durata="700" data-ritardo="1500" data-testo="parole" data-sfalsa="60">Guida interattiva: ogni slide mostra una funzione in azione</div>
-    <div class="el testo" id="copertina__versione" data-id="versione" data-entrata="rimbalzo" data-durata="1000" data-ritardo="2200" data-loop="fluttua" data-loop-dur="2.4" data-loop-int="10">v0.3</div>
+    <div class="el testo" id="copertina__sottotitolo" data-id="sottotitolo" data-entrata="dissolvenza" data-durata="700" data-ritardo="1500" data-testo="parole" data-sfalsa="60"><span class="rg">Guida interattiva: ogni slide mostra una funzione in azione</span></div>
+    <div class="el testo" id="copertina__versione" data-id="versione" data-entrata="rimbalzo" data-durata="1000" data-ritardo="2200" data-loop="fluttua" data-loop-dur="2.4" data-loop-int="10"><span class="rg">v0.4</span></div>
     <div class="el tracciato" id="copertina__scarabocchio" data-id="scarabocchio" data-entrata="disegna" data-durata="1300" data-ritardo="2800" data-curva="dolce"><svg viewBox="0 0 600 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30 Q60 4 120 26 Q180 48 240 22 Q300 0 360 24 Q420 46 480 20 Q540 2 600 28" pathLength="1" style="fill: transparent; stroke: var(--accento2); stroke-width: 6px"/></svg></div>
-    <div class="el testo" id="copertina__avanti" data-id="avanti" data-entrata="dissolvenza" data-durata="800" data-ritardo="3600" data-loop="respira" data-loop-dur="2.2" data-loop-int="40">Clic, spazio o → per andare avanti · ? per i comandi</div>
+    <div class="el testo" id="copertina__avanti" data-id="avanti" data-entrata="dissolvenza" data-durata="800" data-ritardo="3600" data-loop="respira" data-loop-dur="2.2" data-loop-int="40"><span class="rg">Clic, spazio o → per andare avanti · ? per i comandi</span></div>
   </section>
   <section class="slide" id="idea" data-transizione="magic" data-durata="1000" data-note="Magic Move: «titolo» ha lo stesso nome nella slide prima, quindi vola qui da solo. I tre punti sono «Passo a clic» 1, 2, 3. Il suggerimento «Clicca» ha un'Uscita al clic 1.">
-    <div class="el testo" id="idea__titolo" data-id="titolo">PowerShow</div>
+    <div class="el testo" id="idea__titolo" data-id="titolo"><span class="rg">PowerShow</span></div>
     <div class="el forma" id="idea__riga1" data-id="riga1"></div>
-    <div class="el testo" id="idea__idea1" data-id="idea1" data-entrata="maschera" data-durata="900" data-ritardo="300" data-curva="dolce">Un editor di presentazioni dove ogni cosa si muove.</div>
-    <div class="el testo" id="idea__p1" data-id="p1" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="70" data-passo="1">1 · Ogni elemento porta con sé le sue animazioni</div>
-    <div class="el testo" id="idea__p2" data-id="p2" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="70" data-passo="2">2 · La timeline ⏱ mostra tempi, durate e fotogrammi chiave</div>
-    <div class="el testo" id="idea__p3" data-id="p3" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="70" data-passo="3">3 · Il codice &lt;/&gt; si scrive da solo, e puoi modificarlo</div>
-    <div class="el testo" id="idea__clicca" data-id="clicca" data-entrata="dissolvenza" data-durata="600" data-ritardo="1400" data-loop="pulsa" data-loop-dur="1.4" data-loop-int="4" data-esce="sale" data-esce-passo="1" data-esce-dur="400">Clicca per far comparire i punti uno alla volta</div>
+    <div class="el testo" id="idea__idea1" data-id="idea1" data-entrata="maschera" data-durata="900" data-ritardo="300" data-curva="dolce"><span class="rg">Un editor di presentazioni dove ogni cosa si muove.</span></div>
+    <div class="el testo" id="idea__p1" data-id="p1" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="70" data-passo="1"><span class="rg">1 · Ogni elemento porta con sé le sue animazioni</span></div>
+    <div class="el testo" id="idea__p2" data-id="p2" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="70" data-passo="2"><span class="rg">2 · La timeline ⏱ mostra tempi, durate e fotogrammi chiave</span></div>
+    <div class="el testo" id="idea__p3" data-id="p3" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="70" data-passo="3"><span class="rg">3 · Il codice &lt;/&gt; si scrive da solo, e puoi modificarlo</span></div>
+    <div class="el testo" id="idea__clicca" data-id="clicca" data-entrata="dissolvenza" data-durata="600" data-ritardo="1400" data-loop="pulsa" data-loop-dur="1.4" data-loop-int="4" data-esce="sale" data-esce-passo="1" data-esce-dur="400"><span class="rg">Clicca per far comparire i punti uno alla volta</span></div>
   </section>
-  <section class="slide" id="entrate" data-transizione="scorrimento" data-durata="900" data-note="Dodici delle 25 entrate. Ogni tessera ha la sua; i ritardi crescono di 150 ms (scheda Slide → Coreografia li calcola in automatico). Seleziona una tessera e premi ▶ nella barra fluttuante per riprovarla.">
-    <div class="el testo" id="entrate__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">25 modi di entrare</div>
-    <div class="el testo" id="entrate__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Scheda Anima → Entrata. Qui ne vedi dodici, una dopo l'altra.</div>
-    <div class="el testo" id="entrate__e0" data-id="e0" data-entrata="dissolvenza" data-durata="900" data-ritardo="600">Dissolvenza</div>
-    <div class="el testo" id="entrate__e1" data-id="e1" data-entrata="sale" data-durata="900" data-ritardo="750">Sale dal basso</div>
-    <div class="el testo" id="entrate__e2" data-id="e2" data-entrata="zoom" data-durata="900" data-ritardo="900">Zoom</div>
-    <div class="el testo" id="entrate__e3" data-id="e3" data-entrata="sfocatura" data-durata="900" data-ritardo="1050">Dalla sfocatura</div>
-    <div class="el testo" id="entrate__e4" data-id="e4" data-entrata="maschera" data-durata="900" data-ritardo="1200">Maschera</div>
-    <div class="el testo" id="entrate__e5" data-id="e5" data-entrata="iride" data-durata="900" data-ritardo="1350">Iride</div>
-    <div class="el testo" id="entrate__e6" data-id="e6" data-entrata="rimbalzo" data-durata="900" data-ritardo="1500">Rimbalzo</div>
-    <div class="el testo" id="entrate__e7" data-id="e7" data-entrata="vortice" data-durata="900" data-ritardo="1650">Vortice</div>
-    <div class="el testo" id="entrate__e8" data-id="e8" data-entrata="ribalta" data-durata="900" data-ritardo="1800">Ribalta 3D</div>
-    <div class="el testo" id="entrate__e9" data-id="e9" data-entrata="gira3d" data-durata="900" data-ritardo="1950">Gira 3D</div>
-    <div class="el testo" id="entrate__e10" data-id="e10" data-entrata="glitch" data-durata="900" data-ritardo="2100">Glitch</div>
-    <div class="el testo" id="entrate__e11" data-id="e11" data-entrata="luce" data-durata="900" data-ritardo="2250">Lampo di luce</div>
+  <section class="slide" id="entrate" data-transizione="scorrimento" data-durata="900" data-note="Sedici delle oltre 30 entrate (le ultime quattro sono nuove della v0.4). Ogni tessera ha la sua; i ritardi crescono di 150 ms (scheda Slide → Coreografia li calcola in automatico). Seleziona una tessera e premi ▶ nella barra fluttuante per riprovarla.">
+    <div class="el testo" id="entrate__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Più di 30 modi di entrare</span></div>
+    <div class="el testo" id="entrate__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Scheda Anima → Entrata. Qui ne vedi sedici, una dopo l'altra.</span></div>
+    <div class="el testo" id="entrate__e0" data-id="e0" data-entrata="dissolvenza" data-durata="900" data-ritardo="600"><span class="rg">Dissolvenza</span></div>
+    <div class="el testo" id="entrate__e1" data-id="e1" data-entrata="sale" data-durata="900" data-ritardo="730"><span class="rg">Sale dal basso</span></div>
+    <div class="el testo" id="entrate__e2" data-id="e2" data-entrata="zoom" data-durata="900" data-ritardo="860"><span class="rg">Zoom</span></div>
+    <div class="el testo" id="entrate__e3" data-id="e3" data-entrata="sfocatura" data-durata="900" data-ritardo="990"><span class="rg">Dalla sfocatura</span></div>
+    <div class="el testo" id="entrate__e4" data-id="e4" data-entrata="maschera" data-durata="900" data-ritardo="1120"><span class="rg">Maschera</span></div>
+    <div class="el testo" id="entrate__e5" data-id="e5" data-entrata="iride" data-durata="900" data-ritardo="1250"><span class="rg">Iride</span></div>
+    <div class="el testo" id="entrate__e6" data-id="e6" data-entrata="rimbalzo" data-durata="900" data-ritardo="1380"><span class="rg">Rimbalzo</span></div>
+    <div class="el testo" id="entrate__e7" data-id="e7" data-entrata="vortice" data-durata="900" data-ritardo="1510"><span class="rg">Vortice</span></div>
+    <div class="el testo" id="entrate__e8" data-id="e8" data-entrata="ribalta" data-durata="900" data-ritardo="1640"><span class="rg">Ribalta 3D</span></div>
+    <div class="el testo" id="entrate__e9" data-id="e9" data-entrata="gira3d" data-durata="900" data-ritardo="1770"><span class="rg">Gira 3D</span></div>
+    <div class="el testo" id="entrate__e10" data-id="e10" data-entrata="glitch" data-durata="900" data-ritardo="1900"><span class="rg">Glitch</span></div>
+    <div class="el testo" id="entrate__e11" data-id="e11" data-entrata="luce" data-durata="900" data-ritardo="2030"><span class="rg">Lampo di luce</span></div>
+    <div class="el testo" id="entrate__e12" data-id="e12" data-entrata="spirale" data-durata="900" data-ritardo="2160"><span class="rg">Spirale</span></div>
+    <div class="el testo" id="entrate__e13" data-id="e13" data-entrata="elastico" data-durata="900" data-ritardo="2290"><span class="rg">Elastico</span></div>
+    <div class="el testo" id="entrate__e14" data-id="e14" data-entrata="neon" data-durata="900" data-ritardo="2420"><span class="rg">Insegna al neon</span></div>
+    <div class="el testo" id="entrate__e15" data-id="e15" data-entrata="cartolina" data-durata="900" data-ritardo="2550"><span class="rg">Cartolina</span></div>
   </section>
   <section class="slide" id="cinetico" data-transizione="tendina" data-durata="900" data-note="Testo cinetico: scheda Anima → Testo. Lettere e parole hanno Sfalsa e Ordine (qui casuale e dal centro). Decodifica e Contatore riscrivono il testo; il contatore riconosce i numeri all'italiana (1.250 o 3,5).">
-    <div class="el testo" id="cinetico__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Testo cinetico</div>
-    <div class="el testo" id="cinetico__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Lo stesso testo può entrare in cinque modi diversi.</div>
-    <div class="el testo" id="cinetico__t1" data-id="t1" data-entrata="zoom" data-durata="600" data-ritardo="600" data-testo="lettere" data-sfalsa="25" data-ordine="casuale">Lettera per lettera, in ordine casuale</div>
-    <div class="el testo" id="cinetico__t2" data-id="t2" data-entrata="sfocatura" data-durata="800" data-ritardo="2000" data-testo="parole" data-sfalsa="120" data-ordine="centro">Parola per parola, dal centro verso i bordi</div>
-    <div class="el testo" id="cinetico__t3" data-id="t3" data-entrata="dissolvenza" data-durata="1600" data-ritardo="3200" data-testo="decodifica">DECODIFICA IN CORSO…</div>
-    <div class="el testo" id="cinetico__t4" data-id="t4" data-entrata="dissolvenza" data-durata="1800" data-ritardo="4600" data-testo="contatore">1.250 studenti contati in un attimo</div>
-    <div class="el testo" id="cinetico__t5" data-id="t5" data-entrata="macchina" data-durata="1800" data-ritardo="6200">E infine, la macchina da scrivere.</div>
+    <div class="el testo" id="cinetico__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Testo cinetico</span></div>
+    <div class="el testo" id="cinetico__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Lo stesso testo può entrare in cinque modi diversi.</span></div>
+    <div class="el testo" id="cinetico__t1" data-id="t1" data-entrata="zoom" data-durata="600" data-ritardo="600" data-testo="lettere" data-sfalsa="25" data-ordine="casuale"><span class="rg">Lettera per lettera, in ordine casuale</span></div>
+    <div class="el testo" id="cinetico__t2" data-id="t2" data-entrata="sfocatura" data-durata="800" data-ritardo="2000" data-testo="parole" data-sfalsa="120" data-ordine="centro"><span class="rg">Parola per parola, dal centro verso i bordi</span></div>
+    <div class="el testo" id="cinetico__t3" data-id="t3" data-entrata="dissolvenza" data-durata="1600" data-ritardo="3200" data-testo="decodifica"><span class="rg">DECODIFICA IN CORSO…</span></div>
+    <div class="el testo" id="cinetico__t4" data-id="t4" data-entrata="dissolvenza" data-durata="1800" data-ritardo="4600" data-testo="contatore"><span class="rg">1.250 studenti contati in un attimo</span></div>
+    <div class="el testo" id="cinetico__t5" data-id="t5" data-entrata="macchina" data-durata="1800" data-ritardo="6200"><span class="rg">E infine, la macchina da scrivere.</span></div>
+  </section>
+  <section class="slide" id="formattato" data-transizione="diagonale" data-durata="900" data-note="Testo formattato (v0.4). Nel riquadro del testo scrivi **grassetto**, *corsivo*, ==evidenziato==, [[colore accento]]; una riga che inizia con «- » diventa un punto elenco. Testo → «Riga per riga» fa entrare una riga alla volta.">
+    <div class="el testo" id="formattato__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Testo formattato</span></div>
+    <div class="el testo" id="formattato__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Si scrive con pochi segni, come nelle chat. E ora un testo può entrare riga per riga.</span></div>
+    <div class="el testo" id="formattato__regole" data-id="regole" data-entrata="sfocatura" data-durata="700" data-ritardo="400" data-testo="parole" data-sfalsa="70"><span class="rg"><b>grassetto</b>  ·  <i>corsivo</i>  ·  <mark>evidenziato</mark>  ·  <span class="acc">colore accento</span></span></div>
+    <div class="el testo" id="formattato__elenco" data-id="elenco" data-entrata="sinistra" data-durata="700" data-ritardo="1400" data-curva="molla:170:14" data-testo="righe" data-sfalsa="450"><span class="rg li">Un elenco puntato si scrive con «- » a inizio riga</span><span class="rg li">Le righe entrano <b>una alla volta</b></span><span class="rg li">E dentro valgono <mark>tutti</mark> gli <span class="acc">stili</span></span></div>
+    <div class="el testo" id="formattato__codice" data-id="codice" data-entrata="dissolvenza" data-durata="700" data-ritardo="3200"><span class="rg">Scrivi:  - Le righe entrano <b>una alla volta</b></span></div>
   </section>
   <section class="slide" id="curve" data-transizione="zoom" data-durata="800" data-note="Curve di velocità. Ogni pallina fa lo stesso viaggio con la stessa durata: cambia solo la curva del secondo fotogramma chiave. Nel pannello Anima c'è anche un editor grafico per disegnare una curva tua. Clic su una pallina per ripeterla.">
-    <div class="el testo" id="curve__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Curve di velocità</div>
-    <div class="el testo" id="curve__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Stesso percorso, stessa durata: cambia solo il «carattere» del movimento. Clic su una pallina per ripeterla.</div>
-    <div class="el testo" id="curve__l0" data-id="l0">Lineare</div>
+    <div class="el testo" id="curve__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Curve di velocità</span></div>
+    <div class="el testo" id="curve__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Stesso percorso, stessa durata: cambia solo il «carattere» del movimento. Clic su una pallina per ripeterla.</span></div>
+    <div class="el testo" id="curve__l0" data-id="l0"><span class="rg">Lineare</span></div>
     <div class="el forma" id="curve__g0" data-id="g0"></div>
     <div class="el forma" id="curve__c0" data-id="c0" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;lineare&quot;}]" data-clic="ripeti"></div>
-    <div class="el testo" id="curve__l1" data-id="l1">Dolce</div>
+    <div class="el testo" id="curve__l1" data-id="l1"><span class="rg">Dolce</span></div>
     <div class="el forma" id="curve__g1" data-id="g1"></div>
     <div class="el forma" id="curve__c1" data-id="c1" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;dolce&quot;}]" data-clic="ripeti"></div>
-    <div class="el testo" id="curve__l2" data-id="l2">Molla fisica</div>
+    <div class="el testo" id="curve__l2" data-id="l2"><span class="rg">Molla fisica</span></div>
     <div class="el forma" id="curve__g2" data-id="g2"></div>
     <div class="el forma" id="curve__c2" data-id="c2" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;molla:160:9&quot;}]" data-clic="ripeti"></div>
-    <div class="el testo" id="curve__l3" data-id="l3">Elastica</div>
+    <div class="el testo" id="curve__l3" data-id="l3"><span class="rg">Elastica</span></div>
     <div class="el forma" id="curve__g3" data-id="g3"></div>
     <div class="el forma" id="curve__c3" data-id="c3" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;elastica&quot;}]" data-clic="ripeti"></div>
-    <div class="el testo" id="curve__l4" data-id="l4">Rimbalzo</div>
+    <div class="el testo" id="curve__l4" data-id="l4"><span class="rg">Rimbalzo</span></div>
     <div class="el forma" id="curve__g4" data-id="g4"></div>
     <div class="el forma" id="curve__c4" data-id="c4" data-fotogrammi="[{&quot;t&quot;:600,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2400,&quot;dx&quot;:1150,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0,&quot;curva&quot;:&quot;rimbalzo&quot;}]" data-clic="ripeti"></div>
   </section>
   <section class="slide" id="movimento" data-transizione="veneziana" data-durata="1000" data-note="A sinistra un percorso disegnato a mano (Anima → Percorso → Disegna) con «Si gira lungo il percorso». A destra fotogrammi chiave: scala, rotazione, spostamento, sfocatura e opacità nel tempo. Apri la timeline ⏱ per vedere i rombi e trascinarli.">
-    <div class="el testo" id="movimento__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Percorsi e fotogrammi chiave</div>
-    <div class="el testo" id="movimento__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Disegna la strada, oppure registra posizioni nel tempo con ● Registra nella timeline.</div>
-    <div class="el testo" id="movimento__lp" data-id="lp">Percorso disegnato</div>
+    <div class="el testo" id="movimento__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Percorsi e fotogrammi chiave</span></div>
+    <div class="el testo" id="movimento__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Disegna la strada, oppure registra posizioni nel tempo con ● Registra nella timeline.</span></div>
+    <div class="el testo" id="movimento__lp" data-id="lp"><span class="rg">Percorso disegnato</span></div>
     <div class="el forma" id="movimento__freccia" data-id="freccia" data-entrata="zoom" data-durata="500" data-ritardo="400" data-percorso="{&quot;p&quot;:[[0,0],[120,-180],[320,-260],[520,-120],[640,60],[820,40],[960,-160],[1000,-320]],&quot;durata&quot;:3200,&quot;orienta&quot;:true,&quot;curva&quot;:&quot;dolce&quot;}"></div>
-    <div class="el testo" id="movimento__lf" data-id="lf">Fotogrammi chiave</div>
+    <div class="el testo" id="movimento__lf" data-id="lf"><span class="rg">Fotogrammi chiave</span></div>
     <div class="el forma" id="movimento__quadro" data-id="quadro" data-entrata="zoom" data-durata="600" data-ritardo="400" data-fotogrammi="[{&quot;t&quot;:1000,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:0},{&quot;t&quot;:2000,&quot;dx&quot;:-120,&quot;dy&quot;:-60,&quot;scala&quot;:1.4,&quot;rot&quot;:90,&quot;curva&quot;:&quot;molla:160:12&quot;},{&quot;t&quot;:3000,&quot;dx&quot;:60,&quot;dy&quot;:80,&quot;scala&quot;:0.6,&quot;rot&quot;:180,&quot;sfoca&quot;:10,&quot;opacita&quot;:0.4,&quot;curva&quot;:&quot;dolce&quot;},{&quot;t&quot;:4200,&quot;dx&quot;:0,&quot;dy&quot;:0,&quot;scala&quot;:1,&quot;rot&quot;:360,&quot;sfoca&quot;:0,&quot;opacita&quot;:1,&quot;curva&quot;:&quot;elastica&quot;}]"></div>
   </section>
   <section class="slide" id="loop" data-transizione="cerchio" data-durata="1000" data-note="Animazioni continue (Anima → Animazione continua): partono a fine entrata e non si fermano finché la slide è sullo schermo. «Intensità» regola quanto. L'onda vale solo per i testi.">
-    <div class="el testo" id="loop__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Animazioni continue</div>
-    <div class="el testo" id="loop__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Partono quando finisce l'entrata e continuano finché resti sulla slide.</div>
+    <div class="el testo" id="loop__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Animazioni continue</span></div>
+    <div class="el testo" id="loop__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Partono quando finisce l'entrata e continuano finché resti sulla slide.</span></div>
     <div class="el forma" id="loop__f0" data-id="f0" data-entrata="zoom" data-durata="600" data-ritardo="300" data-curva="elastica" data-loop="fluttua" data-loop-dur="1.8" data-loop-int="22"></div>
-    <div class="el testo" id="loop__n0" data-id="n0">Fluttua</div>
+    <div class="el testo" id="loop__n0" data-id="n0"><span class="rg">Fluttua</span></div>
     <div class="el forma" id="loop__f1" data-id="f1" data-entrata="zoom" data-durata="600" data-ritardo="390" data-curva="elastica" data-loop="pulsa" data-loop-dur="1.8" data-loop-int="12"></div>
-    <div class="el testo" id="loop__n1" data-id="n1">Pulsa</div>
+    <div class="el testo" id="loop__n1" data-id="n1"><span class="rg">Pulsa</span></div>
     <div class="el forma" id="loop__f2" data-id="f2" data-entrata="zoom" data-durata="600" data-ritardo="480" data-curva="elastica" data-loop="battito" data-loop-dur="1.8" data-loop-int="14"></div>
-    <div class="el testo" id="loop__n2" data-id="n2">Battito</div>
+    <div class="el testo" id="loop__n2" data-id="n2"><span class="rg">Battito</span></div>
     <div class="el forma" id="loop__f3" data-id="f3" data-entrata="zoom" data-durata="600" data-ritardo="570" data-curva="elastica" data-loop="oscilla" data-loop-dur="1.8" data-loop-int="12"></div>
-    <div class="el testo" id="loop__n3" data-id="n3">Oscilla</div>
+    <div class="el testo" id="loop__n3" data-id="n3"><span class="rg">Oscilla</span></div>
     <div class="el forma" id="loop__f4" data-id="f4" data-entrata="zoom" data-durata="600" data-ritardo="660" data-curva="elastica" data-loop="ruota" data-loop-dur="4"></div>
-    <div class="el testo" id="loop__n4" data-id="n4">Ruota</div>
+    <div class="el testo" id="loop__n4" data-id="n4"><span class="rg">Ruota</span></div>
     <div class="el forma" id="loop__f5" data-id="f5" data-entrata="zoom" data-durata="600" data-ritardo="750" data-curva="elastica" data-loop="orbita" data-loop-dur="3" data-loop-int="26"></div>
-    <div class="el testo" id="loop__n5" data-id="n5">Orbita</div>
+    <div class="el testo" id="loop__n5" data-id="n5"><span class="rg">Orbita</span></div>
     <div class="el forma" id="loop__f6" data-id="f6" data-entrata="zoom" data-durata="600" data-ritardo="840" data-curva="elastica" data-loop="tremola" data-loop-dur="1.8" data-loop-int="6"></div>
-    <div class="el testo" id="loop__n6" data-id="n6">Tremola</div>
+    <div class="el testo" id="loop__n6" data-id="n6"><span class="rg">Tremola</span></div>
     <div class="el forma" id="loop__f7" data-id="f7" data-entrata="zoom" data-durata="600" data-ritardo="930" data-curva="elastica" data-loop="colore" data-loop-dur="1.8"></div>
-    <div class="el testo" id="loop__n7" data-id="n7">Cambia colore</div>
-    <div class="el testo" id="loop__onda" data-id="onda" data-entrata="dissolvenza" data-durata="600" data-ritardo="1200" data-loop="onda" data-loop-dur="1.6" data-loop-int="12">E i testi possono fare l'onda</div>
+    <div class="el testo" id="loop__n7" data-id="n7"><span class="rg">Cambia colore</span></div>
+    <div class="el forma" id="loop__f8" data-id="f8" data-entrata="zoom" data-durata="600" data-ritardo="1020" data-curva="elastica" data-loop="neon" data-loop-dur="1.8"></div>
+    <div class="el testo" id="loop__n8" data-id="n8"><span class="rg">Neon</span></div>
+    <div class="el forma" id="loop__f9" data-id="f9" data-entrata="zoom" data-durata="600" data-ritardo="1110" data-curva="elastica" data-loop="gelatina" data-loop-dur="1.8" data-loop-int="14"></div>
+    <div class="el testo" id="loop__n9" data-id="n9"><span class="rg">Gelatina</span></div>
+    <div class="el forma" id="loop__f10" data-id="f10" data-entrata="zoom" data-durata="600" data-ritardo="1200" data-curva="elastica" data-loop="scintilla" data-loop-dur="1.8" data-loop-int="70"></div>
+    <div class="el testo" id="loop__n10" data-id="n10"><span class="rg">Scintilla</span></div>
+    <div class="el forma" id="loop__f11" data-id="f11" data-entrata="zoom" data-durata="600" data-ritardo="1290" data-curva="elastica" data-loop="galleggia3d" data-loop-dur="1.8" data-loop-int="22"></div>
+    <div class="el testo" id="loop__n11" data-id="n11"><span class="rg">Galleggia 3D</span></div>
+    <div class="el testo" id="loop__onda" data-id="onda" data-entrata="dissolvenza" data-durata="600" data-ritardo="1200" data-loop="onda" data-loop-dur="1.6" data-loop-int="12"><span class="rg">E i testi possono fare l'onda</span></div>
   </section>
   <section class="slide" id="forme" data-transizione="cubo" data-durata="1200" data-note="Forme dal menu Inserisci ▾. Stile → Sfumatura (lineare o radiale, anche nelle lettere). Stile → Effetti → Fusione: i due cerchi in basso usano «Differenza», per questo dove si sovrappongono il colore cambia.">
-    <div class="el testo" id="forme__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Forme, sfumature e fusione</div>
-    <div class="el testo" id="forme__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Sette forme nuove, colori sfumati e modi di fusione come in un programma di grafica.</div>
+    <div class="el testo" id="forme__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Forme, sfumature e fusione</span></div>
+    <div class="el testo" id="forme__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Sette forme nuove, colori sfumati e modi di fusione come in un programma di grafica.</span></div>
     <div class="el forma" id="forme__s0" data-id="s0" data-entrata="zoom" data-durata="800" data-ritardo="400" data-curva="elastica"></div>
     <div class="el forma" id="forme__s1" data-id="s1" data-entrata="zoom" data-durata="800" data-ritardo="520" data-curva="elastica"></div>
     <div class="el forma" id="forme__s2" data-id="s2" data-entrata="zoom" data-durata="800" data-ritardo="640" data-curva="elastica"></div>
@@ -2003,105 +2709,142 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
     <div class="el forma" id="forme__s4" data-id="s4" data-entrata="zoom" data-durata="800" data-ritardo="880" data-curva="elastica"></div>
     <div class="el forma" id="forme__s5" data-id="s5" data-entrata="zoom" data-durata="800" data-ritardo="1000" data-curva="elastica"></div>
     <div class="el forma" id="forme__s6" data-id="s6" data-entrata="zoom" data-durata="800" data-ritardo="1120" data-curva="elastica"></div>
-    <div class="el testo" id="forme__grad" data-id="grad" data-entrata="maschera" data-durata="1100" data-ritardo="1400" data-curva="dolce">Sfumature anche nel testo</div>
+    <div class="el testo" id="forme__grad" data-id="grad" data-entrata="maschera" data-durata="1100" data-ritardo="1400" data-curva="dolce"><span class="rg">Sfumature anche nel testo</span></div>
     <div class="el forma" id="forme__fa" data-id="fa" data-entrata="sinistra" data-durata="900" data-ritardo="1800"></div>
     <div class="el forma" id="forme__fb" data-id="fb" data-entrata="destra" data-durata="900" data-ritardo="1900"></div>
-    <div class="el testo" id="forme__lfus" data-id="lfus">Fusione: Differenza</div>
+    <div class="el testo" id="forme__lfus" data-id="lfus"><span class="rg">Fusione: Differenza</span></div>
   </section>
   <section class="slide" id="grafici" data-transizione="profondita" data-durata="1100" data-note="Grafici animati (Inserisci ▾ → Grafico). Una riga per barra nel formato «Etichetta: valore». Entrata «Cresce»: le barre salgono una dopo l'altra (Sfalsa barre) e i numeri contano. I dati sono inventati, solo per la demo.">
-    <div class="el testo" id="grafici__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Grafici che crescono</div>
-    <div class="el testo" id="grafici__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Scrivi i numeri, PowerShow disegna e anima. (Dati di esempio, inventati.)</div>
+    <div class="el testo" id="grafici__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Grafici che crescono</span></div>
+    <div class="el testo" id="grafici__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Scrivi i numeri, PowerShow disegna e anima. (Dati di esempio, inventati.)</span></div>
     <div class="el grafico" id="grafici__colonne" data-id="colonne" data-entrata="cresce" data-durata="1100" data-ritardo="400" data-curva="molla:150:13" data-stile="colonne" data-sfalsa="140"><div class="gr gr-colonne"><div class="gi"><div class="gv">42</div><div class="gt"><div class="gb" style="--v:47.7%"></div></div><div class="gl">Lun</div></div><div class="gi"><div class="gv">58</div><div class="gt"><div class="gb" style="--v:65.9%"></div></div><div class="gl">Mar</div></div><div class="gi"><div class="gv">71</div><div class="gt"><div class="gb" style="--v:80.7%"></div></div><div class="gl">Mer</div></div><div class="gi"><div class="gv">64</div><div class="gt"><div class="gb" style="--v:72.7%"></div></div><div class="gl">Gio</div></div><div class="gi"><div class="gv">88</div><div class="gt"><div class="gb" style="--v:100.0%"></div></div><div class="gl">Ven</div></div></div></div>
     <div class="el grafico" id="grafici__barre" data-id="barre" data-entrata="cresce" data-durata="1000" data-ritardo="1400" data-curva="dolce" data-stile="barre" data-sfalsa="160"><div class="gr gr-barre"><div class="gi"><div class="gl">Sport</div><div class="gt"><div class="gb" style="--v:100.0%"></div></div><div class="gv">46%</div></div><div class="gi"><div class="gl">Musica</div><div class="gt"><div class="gb" style="--v:67.4%"></div></div><div class="gv">31%</div></div><div class="gi"><div class="gl">Cinema</div><div class="gt"><div class="gb" style="--v:32.6%"></div></div><div class="gv">15%</div></div><div class="gi"><div class="gl">Altro</div><div class="gt"><div class="gb" style="--v:17.4%"></div></div><div class="gv">8%</div></div></div></div>
   </section>
+  <section class="slide" id="tabelle" data-transizione="tagli" data-durata="900" data-note="Tabelle (Inserisci ▾ → Tabella). Una riga di testo per riga, celle separate da «|». Con un'entrata qualsiasi le righe arrivano una dopo l'altra (Anima → Sfalsa righe). Dati inventati per la demo.">
+    <div class="el testo" id="tabelle__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Tabelle riga per riga</span></div>
+    <div class="el testo" id="tabelle__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Scrivi le celle separate da «|», PowerShow impagina e anima. (Dati di esempio, inventati.)</span></div>
+    <div class="el tabella zebra" id="tabelle__tab" data-id="tab" data-entrata="sinistra" data-durata="700" data-ritardo="400" data-curva="molla:170:15" data-sfalsa="160"><div class="tb" style="--nc:4;--col:23fr 6fr 4fr 14fr"><div class="tbr tbh"><div class="tbc">Proposta</div><div class="tbc">Classe</div><div class="tbc">Voti</div><div class="tbc">Esito</div></div><div class="tbr"><div class="tbc">Torneo di calcetto</div><div class="tbc">4A</div><div class="tbc">212</div><div class="tbc"><b>Approvata</b></div></div><div class="tbr"><div class="tbc">Giornata dello sport</div><div class="tbc">3B</div><div class="tbc">187</div><div class="tbc"><b>Approvata</b></div></div><div class="tbr"><div class="tbc">Cineforum del venerdì</div><div class="tbc">5C</div><div class="tbc">143</div><div class="tbc"><span class="acc">In discussione</span></div></div><div class="tbr"><div class="tbc">Aula studio pomeridiana</div><div class="tbc">2D</div><div class="tbc">98</div><div class="tbc">Rinviata</div></div></div></div>
+  </section>
+  <section class="slide" id="immagini" data-transizione="pagina" data-durata="1100" data-note="Immagini (Stile → Forma, filtro e movimento). Maschera: la foto prende la forma scelta. Filtri: bianco e nero, seppia, duotono con i colori del tema… Ken Burns: zoom lento e continuo. Le immagini qui sono disegni di esempio; trascina una tua foto su un'immagine per sostituirla.">
+    <div class="el testo" id="immagini__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Immagini con forma e carattere</span></div>
+    <div class="el testo" id="immagini__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Maschere, filtri e movimento lento. Trascina una tua foto su un'immagine per sostituirla.</span></div>
+    <div class="el immagine" id="immagini__img1" data-id="img1" data-entrata="iride" data-durata="1100" data-ritardo="400"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20800%20800%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22c%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232b1d6e%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23ff7a59%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffd27a%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22800%22%20height%3D%22800%22%20fill%3D%22url(%23c)%22%2F%3E%3Ccircle%20cx%3D%22560%22%20cy%3D%22430%22%20r%3D%22120%22%20fill%3D%22%23fff3c4%22%2F%3E%3Cpath%20d%3D%22M0%20560%20L160%20380%20L300%20520%20L430%20330%20L620%20560%20L800%20420%20V800%20H0Z%22%20fill%3D%22%233a2a5e%22%2F%3E%3Cpath%20d%3D%22M0%20650%20L220%20500%20L380%20620%20L540%20480%20L800%20640%20V800%20H0Z%22%20fill%3D%22%231d1640%22%2F%3E%3Cpath%20d%3D%22M0%20740%20Q200%20690%20400%20730%20T800%20720%20V800%20H0Z%22%20fill%3D%22%230d0a24%22%2F%3E%3C%2Fsvg%3E" alt="Paesaggio di esempio"></div>
+    <div class="el immagine" id="immagini__img2" data-id="img2" data-entrata="zoom" data-durata="1000" data-ritardo="700" data-curva="elastica" data-loop="galleggia3d" data-loop-dur="3" data-loop-int="12"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20800%20800%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22c%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232b1d6e%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23ff7a59%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffd27a%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22800%22%20height%3D%22800%22%20fill%3D%22url(%23c)%22%2F%3E%3Ccircle%20cx%3D%22560%22%20cy%3D%22430%22%20r%3D%22120%22%20fill%3D%22%23fff3c4%22%2F%3E%3Cpath%20d%3D%22M0%20560%20L160%20380%20L300%20520%20L430%20330%20L620%20560%20L800%20420%20V800%20H0Z%22%20fill%3D%22%233a2a5e%22%2F%3E%3Cpath%20d%3D%22M0%20650%20L220%20500%20L380%20620%20L540%20480%20L800%20640%20V800%20H0Z%22%20fill%3D%22%231d1640%22%2F%3E%3Cpath%20d%3D%22M0%20740%20Q200%20690%20400%20730%20T800%20720%20V800%20H0Z%22%20fill%3D%22%230d0a24%22%2F%3E%3C%2Fsvg%3E" alt="Paesaggio di esempio"></div>
+    <div class="el immagine" id="immagini__img3" data-id="img3" data-entrata="maschera" data-durata="1000" data-ritardo="1000" data-curva="dolce" data-kb="8" data-kb-zoom="30" data-kb-dir="3"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20800%20800%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22c%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%232b1d6e%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23ff7a59%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffd27a%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22800%22%20height%3D%22800%22%20fill%3D%22url(%23c)%22%2F%3E%3Ccircle%20cx%3D%22560%22%20cy%3D%22430%22%20r%3D%22120%22%20fill%3D%22%23fff3c4%22%2F%3E%3Cpath%20d%3D%22M0%20560%20L160%20380%20L300%20520%20L430%20330%20L620%20560%20L800%20420%20V800%20H0Z%22%20fill%3D%22%233a2a5e%22%2F%3E%3Cpath%20d%3D%22M0%20650%20L220%20500%20L380%20620%20L540%20480%20L800%20640%20V800%20H0Z%22%20fill%3D%22%231d1640%22%2F%3E%3Cpath%20d%3D%22M0%20740%20Q200%20690%20400%20730%20T800%20720%20V800%20H0Z%22%20fill%3D%22%230d0a24%22%2F%3E%3C%2Fsvg%3E" alt="Paesaggio di esempio"></div>
+    <div class="el testo" id="immagini__l0" data-id="l0" data-entrata="dissolvenza" data-durata="600" data-ritardo="1400"><span class="rg">Cerchio + duotono</span></div>
+    <div class="el testo" id="immagini__l1" data-id="l1" data-entrata="dissolvenza" data-durata="600" data-ritardo="1550"><span class="rg">Esagono + bianco e nero</span></div>
+    <div class="el testo" id="immagini__l2" data-id="l2" data-entrata="dissolvenza" data-durata="600" data-ritardo="1700"><span class="rg">Ken Burns + vivido</span></div>
+  </section>
+  <section class="slide" id="sfondi" data-transizione="spinta" data-durata="900" data-note="Sfondi animati (scheda Slide → Animato): aurora, sfumatura che scorre, particelle, cielo stellato, bolle, griglia neon, onde, raggi. Usano i colori del tema. Velocità e intensità si regolano. Questa slide usa la griglia neon; la copertina l'aurora, la profondità le stelle, la fine le particelle.">
+    <div class="sf sf-griglia" style="--sfv:1;--sfo:1" aria-hidden="true"><i></i></div>
+    <div class="el testo" id="sfondi__tit" data-id="tit" data-entrata="neon" data-durata="1400" data-ritardo="300" data-loop="neon" data-loop-dur="4"><span class="rg">Sfondi che si muovono</span></div>
+    <div class="el testo" id="sfondi__sot" data-id="sot" data-entrata="dissolvenza" data-durata="900" data-ritardo="1600" data-testo="parole" data-sfalsa="90"><span class="rg">Aurora · sfumatura · particelle · stelle · bolle · griglia neon · onde · raggi</span></div>
+  </section>
+  <section class="slide" id="fuori1" data-transizione="gira" data-durata="900" data-note="Fuori dal palco (v0.4). Nell'editor gli elementi possono stare fuori dalla slide, come su PowerPoint: si vedono attenuati e in presentazione non compaiono. Qui il razzo sta fuori a sinistra; nella slide dopo ha lo stesso nome: con Magic Move entra volando. Rimpicciolisci con ⌘− per vederlo.">
+    <div class="el testo" id="fuori1__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Elementi fuori dal palco</span></div>
+    <div class="el testo" id="fuori1__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Nell'editor puoi lasciare oggetti fuori dalla slide. Clicca: arriva qualcosa da fuori.</span></div>
+    <div class="el forma" id="fuori1__razzo" data-id="razzo"></div>
+    <div class="el testo" id="fuori1__razzoTesto" data-id="razzoTesto"><span class="rg">Magic Move</span></div>
+  </section>
+  <section class="slide" id="fuori2" data-transizione="magic" data-durata="1400" data-note="Seconda metà del trucco: freccia e scritta hanno gli stessi nomi della slide prima, ma qui sono dentro il palco. La transizione Magic Move le fa volare da fuori.">
+    <div class="el testo" id="fuori2__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Elementi fuori dal palco</span></div>
+    <div class="el forma" id="fuori2__razzo" data-id="razzo" data-loop="fluttua" data-loop-dur="1.8" data-loop-int="14"></div>
+    <div class="el testo" id="fuori2__razzoTesto" data-id="razzoTesto"><span class="rg">Magic Move</span></div>
+    <div class="el testo" id="fuori2__spiega" data-id="spiega" data-entrata="dissolvenza" data-durata="700" data-ritardo="1500"><span class="rg">Stesso nome nelle due slide + transizione Magic Move = entra da fuori</span></div>
+  </section>
   <section class="slide" id="passi" data-transizione="ribalta" data-durata="1000" data-note="Passi a clic + Uscite (scheda Anima). A ha Passo 1 e Uscita al clic 2; B ha Passo 2 e Uscita al clic 3; C ha Passo 3. Così nello stesso punto si alternano tre messaggi. Tornando indietro (←) tutto si ripristina.">
-    <div class="el testo" id="passi__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Compare, poi sparisce</div>
-    <div class="el testo" id="passi__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Passo a clic + Uscita: più messaggi nello stesso spazio. Clicca tre volte.</div>
-    <div class="el testo" id="passi__a" data-id="a" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="90" data-passo="1" data-esce="sale" data-esce-passo="2" data-esce-dur="450">Clic 1 → io compaio</div>
-    <div class="el testo" id="passi__b" data-id="b" data-entrata="zoom" data-durata="700" data-ritardo="300" data-passo="2" data-esce="sfocatura" data-esce-passo="3" data-esce-dur="450">Clic 2 → lui esce, io entro</div>
-    <div class="el testo" id="passi__c" data-id="c" data-entrata="glitch" data-durata="700" data-ritardo="300" data-passo="3">Clic 3 → resto solo io</div>
-    <div class="el testo" id="passi__clicca" data-id="clicca" data-entrata="dissolvenza" data-durata="600" data-ritardo="900" data-loop="pulsa" data-loop-dur="1.2" data-loop-int="6" data-esce="dissolvenza" data-esce-passo="1" data-esce-dur="300">Clicca</div>
+    <div class="el testo" id="passi__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Compare, poi sparisce</span></div>
+    <div class="el testo" id="passi__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Passo a clic + Uscita: più messaggi nello stesso spazio. Clicca tre volte.</span></div>
+    <div class="el testo" id="passi__a" data-id="a" data-entrata="sale" data-durata="700" data-ritardo="0" data-testo="parole" data-sfalsa="90" data-passo="1" data-esce="sale" data-esce-passo="2" data-esce-dur="450"><span class="rg">Clic 1 → io compaio</span></div>
+    <div class="el testo" id="passi__b" data-id="b" data-entrata="zoom" data-durata="700" data-ritardo="300" data-passo="2" data-esce="sfocatura" data-esce-passo="3" data-esce-dur="450"><span class="rg">Clic 2 → lui esce, io entro</span></div>
+    <div class="el testo" id="passi__c" data-id="c" data-entrata="glitch" data-durata="700" data-ritardo="300" data-passo="3"><span class="rg">Clic 3 → resto solo io</span></div>
+    <div class="el testo" id="passi__clicca" data-id="clicca" data-entrata="dissolvenza" data-durata="600" data-ritardo="900" data-loop="pulsa" data-loop-dur="1.2" data-loop-int="6" data-esce="dissolvenza" data-esce-passo="1" data-esce-dur="300"><span class="rg">Clicca</span></div>
   </section>
   <section class="slide" id="profondita" data-transizione="sfocatura" data-durata="900" data-note="Ogni elemento ha una Profondità 3D (Stile → Posizione). Con «Parallasse 3D col mouse» attiva (scheda Presentazione), muovendo il mouse gli oggetti lontani si spostano meno di quelli vicini.">
+    <div class="sf sf-stelle" style="--sfv:1;--sfo:0.7" aria-hidden="true"><i style="left:84.0%;top:92.7%;width:2.1px;height:2.1px;--d:2.8s;--r:-0.5s"></i><i style="left:72.0%;top:81.3%;width:5.6px;height:5.6px;--d:4.2s;--r:-3.8s"></i><i style="left:24.8%;top:58.2%;width:3.1px;height:3.1px;--d:4.0s;--r:-1.9s"></i><i style="left:73.9%;top:23.5%;width:5.1px;height:5.1px;--d:3.5s;--r:-2.7s"></i><i style="left:15.9%;top:43.1%;width:3.6px;height:3.6px;--d:3.9s;--r:-0.6s"></i><i style="left:36.1%;top:9.3%;width:2.1px;height:2.1px;--d:3.5s;--r:-1.5s"></i><i style="left:62.8%;top:28.7%;width:4.1px;height:4.1px;--d:4.1s;--r:-2.3s"></i><i style="left:34.7%;top:59.1%;width:5.1px;height:5.1px;--d:3.0s;--r:-1.4s"></i><i style="left:78.5%;top:42.8%;width:3.3px;height:3.3px;--d:1.5s;--r:-1.5s"></i><i style="left:20.0%;top:30.0%;width:3.7px;height:3.7px;--d:3.5s;--r:-0.7s"></i><i style="left:1.9%;top:89.2%;width:5.5px;height:5.5px;--d:3.2s;--r:-1.7s"></i><i style="left:100.0%;top:19.1%;width:4.5px;height:4.5px;--d:3.8s;--r:-1.3s"></i><i style="left:76.2%;top:53.9%;width:5.3px;height:5.3px;--d:3.7s;--r:-3.0s"></i><i style="left:60.3%;top:81.0%;width:3.1px;height:3.1px;--d:2.7s;--r:-2.2s"></i><i style="left:85.4%;top:42.1%;width:3.0px;height:3.0px;--d:2.3s;--r:-1.7s"></i><i style="left:15.9%;top:72.4%;width:2.1px;height:2.1px;--d:2.6s;--r:-1.7s"></i><i style="left:32.4%;top:88.8%;width:3.8px;height:3.8px;--d:2.4s;--r:-2.0s"></i><i style="left:69.5%;top:47.6%;width:2.8px;height:2.8px;--d:3.5s;--r:-2.1s"></i><i style="left:39.8%;top:44.6%;width:5.3px;height:5.3px;--d:2.6s;--r:-0.7s"></i><i style="left:72.5%;top:91.8%;width:3.6px;height:3.6px;--d:3.7s;--r:-1.8s"></i><i style="left:34.8%;top:62.5%;width:3.4px;height:3.4px;--d:1.6s;--r:-1.3s"></i><i style="left:93.6%;top:22.2%;width:4.9px;height:4.9px;--d:1.8s;--r:-1.1s"></i><i style="left:6.0%;top:48.3%;width:2.3px;height:2.3px;--d:2.8s;--r:-1.6s"></i><i style="left:48.6%;top:51.8%;width:5.9px;height:5.9px;--d:2.6s;--r:-1.0s"></i><i style="left:75.6%;top:30.9%;width:4.6px;height:4.6px;--d:4.0s;--r:-3.5s"></i><i style="left:68.5%;top:86.7%;width:5.3px;height:5.3px;--d:3.1s;--r:-1.1s"></i><i style="left:80.6%;top:8.5%;width:5.3px;height:5.3px;--d:1.7s;--r:-0.8s"></i><i style="left:56.2%;top:24.5%;width:4.8px;height:4.8px;--d:3.2s;--r:-2.8s"></i><i style="left:75.8%;top:12.2%;width:5.7px;height:5.7px;--d:2.2s;--r:-1.4s"></i><i style="left:66.1%;top:83.0%;width:3.3px;height:3.3px;--d:2.0s;--r:-0.9s"></i><i style="left:78.8%;top:48.7%;width:5.7px;height:5.7px;--d:3.0s;--r:-2.2s"></i><i style="left:17.4%;top:96.3%;width:4.0px;height:4.0px;--d:3.5s;--r:-2.9s"></i><i style="left:81.0%;top:25.7%;width:2.8px;height:2.8px;--d:4.4s;--r:-1.0s"></i><i style="left:76.3%;top:55.5%;width:2.7px;height:2.7px;--d:2.1s;--r:-0.0s"></i><i style="left:37.4%;top:21.9%;width:2.2px;height:2.2px;--d:3.9s;--r:-2.5s"></i><i style="left:47.9%;top:18.6%;width:4.6px;height:4.6px;--d:1.6s;--r:-1.0s"></i><i style="left:98.1%;top:31.7%;width:3.7px;height:3.7px;--d:2.4s;--r:-0.9s"></i><i style="left:29.3%;top:55.9%;width:6.0px;height:6.0px;--d:3.5s;--r:-2.7s"></i><i style="left:1.5%;top:64.9%;width:3.0px;height:3.0px;--d:1.6s;--r:-0.1s"></i><i style="left:60.8%;top:1.1%;width:5.9px;height:5.9px;--d:1.6s;--r:-1.2s"></i><i style="left:19.3%;top:95.5%;width:2.5px;height:2.5px;--d:2.9s;--r:-2.6s"></i><i style="left:27.6%;top:96.9%;width:4.6px;height:4.6px;--d:4.1s;--r:-1.4s"></i><i style="left:61.9%;top:96.8%;width:5.0px;height:5.0px;--d:2.7s;--r:-0.0s"></i><i style="left:40.7%;top:66.7%;width:2.9px;height:2.9px;--d:3.9s;--r:-0.3s"></i><i style="left:45.4%;top:48.0%;width:3.1px;height:3.1px;--d:3.6s;--r:-0.4s"></i><i style="left:24.2%;top:29.0%;width:3.3px;height:3.3px;--d:2.1s;--r:-0.7s"></i><i style="left:52.9%;top:72.2%;width:2.2px;height:2.2px;--d:2.8s;--r:-0.0s"></i><i style="left:57.1%;top:6.6%;width:2.1px;height:2.1px;--d:2.0s;--r:-1.7s"></i><i style="left:80.3%;top:52.0%;width:4.5px;height:4.5px;--d:1.8s;--r:-0.5s"></i><i style="left:70.0%;top:87.8%;width:4.8px;height:4.8px;--d:1.6s;--r:-0.1s"></i><i style="left:58.6%;top:59.8%;width:5.3px;height:5.3px;--d:3.9s;--r:-3.8s"></i><i style="left:5.2%;top:0.6%;width:3.1px;height:3.1px;--d:2.0s;--r:-0.6s"></i><i style="left:25.8%;top:17.8%;width:5.9px;height:5.9px;--d:2.2s;--r:-1.3s"></i><i style="left:36.9%;top:29.7%;width:3.4px;height:3.4px;--d:3.3s;--r:-0.5s"></i><i style="left:20.6%;top:89.5%;width:2.4px;height:2.4px;--d:2.6s;--r:-2.4s"></i><i style="left:64.5%;top:6.5%;width:5.7px;height:5.7px;--d:1.8s;--r:-1.1s"></i><i style="left:60.6%;top:38.3%;width:2.5px;height:2.5px;--d:2.3s;--r:-2.0s"></i><i style="left:31.5%;top:32.4%;width:5.1px;height:5.1px;--d:3.4s;--r:-1.1s"></i><i style="left:88.1%;top:88.6%;width:5.0px;height:5.0px;--d:2.6s;--r:-0.4s"></i><i style="left:59.1%;top:60.9%;width:5.8px;height:5.8px;--d:1.6s;--r:-0.8s"></i><i style="left:40.8%;top:28.7%;width:2.8px;height:2.8px;--d:2.1s;--r:-1.5s"></i><i style="left:19.0%;top:95.0%;width:4.4px;height:4.4px;--d:2.1s;--r:-0.5s"></i><i style="left:92.1%;top:18.8%;width:4.4px;height:4.4px;--d:4.0s;--r:-3.6s"></i><i style="left:86.8%;top:81.2%;width:2.8px;height:2.8px;--d:2.0s;--r:-0.6s"></i><i style="left:21.3%;top:60.8%;width:4.9px;height:4.9px;--d:3.4s;--r:-1.3s"></i><i style="left:5.7%;top:25.8%;width:3.5px;height:3.5px;--d:2.8s;--r:-1.4s"></i><i style="left:63.6%;top:23.4%;width:2.5px;height:2.5px;--d:4.1s;--r:-1.4s"></i><i style="left:57.0%;top:2.0%;width:5.6px;height:5.6px;--d:2.8s;--r:-0.0s"></i><i style="left:58.9%;top:78.8%;width:4.5px;height:4.5px;--d:2.9s;--r:-1.2s"></i><i style="left:54.3%;top:62.1%;width:4.5px;height:4.5px;--d:4.4s;--r:-0.1s"></i><i style="left:49.5%;top:6.9%;width:5.4px;height:5.4px;--d:4.2s;--r:-3.8s"></i><i style="left:43.5%;top:23.6%;width:4.2px;height:4.2px;--d:3.0s;--r:-2.5s"></i><i style="left:34.4%;top:64.4%;width:4.3px;height:4.3px;--d:3.5s;--r:-2.4s"></i><i style="left:46.8%;top:23.9%;width:5.2px;height:5.2px;--d:2.7s;--r:-1.9s"></i><i style="left:99.5%;top:88.2%;width:3.7px;height:3.7px;--d:3.6s;--r:-0.3s"></i><i style="left:16.9%;top:89.1%;width:3.2px;height:3.2px;--d:3.5s;--r:-0.4s"></i><i style="left:8.3%;top:96.2%;width:2.6px;height:2.6px;--d:3.9s;--r:-2.7s"></i><i style="left:51.4%;top:69.1%;width:5.9px;height:5.9px;--d:4.3s;--r:-0.7s"></i><i style="left:14.5%;top:1.0%;width:4.6px;height:4.6px;--d:2.1s;--r:-1.7s"></i><i style="left:77.6%;top:39.0%;width:4.9px;height:4.9px;--d:4.3s;--r:-1.8s"></i><i style="left:22.0%;top:13.8%;width:4.0px;height:4.0px;--d:4.0s;--r:-0.2s"></i><i style="left:95.7%;top:85.6%;width:3.0px;height:3.0px;--d:2.9s;--r:-0.6s"></i><i style="left:43.7%;top:48.9%;width:5.8px;height:5.8px;--d:3.1s;--r:-2.1s"></i><i style="left:65.2%;top:16.1%;width:4.1px;height:4.1px;--d:3.8s;--r:-0.9s"></i><i style="left:55.4%;top:54.9%;width:5.8px;height:5.8px;--d:2.0s;--r:-1.1s"></i><i style="left:92.0%;top:42.3%;width:4.0px;height:4.0px;--d:3.9s;--r:-1.1s"></i><i style="left:15.5%;top:67.6%;width:5.8px;height:5.8px;--d:3.9s;--r:-0.9s"></i><i style="left:75.2%;top:7.7%;width:2.6px;height:2.6px;--d:2.4s;--r:-2.3s"></i><i style="left:67.8%;top:94.6%;width:3.6px;height:3.6px;--d:3.7s;--r:-1.3s"></i><i style="left:5.9%;top:5.8%;width:5.9px;height:5.9px;--d:3.3s;--r:-1.1s"></i></div>
     <div class="el forma" id="profondita__lontano" data-id="lontano" data-entrata="profondita" data-durata="1400" data-ritardo="200" data-loop="orbita" data-loop-dur="9" data-loop-int="30" data-op="0.8"></div>
     <div class="el forma" id="profondita__medio" data-id="medio" data-entrata="gira3d" data-durata="1200" data-ritardo="500" data-curva="anticipa"></div>
-    <div class="el testo" id="profondita__tit" data-id="tit" data-entrata="ribalta" data-durata="1100" data-ritardo="300" data-testo="lettere" data-sfalsa="45">Profondità</div>
-    <div class="el testo" id="profondita__sot" data-id="sot" data-entrata="luce" data-durata="900" data-ritardo="1400">Muovi il mouse: ogni oggetto sta a una distanza diversa.</div>
+    <div class="el testo" id="profondita__tit" data-id="tit" data-entrata="ribalta" data-durata="1100" data-ritardo="300" data-testo="lettere" data-sfalsa="45"><span class="rg">Profondità</span></div>
+    <div class="el testo" id="profondita__sot" data-id="sot" data-entrata="luce" data-durata="900" data-ritardo="1400"><span class="rg">Muovi il mouse: ogni oggetto sta a una distanza diversa.</span></div>
   </section>
   <section class="slide" id="interazione" data-transizione="glitch" data-durata="600" data-note="Anima → Interazione. «Al clic» trasforma un elemento in un pulsante: vai a una slide, ripeti l'animazione, pulsa, apri un link. «Voce 🎤» fa reagire un elemento al microfono (tasto M; funziona nel file esportato, non nell'anteprima dentro Claude).">
-    <div class="el testo" id="interazione__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Elementi che rispondono</div>
-    <div class="el testo" id="interazione__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Ogni elemento può diventare un pulsante, o reagire alla tua voce.</div>
-    <div class="el testo" id="interazione__b1" data-id="b1" data-entrata="sinistra" data-durata="700" data-ritardo="400" data-clic="vai:1">↺  Torna alla copertina</div>
-    <div class="el testo" id="interazione__b2" data-id="b2" data-entrata="vortice" data-durata="1000" data-ritardo="600" data-clic="ripeti">✦  Ripeti la mia entrata</div>
-    <div class="el testo" id="interazione__b3" data-id="b3" data-entrata="sinistra" data-durata="700" data-ritardo="800" data-clic="pulsa">♥  Pulsa</div>
+    <div class="el testo" id="interazione__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Elementi che rispondono</span></div>
+    <div class="el testo" id="interazione__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Ogni elemento può diventare un pulsante, o reagire alla tua voce.</span></div>
+    <div class="el testo" id="interazione__b1" data-id="b1" data-entrata="sinistra" data-durata="700" data-ritardo="400" data-clic="vai:1"><span class="rg">↺  Torna alla copertina</span></div>
+    <div class="el testo" id="interazione__b2" data-id="b2" data-entrata="vortice" data-durata="1000" data-ritardo="600" data-clic="ripeti"><span class="rg">✦  Ripeti la mia entrata</span></div>
+    <div class="el testo" id="interazione__b3" data-id="b3" data-entrata="sinistra" data-durata="700" data-ritardo="800" data-clic="pulsa"><span class="rg">♥  Pulsa</span></div>
     <div class="el forma" id="interazione__voce" data-id="voce" data-entrata="iride" data-durata="1200" data-ritardo="400" data-loop="respira" data-loop-dur="2.5" data-loop-int="20" data-audio="80"></div>
-    <div class="el testo" id="interazione__lvoce" data-id="lvoce" data-entrata="dissolvenza" data-durata="700" data-ritardo="1500">Premi M e parla: il cerchio segue la voce</div>
+    <div class="el testo" id="interazione__lvoce" data-id="lvoce" data-entrata="dissolvenza" data-durata="700" data-ritardo="1500"><span class="rg">Premi M e parla: il cerchio segue la voce</span></div>
   </section>
   <section class="slide" id="media" data-transizione="scorrimento" data-durata="900" data-note="Tre funzioni che si usano dal pannello e dal menu Inserisci ▾. I file (video, audio, font, immagini) restano salvati nel browser e finiscono dentro il file esportato o nel progetto .json.">
-    <div class="el testo" id="media__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Formati, font e media</div>
-    <div class="el testo" id="media__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Scheda Presentazione e menu Inserisci ▾.</div>
+    <div class="el testo" id="media__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Formati, font e media</span></div>
+    <div class="el testo" id="media__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Scheda Presentazione e menu Inserisci ▾.</span></div>
     <div class="el forma" id="media__q0" data-id="q0" data-entrata="sale" data-durata="900" data-ritardo="400" data-curva="molla:160:14"></div>
-    <div class="el testo" id="media__h0" data-id="h0" data-entrata="sale" data-durata="900" data-ritardo="520" data-curva="molla:160:14">Formati</div>
-    <div class="el testo" id="media__c0" data-id="c0" data-entrata="sale" data-durata="900" data-ritardo="640" data-curva="molla:160:14">16:9 · 4:3 · 1:1
-4:5 per Instagram
-9:16 per storie e reel
-A4 orizzontale
-
-Gli elementi si riposizionano da soli.</div>
+    <div class="el testo" id="media__h0" data-id="h0" data-entrata="sale" data-durata="900" data-ritardo="520" data-curva="molla:160:14"><span class="rg">Formati</span></div>
+    <div class="el testo" id="media__c0" data-id="c0" data-entrata="sale" data-durata="900" data-ritardo="640" data-curva="molla:160:14"><span class="rg">16:9 · 4:3 · 1:1</span><span class="rg">4:5 per Instagram</span><span class="rg">9:16 per storie e reel</span><span class="rg">A4 orizzontale</span><span class="rg">​</span><span class="rg">Gli elementi si riposizionano da soli.</span></div>
     <div class="el forma" id="media__q1" data-id="q1" data-entrata="sale" data-durata="900" data-ritardo="600" data-curva="molla:160:14"></div>
-    <div class="el testo" id="media__h1" data-id="h1" data-entrata="sale" data-durata="900" data-ritardo="720" data-curva="molla:160:14">Font</div>
-    <div class="el testo" id="media__c1" data-id="c1" data-entrata="sale" data-durata="900" data-ritardo="840" data-curva="molla:160:14">Carica i tuoi font (.ttf .otf .woff2) o aggiungi un Google Font scrivendone il nome.
-
-Poi sceglili nel tema o testo per testo.</div>
+    <div class="el testo" id="media__h1" data-id="h1" data-entrata="sale" data-durata="900" data-ritardo="720" data-curva="molla:160:14"><span class="rg">Font</span></div>
+    <div class="el testo" id="media__c1" data-id="c1" data-entrata="sale" data-durata="900" data-ritardo="840" data-curva="molla:160:14"><span class="rg">Carica i tuoi font (.ttf .otf .woff2) o aggiungi un Google Font scrivendone il nome.</span><span class="rg">​</span><span class="rg">Poi sceglili nel tema o testo per testo.</span></div>
     <div class="el forma" id="media__q2" data-id="q2" data-entrata="sale" data-durata="900" data-ritardo="800" data-curva="molla:160:14"></div>
-    <div class="el testo" id="media__h2" data-id="h2" data-entrata="sale" data-durata="900" data-ritardo="920" data-curva="molla:160:14">Media</div>
-    <div class="el testo" id="media__c2" data-id="c2" data-entrata="sale" data-durata="900" data-ritardo="1040" data-curva="molla:160:14">Video da file o da indirizzo, audio e musica, YouTube, Vimeo e Google Slides incorporati.
-
-Partono quando compaiono e si fermano cambiando slide.</div>
+    <div class="el testo" id="media__h2" data-id="h2" data-entrata="sale" data-durata="900" data-ritardo="920" data-curva="molla:160:14"><span class="rg">Media</span></div>
+    <div class="el testo" id="media__c2" data-id="c2" data-entrata="sale" data-durata="900" data-ritardo="1040" data-curva="molla:160:14"><span class="rg">Video da file o da indirizzo, audio e musica, YouTube, Vimeo e Google Slides incorporati.</span><span class="rg">​</span><span class="rg">Partono quando compaiono e si fermano cambiando slide.</span></div>
+  </section>
+  <section class="slide" id="editor" data-transizione="zoom" data-durata="800" data-note="Strumenti dell'editor della v0.4. Layout pronti: freccina ▾ accanto a «+ Slide». Selezione multipla: ⇧ clic o riquadro sul palco vuoto; nel pannello Selezione ci sono allinea, distribuisci, raggruppa. Zoom: ⌘+ ⌘− ⌘0, pizzico del trackpad o rotellina con ⌘; spazio + trascina per spostarti.">
+    <div class="sf sf-raggi" style="--sfv:0.6;--sfo:0.7" aria-hidden="true"><i></i></div>
+    <div class="el testo" id="editor__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Strumenti per costruire</span></div>
+    <div class="el testo" id="editor__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Le funzioni dell'editor: non si vedono in presentazione, ma fanno risparmiare tempo.</span></div>
+    <div class="el testo" id="editor__k0" data-id="k0" data-entrata="elastico" data-durata="900" data-ritardo="300"><span class="rg">▾</span></div>
+    <div class="el testo" id="editor__d0" data-id="d0" data-entrata="sipario" data-durata="700" data-ritardo="420"><span class="rg">Layout pronti per le nuove slide</span></div>
+    <div class="el testo" id="editor__k1" data-id="k1" data-entrata="elastico" data-durata="900" data-ritardo="440"><span class="rg">⇧</span></div>
+    <div class="el testo" id="editor__d1" data-id="d1" data-entrata="sipario" data-durata="700" data-ritardo="560"><span class="rg">Selezione multipla e riquadro</span></div>
+    <div class="el testo" id="editor__k2" data-id="k2" data-entrata="elastico" data-durata="900" data-ritardo="580"><span class="rg">⌘G</span></div>
+    <div class="el testo" id="editor__d2" data-id="d2" data-entrata="sipario" data-durata="700" data-ritardo="700"><span class="rg">Raggruppa e separa</span></div>
+    <div class="el testo" id="editor__k3" data-id="k3" data-entrata="elastico" data-durata="900" data-ritardo="720"><span class="rg">⇤⇥</span></div>
+    <div class="el testo" id="editor__d3" data-id="d3" data-entrata="sipario" data-durata="700" data-ritardo="840"><span class="rg">Allinea e distribuisci</span></div>
+    <div class="el testo" id="editor__k4" data-id="k4" data-entrata="elastico" data-durata="900" data-ritardo="860"><span class="rg">⌘+</span></div>
+    <div class="el testo" id="editor__d4" data-id="d4" data-entrata="sipario" data-durata="700" data-ritardo="980"><span class="rg">Zoom, righelli e spostamento</span></div>
+    <div class="el testo" id="editor__k5" data-id="k5" data-entrata="elastico" data-durata="900" data-ritardo="1000"><span class="rg">◌</span></div>
+    <div class="el testo" id="editor__d5" data-id="d5" data-entrata="sipario" data-durata="700" data-ritardo="1120"><span class="rg">Livelli: nascondi e blocca</span></div>
   </section>
   <section class="slide" id="dalvivo" data-transizione="zoom" data-durata="800" data-note="Strumenti mentre presenti. Provali adesso: L accende il puntatore laser, D apre la lavagna per disegnare sopra la slide (C cancella), B oscura lo schermo. La barra in basso è l'avanzamento (scheda Presentazione → Dal vivo).">
-    <div class="el testo" id="dalvivo__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Mentre presenti</div>
-    <div class="el testo" id="dalvivo__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Provali adesso: premi L, poi D e disegna, poi B.</div>
-    <div class="el testo" id="dalvivo__k0" data-id="k0" data-entrata="rimbalzo" data-durata="700" data-ritardo="300">→</div>
-    <div class="el testo" id="dalvivo__d0" data-id="d0" data-entrata="sinistra" data-durata="600" data-ritardo="400">avanti</div>
-    <div class="el testo" id="dalvivo__k1" data-id="k1" data-entrata="rimbalzo" data-durata="700" data-ritardo="400">←</div>
-    <div class="el testo" id="dalvivo__d1" data-id="d1" data-entrata="sinistra" data-durata="600" data-ritardo="500">indietro</div>
-    <div class="el testo" id="dalvivo__k2" data-id="k2" data-entrata="rimbalzo" data-durata="700" data-ritardo="500">L</div>
-    <div class="el testo" id="dalvivo__d2" data-id="d2" data-entrata="sinistra" data-durata="600" data-ritardo="600">laser</div>
-    <div class="el testo" id="dalvivo__k3" data-id="k3" data-entrata="rimbalzo" data-durata="700" data-ritardo="600">D</div>
-    <div class="el testo" id="dalvivo__d3" data-id="d3" data-entrata="sinistra" data-durata="600" data-ritardo="700">lavagna</div>
-    <div class="el testo" id="dalvivo__k4" data-id="k4" data-entrata="rimbalzo" data-durata="700" data-ritardo="700">B</div>
-    <div class="el testo" id="dalvivo__d4" data-id="d4" data-entrata="sinistra" data-durata="600" data-ritardo="800">schermo nero</div>
-    <div class="el testo" id="dalvivo__k5" data-id="k5" data-entrata="rimbalzo" data-durata="700" data-ritardo="800">R</div>
-    <div class="el testo" id="dalvivo__d5" data-id="d5" data-entrata="sinistra" data-durata="600" data-ritardo="900">vista relatore</div>
-    <div class="el testo" id="dalvivo__k6" data-id="k6" data-entrata="rimbalzo" data-durata="700" data-ritardo="900">M</div>
-    <div class="el testo" id="dalvivo__d6" data-id="d6" data-entrata="sinistra" data-durata="600" data-ritardo="1000">microfono</div>
-    <div class="el testo" id="dalvivo__k7" data-id="k7" data-entrata="rimbalzo" data-durata="700" data-ritardo="1000">F</div>
-    <div class="el testo" id="dalvivo__d7" data-id="d7" data-entrata="sinistra" data-durata="600" data-ritardo="1100">schermo intero</div>
-    <div class="el testo" id="dalvivo__k8" data-id="k8" data-entrata="rimbalzo" data-durata="700" data-ritardo="1100">?</div>
-    <div class="el testo" id="dalvivo__d8" data-id="d8" data-entrata="sinistra" data-durata="600" data-ritardo="1200">aiuto</div>
+    <div class="el testo" id="dalvivo__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Mentre presenti</span></div>
+    <div class="el testo" id="dalvivo__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Provali adesso: premi L, poi D e disegna, poi B.</span></div>
+    <div class="el testo" id="dalvivo__k0" data-id="k0" data-entrata="rimbalzo" data-durata="700" data-ritardo="300"><span class="rg">→</span></div>
+    <div class="el testo" id="dalvivo__d0" data-id="d0" data-entrata="sinistra" data-durata="600" data-ritardo="400"><span class="rg">avanti</span></div>
+    <div class="el testo" id="dalvivo__k1" data-id="k1" data-entrata="rimbalzo" data-durata="700" data-ritardo="400"><span class="rg">←</span></div>
+    <div class="el testo" id="dalvivo__d1" data-id="d1" data-entrata="sinistra" data-durata="600" data-ritardo="500"><span class="rg">indietro</span></div>
+    <div class="el testo" id="dalvivo__k2" data-id="k2" data-entrata="rimbalzo" data-durata="700" data-ritardo="500"><span class="rg">L</span></div>
+    <div class="el testo" id="dalvivo__d2" data-id="d2" data-entrata="sinistra" data-durata="600" data-ritardo="600"><span class="rg">laser</span></div>
+    <div class="el testo" id="dalvivo__k3" data-id="k3" data-entrata="rimbalzo" data-durata="700" data-ritardo="600"><span class="rg">D</span></div>
+    <div class="el testo" id="dalvivo__d3" data-id="d3" data-entrata="sinistra" data-durata="600" data-ritardo="700"><span class="rg">lavagna</span></div>
+    <div class="el testo" id="dalvivo__k4" data-id="k4" data-entrata="rimbalzo" data-durata="700" data-ritardo="700"><span class="rg">B</span></div>
+    <div class="el testo" id="dalvivo__d4" data-id="d4" data-entrata="sinistra" data-durata="600" data-ritardo="800"><span class="rg">schermo nero</span></div>
+    <div class="el testo" id="dalvivo__k5" data-id="k5" data-entrata="rimbalzo" data-durata="700" data-ritardo="800"><span class="rg">R</span></div>
+    <div class="el testo" id="dalvivo__d5" data-id="d5" data-entrata="sinistra" data-durata="600" data-ritardo="900"><span class="rg">vista relatore</span></div>
+    <div class="el testo" id="dalvivo__k6" data-id="k6" data-entrata="rimbalzo" data-durata="700" data-ritardo="900"><span class="rg">M</span></div>
+    <div class="el testo" id="dalvivo__d6" data-id="d6" data-entrata="sinistra" data-durata="600" data-ritardo="1000"><span class="rg">microfono</span></div>
+    <div class="el testo" id="dalvivo__k7" data-id="k7" data-entrata="rimbalzo" data-durata="700" data-ritardo="1000"><span class="rg">F</span></div>
+    <div class="el testo" id="dalvivo__d7" data-id="d7" data-entrata="sinistra" data-durata="600" data-ritardo="1100"><span class="rg">schermo intero</span></div>
+    <div class="el testo" id="dalvivo__k8" data-id="k8" data-entrata="rimbalzo" data-durata="700" data-ritardo="1100"><span class="rg">?</span></div>
+    <div class="el testo" id="dalvivo__d8" data-id="d8" data-entrata="sinistra" data-durata="600" data-ritardo="1200"><span class="rg">aiuto</span></div>
   </section>
-  <section class="slide" id="codice" data-transizione="dissolvenza" data-durata="700" data-note="Pannello &lt;/&gt;: HTML, CSS e JS generati. «✎ Modifica» + «Applica» riporta le modifiche sul palco; CSS+ e JS+ sono codice tuo. Menu File: esporta l'HTML, index.html per Netlify, o un sito a scorrimento.">
-    <div class="el testo" id="codice__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80">Codice ed esportazione</div>
-    <div class="el testo" id="codice__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500">Tutto quello che vedi è HTML, CSS e JavaScript. Puoi leggerlo e modificarlo.</div>
-    <div class="el testo" id="codice__codice" data-id="codice" data-entrata="macchina" data-durata="2600" data-ritardo="400">&lt;section class=&quot;slide&quot;&gt;
-  &lt;div class=&quot;el testo&quot;
-       data-entrata=&quot;sale&quot;
-       data-testo=&quot;parole&quot;&gt;
-    Ciao!
-  &lt;/div&gt;
-&lt;/section&gt;</div>
-    <div class="el testo" id="codice__e1" data-id="e1" data-entrata="destra" data-durata="700" data-ritardo="1200">✎  Modifica e Applica: il palco si aggiorna</div>
-    <div class="el testo" id="codice__e2" data-id="e2" data-entrata="destra" data-durata="700" data-ritardo="1400">+  CSS+ e JS+ per il tuo codice</div>
-    <div class="el testo" id="codice__e3" data-id="e3" data-entrata="destra" data-durata="700" data-ritardo="1600">⤓  Esporta un unico file .html</div>
-    <div class="el testo" id="codice__e4" data-id="e4" data-entrata="destra" data-durata="700" data-ritardo="1800">☁  index.html pronto per Netlify</div>
-    <div class="el testo" id="codice__e5" data-id="e5" data-entrata="destra" data-durata="700" data-ritardo="2000">↕  Oppure un sito a scorrimento</div>
+  <section class="slide" id="codice" data-transizione="attraverso" data-durata="900" data-note="Pannello &lt;/&gt;: HTML, CSS e JS generati. «✎ Modifica» + «Applica» riporta le modifiche sul palco; CSS+ e JS+ sono codice tuo. Menu File: esporta l'HTML, index.html per Netlify, o un sito a scorrimento.">
+    <div class="sf sf-onde" style="--sfv:0.7;--sfo:0.5" aria-hidden="true"><svg viewBox="0 0 2400 200" preserveAspectRatio="none" style="--d:14s;bottom:-0px;opacity:0.35" aria-hidden="true"><path d="M0 100 Q75 40 150 100 T300 100 Q375 40 450 100 T600 100 Q675 40 750 100 T900 100 Q975 40 1050 100 T1200 100 Q1275 40 1350 100 T1500 100 Q1575 40 1650 100 T1800 100 Q1875 40 1950 100 T2100 100 Q2175 40 2250 100 T2400 100 V200 H0 Z" fill="var(--accento2)"/></svg><svg viewBox="0 0 2400 200" preserveAspectRatio="none" style="--d:10s;bottom:-18px;opacity:0.3" aria-hidden="true"><path d="M0 100 Q75 40 150 100 T300 100 Q375 40 450 100 T600 100 Q675 40 750 100 T900 100 Q975 40 1050 100 T1200 100 Q1275 40 1350 100 T1500 100 Q1575 40 1650 100 T1800 100 Q1875 40 1950 100 T2100 100 Q2175 40 2250 100 T2400 100 V200 H0 Z" fill="var(--accento)"/></svg><svg viewBox="0 0 2400 200" preserveAspectRatio="none" style="--d:7s;bottom:-36px;opacity:0.25" aria-hidden="true"><path d="M0 100 Q75 40 150 100 T300 100 Q375 40 450 100 T600 100 Q675 40 750 100 T900 100 Q975 40 1050 100 T1200 100 Q1275 40 1350 100 T1500 100 Q1575 40 1650 100 T1800 100 Q1875 40 1950 100 T2100 100 Q2175 40 2250 100 T2400 100 V200 H0 Z" fill="var(--accento2)"/></svg></div>
+    <div class="el testo" id="codice__tit" data-id="tit" data-entrata="sale" data-durata="800" data-ritardo="0" data-curva="molla:180:14" data-testo="parole" data-sfalsa="80"><span class="rg">Codice ed esportazione</span></div>
+    <div class="el testo" id="codice__sot" data-id="sot" data-entrata="dissolvenza" data-durata="700" data-ritardo="500"><span class="rg">Tutto quello che vedi è HTML, CSS e JavaScript. Puoi leggerlo e modificarlo.</span></div>
+    <div class="el testo" id="codice__codice" data-id="codice" data-entrata="macchina" data-durata="2600" data-ritardo="400"><span class="rg">&lt;section class=&quot;slide&quot;&gt;</span><span class="rg">  &lt;div class=&quot;el testo&quot;</span><span class="rg">       data-entrata=&quot;sale&quot;</span><span class="rg">       data-testo=&quot;parole&quot;&gt;</span><span class="rg">    Ciao!</span><span class="rg">  &lt;/div&gt;</span><span class="rg">&lt;/section&gt;</span></div>
+    <div class="el testo" id="codice__e1" data-id="e1" data-entrata="destra" data-durata="700" data-ritardo="1200"><span class="rg">✎  Modifica e Applica: il palco si aggiorna</span></div>
+    <div class="el testo" id="codice__e2" data-id="e2" data-entrata="destra" data-durata="700" data-ritardo="1400"><span class="rg">+  CSS+ e JS+ per il tuo codice</span></div>
+    <div class="el testo" id="codice__e3" data-id="e3" data-entrata="destra" data-durata="700" data-ritardo="1600"><span class="rg">⤓  Esporta un unico file .html</span></div>
+    <div class="el testo" id="codice__e4" data-id="e4" data-entrata="destra" data-durata="700" data-ritardo="1800"><span class="rg">☁  index.html pronto per Netlify</span></div>
+    <div class="el testo" id="codice__e5" data-id="e5" data-entrata="destra" data-durata="700" data-ritardo="2000"><span class="rg">↕  Oppure un sito a scorrimento</span></div>
   </section>
   <section class="slide" id="fine" data-transizione="liquido" data-durata="1400" data-note="Transizione «Liquido». Il titolo entra lettera per lettera in ordine casuale e poi fa l'onda. «Ricomincia» è un pulsante: Al clic → Vai alla slide 1. Per partire da zero: File → Nuovo progetto vuoto.">
+    <div class="sf sf-part" style="--sfv:0.8;--sfo:0.8" aria-hidden="true"><i style="left:72.7%;width:13px;height:13px;--d:6.8s;--r:-3.3s;--c:var(--accento)"></i><i style="left:97.0%;width:7px;height:7px;--d:17.4s;--r:-16.4s;--c:var(--accento2)"></i><i style="left:27.8%;width:14px;height:14px;--d:20.7s;--r:-5.4s;--c:var(--accento2)"></i><i style="left:36.6%;width:9px;height:9px;--d:18.2s;--r:-11.6s;--c:var(--accento)"></i><i style="left:12.7%;width:9px;height:9px;--d:11.1s;--r:-5.6s;--c:var(--accento2)"></i><i style="left:21.7%;width:6px;height:6px;--d:14.9s;--r:-8.5s;--c:var(--accento2)"></i><i style="left:2.8%;width:13px;height:13px;--d:9.2s;--r:-8.5s;--c:var(--accento)"></i><i style="left:91.5%;width:4px;height:4px;--d:15.2s;--r:-14.4s;--c:var(--accento2)"></i><i style="left:97.8%;width:5px;height:5px;--d:9.5s;--r:-4.8s;--c:var(--accento2)"></i><i style="left:22.0%;width:11px;height:11px;--d:19.4s;--r:-12.6s;--c:var(--accento)"></i><i style="left:1.4%;width:8px;height:8px;--d:17.5s;--r:-14.1s;--c:var(--accento2)"></i><i style="left:84.2%;width:12px;height:12px;--d:14.3s;--r:-4.6s;--c:var(--accento2)"></i><i style="left:49.9%;width:7px;height:7px;--d:13.3s;--r:-6.5s;--c:var(--accento)"></i><i style="left:86.4%;width:9px;height:9px;--d:11.6s;--r:-0.1s;--c:var(--accento2)"></i><i style="left:66.4%;width:7px;height:7px;--d:17.8s;--r:-16.7s;--c:var(--accento2)"></i><i style="left:46.8%;width:11px;height:11px;--d:20.7s;--r:-19.7s;--c:var(--accento)"></i><i style="left:36.9%;width:10px;height:10px;--d:11.6s;--r:-2.6s;--c:var(--accento2)"></i><i style="left:29.3%;width:13px;height:13px;--d:16.4s;--r:-11.9s;--c:var(--accento2)"></i><i style="left:64.4%;width:8px;height:8px;--d:8.7s;--r:-7.7s;--c:var(--accento)"></i><i style="left:17.5%;width:4px;height:4px;--d:12.2s;--r:-6.9s;--c:var(--accento2)"></i><i style="left:83.8%;width:11px;height:11px;--d:9.5s;--r:-7.2s;--c:var(--accento2)"></i><i style="left:85.8%;width:14px;height:14px;--d:17.2s;--r:-16.2s;--c:var(--accento)"></i><i style="left:89.9%;width:11px;height:11px;--d:20.5s;--r:-0.9s;--c:var(--accento2)"></i><i style="left:43.9%;width:5px;height:5px;--d:20.7s;--r:-12.3s;--c:var(--accento2)"></i><i style="left:18.6%;width:6px;height:6px;--d:7.3s;--r:-1.1s;--c:var(--accento)"></i><i style="left:81.0%;width:4px;height:4px;--d:6.7s;--r:-1.9s;--c:var(--accento2)"></i><i style="left:7.9%;width:13px;height:13px;--d:16.1s;--r:-15.0s;--c:var(--accento2)"></i><i style="left:66.4%;width:6px;height:6px;--d:16.5s;--r:-10.7s;--c:var(--accento)"></i><i style="left:98.8%;width:5px;height:5px;--d:10.1s;--r:-2.8s;--c:var(--accento2)"></i><i style="left:73.6%;width:12px;height:12px;--d:8.5s;--r:-7.0s;--c:var(--accento2)"></i><i style="left:2.8%;width:5px;height:5px;--d:14.9s;--r:-5.1s;--c:var(--accento)"></i><i style="left:62.9%;width:10px;height:10px;--d:18.7s;--r:-11.3s;--c:var(--accento2)"></i><i style="left:41.3%;width:13px;height:13px;--d:13.1s;--r:-9.5s;--c:var(--accento2)"></i><i style="left:13.0%;width:7px;height:7px;--d:7.2s;--r:-3.8s;--c:var(--accento)"></i><i style="left:18.1%;width:7px;height:7px;--d:10.4s;--r:-0.9s;--c:var(--accento2)"></i><i style="left:92.4%;width:13px;height:13px;--d:13.7s;--r:-4.2s;--c:var(--accento2)"></i><i style="left:64.5%;width:13px;height:13px;--d:19.6s;--r:-14.2s;--c:var(--accento)"></i><i style="left:97.7%;width:11px;height:11px;--d:6.7s;--r:-5.2s;--c:var(--accento2)"></i><i style="left:78.7%;width:11px;height:11px;--d:12.6s;--r:-2.4s;--c:var(--accento2)"></i><i style="left:27.9%;width:13px;height:13px;--d:18.8s;--r:-7.4s;--c:var(--accento)"></i><i style="left:55.9%;width:6px;height:6px;--d:18.3s;--r:-0.7s;--c:var(--accento2)"></i><i style="left:63.8%;width:10px;height:10px;--d:14.3s;--r:-7.8s;--c:var(--accento2)"></i></div>
     <div class="el forma" id="fine__alone" data-id="alone" data-entrata="iride" data-durata="1200" data-ritardo="0" data-loop="respira" data-loop-dur="3" data-loop-int="30" data-op="0.9"></div>
-    <div class="el testo" id="fine__fine" data-id="fine" data-entrata="luce" data-durata="900" data-ritardo="600" data-testo="lettere" data-sfalsa="50" data-ordine="casuale" data-loop="onda" data-loop-dur="2" data-loop-int="12">Ora tocca a te</div>
-    <div class="el testo" id="fine__sug" data-id="sug" data-entrata="dissolvenza" data-durata="800" data-ritardo="2000">File → Nuovo progetto vuoto, oppure modifica questa guida</div>
-    <div class="el testo" id="fine__ricomincia" data-id="ricomincia" data-entrata="rimbalzo" data-durata="900" data-ritardo="2600" data-clic="vai:1">↺ Ricomincia</div>
+    <div class="el testo" id="fine__fine" data-id="fine" data-entrata="luce" data-durata="900" data-ritardo="600" data-testo="lettere" data-sfalsa="50" data-ordine="casuale" data-loop="onda" data-loop-dur="2" data-loop-int="12"><span class="rg">Ora tocca a te</span></div>
+    <div class="el testo" id="fine__sug" data-id="sug" data-entrata="dissolvenza" data-durata="800" data-ritardo="2000"><span class="rg">File → Nuovo progetto vuoto, oppure modifica questa guida</span></div>
+    <div class="el testo" id="fine__ricomincia" data-id="ricomincia" data-entrata="rimbalzo" data-durata="900" data-ritardo="2600" data-clic="vai:1"><span class="rg">↺ Ricomincia</span></div>
   </section>
 </main>
 <div id="prsw-barra"></div>
@@ -2145,6 +2888,15 @@ const PRESET = {
     { clipPath: 'inset(0 0 0 0)', transform: 'translateX(-4px)', filter: 'hue-rotate(0deg)', offset: .8 },
     { opacity: 1, clipPath: 'inset(0 0 0 0)', transform: 'none', filter: 'none' }],
   macchina: [{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)' }],
+  spirale: [{ opacity: 0, transform: 'rotate(-220deg) translateX(320px) scale(.2)' }, { opacity: 1, transform: 'none' }],
+  tuffo: [{ opacity: 0, transform: 'scale(2.4)', filter: 'blur(24px)' }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }],
+  elastico: [{ opacity: 0, transform: 'scale(0, 1)' }, { opacity: 1, transform: 'scale(1.25, .8)', offset: .4 }, { transform: 'scale(.9, 1.1)', offset: .65 }, { transform: 'scale(1.04, .97)', offset: .85 }, { opacity: 1, transform: 'none' }],
+  scossa: [{ opacity: 0, transform: 'translateX(-60px)' }, { opacity: 1, transform: 'translateX(40px)', offset: .3 }, { transform: 'translateX(-25px)', offset: .5 }, { transform: 'translateX(12px)', offset: .7 }, { transform: 'translateX(-5px)', offset: .85 }, { opacity: 1, transform: 'none' }],
+  neon: [{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: .15, offset: .2 }, { opacity: 1, offset: .3 }, { opacity: .1, offset: .45 }, { opacity: 1, offset: .55 }, { opacity: .5, offset: .7 }, { opacity: 1 }],
+  diagonale: [{ clipPath: 'polygon(0 0, 0 0, 0 0)' }, { clipPath: 'polygon(0 0, 200% 0, 0 200%)' }],
+  tagli: [{ clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0% 0 0% 0)' }],
+  cartolina: [{ opacity: 0, transform: 'translateY(-320px) rotate(-25deg)' }, { opacity: 1, transform: 'translateY(20px) rotate(4deg)', offset: .7 }, { opacity: 1, transform: 'none' }],
+  sipario: [{ clipPath: 'inset(0 0 0 100%)', transform: 'translateX(-80px)' }, { clipPath: 'inset(0 0 0 0%)', transform: 'none' }],
 };
 
 /* ---------------------------------------------------------------- animazioni continue (loop) */
@@ -2172,7 +2924,13 @@ const LOOP = {
     return f;
   },
 };
-const LOOP_CONTINUI = ['ruota', 'colore', 'tremola', 'battito', 'orbita'];
+Object.assign(LOOP, {
+  neon: () => [{ opacity: 0 }, { opacity: 0, offset: .86 }, { opacity: -.7, offset: .88 }, { opacity: 0, offset: .9 }, { opacity: -.5, offset: .94 }, { opacity: 0 }],
+  gelatina: i => { const a = (i || 12) / 100; return [{ transform: 'scale(1, 1)' }, { transform: 'scale(' + (1 + a) + ',' + (1 - a) + ')', offset: .3 }, { transform: 'scale(' + (1 - a * .8) + ',' + (1 + a * .8) + ')', offset: .45 }, { transform: 'scale(' + (1 + a * .4) + ',' + (1 - a * .4) + ')', offset: .6 }, { transform: 'scale(1, 1)', offset: .75 }, { transform: 'scale(1, 1)' }]; },
+  scintilla: i => [{ filter: 'brightness(1)' }, { filter: 'brightness(' + (1 + (i || 60) / 100) + ')' }],
+  galleggia3d: i => [{ transform: 'perspective(900px) rotateY(' + -(i || 14) + 'deg) rotateX(' + (i || 14) / 2 + 'deg)' }, { transform: 'perspective(900px) rotateY(' + (i || 14) + 'deg) rotateX(' + -(i || 14) / 2 + 'deg)' }],
+});
+const LOOP_CONTINUI = ['ruota', 'colore', 'tremola', 'battito', 'orbita', 'neon', 'gelatina'];
 
 /* ---------------------------------------------------------------- curve di velocità e molle */
 const CACHE_CURVE = new Map();
@@ -2231,37 +2989,46 @@ function ordina(n, tipo) {
   }
   return idx;
 }
+function testiDi(el) {
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), a = [];
+  while (w.nextNode()) a.push(w.currentNode);
+  return a;
+}
+// spezza il testo in lettere o parole senza perdere grassetti, colori ed elenchi
 function dividi(el, modo) {
+  if (modo === 'righe') { const r = [...el.querySelectorAll('.rg')]; return r.length ? r : [el]; }
   if (el.dataset.diviso === modo) return [...el.querySelectorAll('.pz')];
   ricomponi(el);
-  const testo = el.textContent;
-  el.dataset.originale = testo;
-  el.setAttribute('aria-label', testo);
-  el.textContent = '';
+  el.dataset.originale = el.innerHTML;
+  el.setAttribute('aria-label', el.textContent);
   const pezzi = [];
-  for (const parte of testo.split(/(\s+)/)) {
-    if (!parte) continue;
-    if (/^\s+$/.test(parte)) { el.append(parte); continue; }
-    const w = document.createElement('span');
-    w.setAttribute('aria-hidden', 'true');
-    w.style.cssText = 'display:inline-block;white-space:nowrap';
-    if (modo === 'parole') { w.className = 'pz'; w.textContent = parte; pezzi.push(w); }
-    else for (const ch of parte) {
-      const s = document.createElement('span');
-      s.className = 'pz';
-      s.style.display = 'inline-block';
-      s.textContent = ch;
-      w.append(s);
-      pezzi.push(s);
+  for (const t of testiDi(el)) {
+    const fr = document.createDocumentFragment();
+    for (const parte of t.data.split(/(\s+)/)) {
+      if (!parte) continue;
+      if (/^\s+$/.test(parte)) { fr.append(parte); continue; }
+      const w = document.createElement('span');
+      w.setAttribute('aria-hidden', 'true');
+      w.style.cssText = 'display:inline-block;white-space:nowrap';
+      if (modo === 'parole') { w.className = 'pz'; w.textContent = parte; pezzi.push(w); }
+      else for (const ch of parte) {
+        const s = document.createElement('span');
+        s.className = 'pz';
+        s.style.display = 'inline-block';
+        s.textContent = ch;
+        w.append(s);
+        pezzi.push(s);
+      }
+      fr.append(w);
     }
-    el.append(w);
+    t.replaceWith(fr);
   }
   el.dataset.diviso = modo;
   return pezzi;
 }
 function ricomponi(el) {
   if (el.dataset.originale == null) return;
-  el.textContent = el.dataset.originale;
+  el.innerHTML = el.dataset.originale;
   delete el.dataset.originale;
   delete el.dataset.diviso;
   el.removeAttribute('aria-label');
@@ -2269,29 +3036,33 @@ function ricomponi(el) {
 const SEGNI = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$*+=';
 function decodifica(el, dur, rit) {
   ricomponi(el);
-  const finale = el.textContent;
+  const nodi = testiDi(el), finali = nodi.map(n => n.data), tot = finali.reduce((s, x) => s + x.length, 0);
   let id, t0 = null, fermo = false;
   const passo = now => {
     if (fermo) return;
     if (t0 === null) t0 = now;
-    const u = Math.min(1, (now - t0) / dur), fissi = Math.floor(u * finale.length);
-    let s = '';
-    for (let i = 0; i < finale.length; i++) s += i < fissi || /\s/.test(finale[i]) ? finale[i] : SEGNI[Math.floor(Math.random() * SEGNI.length)];
-    el.textContent = s;
+    const u = Math.min(1, (now - t0) / dur), fissi = Math.floor(u * tot);
+    let k = 0;
+    nodi.forEach((n, j) => {
+      let s = '';
+      for (const ch of finali[j]) { s += k < fissi || /\s/.test(ch) ? ch : SEGNI[Math.floor(Math.random() * SEGNI.length)]; k++; }
+      n.data = s;
+    });
     if (u < 1) id = requestAnimationFrame(passo);
   };
-  el.textContent = '';
+  nodi.forEach(n => { n.data = ''; });
   const to = setTimeout(() => { id = requestAnimationFrame(passo); }, rit);
-  el._ferma = () => { fermo = true; clearTimeout(to); cancelAnimationFrame(id); el.textContent = finale; delete el._ferma; };
+  el._ferma = () => { fermo = true; clearTimeout(to); cancelAnimationFrame(id); nodi.forEach((n, j) => { n.data = finali[j]; }); delete el._ferma; };
 }
 function contatore(el, dur, rit) {
   ricomponi(el);
-  const finale = el.textContent, m = finale.match(/-?\d[\d.,]*\d|\d/);
-  if (!m) return;
+  const nodo = testiDi(el).find(n => /\d/.test(n.data));
+  if (!nodo) return;
+  const finale = nodo.data, m = finale.match(/-?\d[\d.,]*\d|\d/);
   const grezzo = m[0], dec = (grezzo.match(/,(\d+)$/) || [0, ''])[1].length;
   const valore = parseFloat(grezzo.replace(/\./g, '').replace(',', '.'));
   const fmt = new Intl.NumberFormat('it-IT', { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: grezzo.includes('.') });
-  const scrivi = v => { el.textContent = finale.slice(0, m.index) + fmt.format(v) + finale.slice(m.index + grezzo.length); };
+  const scrivi = v => { nodo.data = finale.slice(0, m.index) + fmt.format(v) + finale.slice(m.index + grezzo.length); };
   let id, t0 = null, fermo = false;
   const passo = now => {
     if (fermo) return;
@@ -2302,7 +3073,7 @@ function contatore(el, dur, rit) {
   };
   scrivi(0);
   const to = setTimeout(() => { id = requestAnimationFrame(passo); }, rit);
-  el._ferma = () => { fermo = true; clearTimeout(to); cancelAnimationFrame(id); el.textContent = finale; delete el._ferma; };
+  el._ferma = () => { fermo = true; clearTimeout(to); cancelAnimationFrame(id); nodo.data = finale; delete el._ferma; };
 }
 
 /* ---------------------------------------------------------------- la regia di un elemento */
@@ -2323,6 +3094,10 @@ function animaElemento(el, opz) {
 
   if (opz && opz.senzaIngresso) {
     fineIngresso = 0;
+  } else if (PRESET[nome] && el.classList.contains('tabella')) {
+    const righe = [...el.querySelectorAll('.tr')], sf = +d.sfalsa || 110;
+    righe.forEach((r, i) => p(r, PRESET[nome], { duration: dur, delay: rit + i * sf, easing: eas, fill: 'backwards' }));
+    fineIngresso = rit + dur + Math.max(0, righe.length - 1) * sf;
   } else if (nome === 'cresce' && el.classList.contains('grafico')) {
     const barre = [...el.querySelectorAll('.gb')], sf = +d.sfalsa || 90, orizz = el.dataset.stile === 'barre';
     barre.forEach((b, i) => p(b, [{ transform: orizz ? 'scaleX(0)' : 'scaleY(0)' }, { transform: 'none' }], { duration: dur, delay: rit + i * sf, easing: eas, fill: 'backwards' }));
@@ -2335,8 +3110,8 @@ function animaElemento(el, opz) {
     if (!statico) (modo === 'decodifica' ? decodifica : contatore)(el, dur, rit);
     fineIngresso = rit + dur;
   } else if (PRESET[nome]) {
-    if (modo === 'lettere' || modo === 'parole') {
-      const pz = dividi(el, modo), sf = +d.sfalsa || (modo === 'lettere' ? 35 : 110), o = ordina(pz.length, d.ordine);
+    if (modo === 'lettere' || modo === 'parole' || modo === 'righe') {
+      const pz = dividi(el, modo), sf = +d.sfalsa || (modo === 'lettere' ? 35 : modo === 'parole' ? 110 : 260), o = ordina(pz.length, d.ordine);
       pz.forEach((s, i) => p(s, PRESET[nome], { duration: dur, delay: rit + o[i] * sf, easing: eas, fill: 'backwards' }));
       fineIngresso = rit + dur + Math.max(0, ...o) * sf;
     } else {
@@ -2378,6 +3153,13 @@ function animaElemento(el, opz) {
       return { transform: 'translate(' + x + 'px,' + y + 'px) rotate(' + r.toFixed(1) + 'deg)' };
     });
     p(el, kf, { duration: pc.durata || 2000, delay: fineIngresso + (pc.ritardo || 0), easing: easing(pc.curva || 'dolce'), fill: 'forwards', composite: 'add' });
+  }
+
+  // Ken Burns: zoom lento dentro la cornice
+  if (d.kb && el.firstElementChild) {
+    const dir = +d.kbDir || 0, tx = ['-3%,-2%', '3%,-2%', '-3%,2%', '3%,2%'][dir % 4];
+    p(el.firstElementChild, [{ transform: 'scale(1) translate(0,0)' }, { transform: 'scale(' + (1 + (+d.kbZoom || 18) / 100) + ') translate(' + tx + ')' }],
+      { duration: +d.kb * 1000, delay: rit, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
   }
 
   // video e audio partono quando l'elemento compare
@@ -2570,6 +3352,17 @@ class Regista {
       anims.push(a.animate([{ transform: 'rotateX(-100deg)', opacity: 0 }, { transform: 'rotateX(0deg)', opacity: 1 }], o));
     }
     else if (tipo === 'liquido') anims.push({ finished: this.liquido(da, a, durata) });
+    else if (tipo === 'diagonale') anims.push(a.animate([{ clipPath: 'polygon(0 0, 0 0, 0 0)' }, { clipPath: 'polygon(0 0, 200% 0, 0 200%)' }], o));
+    else if (tipo === 'tagli') anims.push(a.animate([{ clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0% 0 0% 0)' }], o));
+    else if (tipo === 'pagina') { a.style.transformOrigin = segno > 0 ? '0% 50%' : '100% 50%'; anims.push(a.animate([{ transform: 'rotateY(' + -95 * segno + 'deg)', opacity: 0 }, { transform: 'rotateY(0deg)', opacity: 1 }], o)); }
+    else if (tipo === 'spinta') anims.push(
+      a.animate([{ transform: 'translateY(' + 100 * segno + '%)' }, { transform: 'none' }], o),
+      da.animate([{ transform: 'none' }, { transform: 'translateY(' + -100 * segno + '%)' }], o));
+    else if (tipo === 'attraverso') anims.push(
+      da.animate([{ transform: 'scale(1)', opacity: 1, filter: 'blur(0px)' }, { transform: 'scale(1.8)', opacity: 0, filter: 'blur(12px)' }], o),
+      a.animate([{ transform: 'scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], o));
+    else if (tipo === 'gira') anims.push(a.animate([{ transform: 'rotate(' + -10 * segno + 'deg) scale(.55)', opacity: 0 }, { transform: 'none', opacity: 1 }], o),
+      da.animate([{ transform: 'none', opacity: 1 }, { transform: 'rotate(' + 10 * segno + 'deg) scale(.55)', opacity: 0 }], o));
     else if (tipo === 'magic') {
       for (const el of da.querySelectorAll('.el[data-id]'))
         if (prima.has(el.dataset.id) && a.querySelector('.el[data-id="' + CSS.escape(el.dataset.id) + '"]')) el.style.visibility = 'hidden';
