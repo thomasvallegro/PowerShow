@@ -7,7 +7,7 @@ Editor web di presentazioni animate, nato per andare oltre Keynote: ogni element
 
 Tutto sta in un unico file `index.html`, senza installazioni né server: si apre nel browser.
 
-## Funzioni (v0.4)
+## Funzioni (v0.5)
 
 **Elementi**: testo formattato, forme (rettangolo, cerchio, pillola, triangolo, rombo, esagono, stella, freccia, fumetto), tracciati a mano libera, immagini, video, audio, contenuti incorporati (YouTube, Vimeo, Google Slides, pagine web), grafici e tabelle animati.
 
@@ -35,7 +35,11 @@ Tutto sta in un unico file `index.html`, senza installazioni né server: si apre
 
 **In presentazione**: vista relatore con note e timer, puntatore laser, lavagna, schermo nero, elementi che reagiscono al microfono, pulsanti interattivi, parallasse 3D, barra di avanzamento, avanzamento automatico.
 
-**Esportazione**: unico file `.html` autonomo, `index.html` pronto per Netlify o GitHub Pages, sito a scorrimento, PDF dalla stampa del browser, progetto `.json` con tutte le risorse incluse.
+**Esportazione**: unico file `.html` autonomo, `index.html` pronto per Netlify o GitHub Pages, sito a scorrimento, PDF, progetto `.json` con tutte le risorse incluse e **video MP4**: scegli la durata totale e il tempo viene diviso fra le slide (in parti uguali o secondo i contenuti, senza mai tagliare un'animazione), i clic vengono eseguiti da soli. Due motori: fotogramma per fotogramma (H.264 con WebCodecs, risoluzione esatta, nessun permesso) oppure registrazione fedele della scheda.
+
+**Interfaccia**: tema chiaro e scuro (segue il sistema, ⇧⌘L per cambiarlo), barra con icone ed etichette, ispettore Formato · Anima · Documento con sezioni richiudibili, numeri che si cambiano trascinando l'etichetta, galleria degli effetti con anteprima animata, comandi rapidi ⌘K, menu del tasto destro, timeline ridimensionabile con zoom.
+
+**Cerca foto** (Inserisci › Media): foto con licenza libera da Openverse e Wikimedia Commons, inserite con il credito dell'autore. Funziona dal sito, non dentro l'anteprima di Claude.
 
 ## Comandi
 
@@ -49,6 +53,8 @@ Tutto sta in un unico file `index.html`, senza installazioni né server: si apre
 | `⌘A` / `⇧` clic | seleziona tutto / aggiungi | | |
 | `⌘G` / `⇧⌘G` | raggruppa / separa | | |
 | `⌘+` `⌘−` `⌘0` | zoom / adatta | | |
+| `⌘K` | comandi rapidi | | |
+| `⇧⌘L` | tema chiaro / scuro | | |
 | spazio + trascina | sposta la vista | | |
 | `⌘↩` | presenta | `D` | lavagna (`C` cancella) |
 | `spazio` | riproduci la timeline | `B` / `W` | schermo nero / bianco |
@@ -66,6 +72,10 @@ guida/index.html  la guida esportata da PowerShow
 ```
 
 Il motore (`<script id="motore">`) è lo stesso codice che finisce dentro ogni presentazione esportata.
+
+## Librerie incluse
+
+Per l'esportazione video il file include [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 e [html-to-image](https://github.com/bubkoo/html-to-image) 1.11.13, entrambe con licenza MIT.
 
 ## Licenza
 
