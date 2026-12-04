@@ -4,6 +4,7 @@ Editor web di presentazioni animate, nato per andare oltre Keynote: ogni element
 
 - **Editor:** https://thomasvallegro.github.io/PowerShow/
 - **Guida interattiva** (una presentazione che dimostra ogni funzione): https://thomasvallegro.github.io/PowerShow/guida/
+- **PowerShow Studio** (anteprima, in sviluppo): https://thomasvallegro.github.io/PowerShow/studio/
 
 Tutto sta in un unico file `index.html`, senza installazioni né server: si apre nel browser.
 
@@ -41,6 +42,26 @@ Tutto sta in un unico file `index.html`, senza installazioni né server: si apre
 
 **Cerca foto** (Inserisci › Media): foto con licenza libera da Openverse e Wikimedia Commons, inserite con il credito dell'autore. Funziona dal sito, non dentro l'anteprima di Claude.
 
+## PowerShow Studio (anteprima)
+
+Versione in sviluppo, separata da quella principale: l'editor v0.5 qui sopra resta com'è finché lo Studio non è pronto a sostituirlo. Lo stesso progetto si apre in **tre studi**, scelti dal selettore in basso al centro (⌥1 ⌥2 ⌥3):
+
+- **Slide** (giallo): le presentazioni di sempre, più le novità qui sotto.
+- **Sito** (azzurro): pagine web animate. Ogni pagina è una tela continua divisa in sezioni con la loro altezza; la larghezza è responsive con vincoli come in Figma (sinistra, centro, destra, allunga, scala) e c'è un'impaginazione separata per il telefono. Gli elementi si animano quando entrano nello schermo e hanno effetti al passaggio del mouse. **File → Scarica il sito (.zip)** prepara le pagine `.html`, la cartella delle risorse e, se indichi il dominio, `sitemap.xml` e `robots.txt`: si carica così com'è sull'hosting.
+- **Movimento** (blu): composizioni animate con una durata ciascuna, da esportare in video MP4 o in HTML a ciclo, o da inserire come gruppo animato in una slide o in una sezione.
+
+### Novità dello studio Slide
+
+- **Master delle slide**: logo, intestazione e numero di pagina messi una volta sola compaiono in tutte le slide (Documento → Master). Nei testi `{n}` è il numero della slide, `{tot}` il totale, `{titolo}` il titolo. Ogni slide può nasconderlo.
+- **Copia e incolla le animazioni** da un elemento ad altri (`⌥⇧⌘C` / `⌥⇧⌘V` o tasto destro): entrata, uscita, animazione continua, fotogrammi, percorso ed effetto al passaggio del mouse.
+- **Magic Move per lettere**: nei testi con lo stesso nome, le lettere uguali si spostano a formare la parola nuova (Transizione → Magic Move → «Per lettere»).
+- **Formule in LaTeX** (Inserisci › Formula), impaginate con KaTeX in MathML: il file esportato contiene la formula già pronta.
+- **Grafici a torta, ciambella e linee**, oltre a colonne e barre, tutti con l'entrata «Cresce».
+- **168 icone** (Inserisci › Icona, con ricerca in italiano) che si colorano come le forme e con l'entrata «Si disegna» vengono tracciate.
+- **Frecce tra due elementi** (selezionane due → Inserisci › Freccia tra due): dritte, curve o a gomito, seguono gli elementi quando li sposti.
+- **Sei demo** (File → Apri una demo…): assemblea d'istituto, Magic Move a fondo, testo che racconta, lezione interattiva e quiz, dati che si muovono, profondità, immagini e sfondi. Ogni slide dice in basso come è fatta.
+- Correzione: un testo con sfumatura e animazione «Onda» non spariva più.
+
 ## Comandi
 
 | Editor | | Presentazione | |
@@ -67,8 +88,9 @@ Il progetto si salva da solo nel browser (IndexedDB), insieme a immagini, video,
 ## Struttura
 
 ```
-index.html        l'editor (motore delle animazioni + interfaccia)
-guida/index.html  la guida esportata da PowerShow
+index.html         l'editor v0.5 (motore delle animazioni + interfaccia)
+guida/index.html   la guida esportata da PowerShow
+studio/index.html  PowerShow Studio, anteprima con i tre studi
 ```
 
 Il motore (`<script id="motore">`) è lo stesso codice che finisce dentro ogni presentazione esportata.
@@ -76,6 +98,8 @@ Il motore (`<script id="motore">`) è lo stesso codice che finisce dentro ogni p
 ## Librerie incluse
 
 Per l'esportazione video il file include [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 e [html-to-image](https://github.com/bubkoo/html-to-image) 1.11.13, entrambe con licenza MIT.
+
+PowerShow Studio include anche [KaTeX](https://katex.org) 0.19.1 (licenza MIT) per le formule e una selezione di icone [Lucide](https://lucide.dev) 1.87 (licenza ISC, © Lucide Icons and Contributors).
 
 ## Licenza
 
