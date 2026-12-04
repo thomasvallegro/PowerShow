@@ -5308,8 +5308,12 @@ $('#scena').addEventListener('dblclick', e => {
   if (modo) return;
   const im = e.target.closest('.el.immagine');
   if (im) { sel = im.dataset.id; multi = [sel]; return AZIONI.sostituisciImg(); }
-  const n = e.target.closest('.el.testo');
-  if (!n) return;
+  // durante l'anteprima il testo è diviso in lettere o parole: il primo clic la ferma e ricompone il testo,
+  // quindi il doppio clic arriva alla scena. Si cerca il testo sotto il puntatore, o quello selezionato.
+  const sotto = document.elementFromPoint(e.clientX, e.clientY);
+  const n = e.target.closest('.el.testo') || (sotto && sotto.closest('#palcoEd .el.testo')) ||
+    (elSel() && elSel().tipo === 'testo' && e.target.closest('#scena') ? mappaNodi.get(sel) : null);
+  if (!n || !n.isConnected) return;
   const el = slideCorr().elementi.find(x => x.id === n.dataset.id);
   if (!el) return;
   fermaAnteprima(); testina = 0; aggiornaTestina();
