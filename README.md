@@ -69,6 +69,7 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.2 qui sopra r
 - Correzione: un testo con sfumatura e animazione «Onda» non spariva più.
 - **Pillola con curvatura regolabile** (da angoli vivi a estremi semicircolari) e lati curvi a scelta: entrambi, solo a sinistra, solo a destra.
 - **Riproduci in una nuova finestra**, anche per l'anteprima del sito; il doppio clic sui testi animati a lettere o parole apre la modifica.
+- **PDF come cattura delle slide** (Esporta → Esporta PDF…): ogni pagina è l'immagine della slide come appare in presentazione, con sfondo, effetti, grafici, foto e contatori al valore finale. Una pagina per slide (stato dopo tutti i clic) oppure una per ogni clic; qualità normale o alta (2×). Prima la stampa del browser perdeva sfondi, grafici e immagini.
 
 ## Comandi
 

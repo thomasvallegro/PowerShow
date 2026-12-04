@@ -379,7 +379,9 @@ button.blu { background: var(--ui-sel); border-color: var(--ui-sel); color: #fff
 .ev-slide em { font-style: normal; color: var(--ui-sel); font-size: 11px; margin-left: 4px; }
 .ev-progresso { height: 6px; margin-top: 14px; border-radius: 3px; background: var(--ui-campo); overflow: hidden; display: none; }
 .ev-barra { height: 100%; width: 0; background: var(--ui-sel); transition: width .2s; }
-#esportaVideo.in-corso .ev-progresso { display: block; }
+#esportaVideo.in-corso .ev-progresso, #esportaPdf.in-corso .ev-progresso { display: block; }
+#esportaPdf.in-corso .corpo-ev { opacity: .5; pointer-events: none; }
+#esportaPdf.in-corso [data-ep=vai] { display: none; }
 #esportaVideo.in-corso .corpo-ev { opacity: .5; pointer-events: none; }
 #esportaVideo.in-corso [data-ev=vai] { display: none; }
 button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); text-decoration: underline; }
@@ -643,7 +645,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
   <button data-az="esportaSito" data-studi="slide">Esporta come sito a scorrimento (.html)</button>
   <button data-az="esportaVideo" data-studi="slide movimento">Esporta video (.mp4)…</button>
   <button data-az="esportaAnimazione" data-studi="movimento">Esporta animazione a ciclo (.html)</button>
-  <button data-az="stampaPdf" data-studi="slide">Stampa o salva in PDF…</button>
+  <button data-az="stampaPdf" data-studi="slide">Esporta PDF…</button>
   <button data-az="copiaHtml" data-studi="slide movimento">Copia il file HTML</button>
   <hr>
   <button data-az="inizio">Nuovo o da modello…</button>
@@ -700,6 +702,15 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
     <div class="ev-progresso"><div class="ev-barra"></div></div>
     <p class="ev-stato nota" aria-live="polite"></p>
     <div class="foglio-azioni"><button data-ev="chiudi">Annulla</button><button data-ev="vai" class="blu">Esporta video</button></div>
+  </div>
+</div>
+<div class="foglio" id="esportaPdf" role="dialog" aria-modal="true" aria-labelledby="epTitolo" hidden>
+  <div class="foglio-box">
+    <h2 id="epTitolo">Esporta PDF</h2>
+    <div class="corpo-ev"></div>
+    <div class="ev-progresso"><div class="ev-barra"></div></div>
+    <p class="ev-stato nota" aria-live="polite"></p>
+    <div class="foglio-azioni"><button data-ep="chiudi">Annulla</button><button data-ep="vai" class="blu">Esporta PDF</button></div>
   </div>
 </div>
 <input type="file" id="fileImg" accept="image/*" hidden>
@@ -4493,6 +4504,125 @@ async function videoFotogrammi(opz) {
     fr.remove();
   }
 }
+/* ---------------------------------------------------------------- PDF: cattura delle slide
+   Ogni pagina è un'immagine della slide come appare proiettata (sfondo, effetti, grafici, foto),
+   presa con lo stesso orologio finto del video: animazioni finite, contatori al valore finale. */
+const statoPdf = { modo: 'slide', scala: 2, lavoro: null };
+function apriEsportaPdf() {
+  if (!doc.slide.length) return avviso('Non ci sono slide');
+  $('#esportaPdf').hidden = false;
+  disegnaEsportaPdf();
+}
+function paginePdf() { return doc.slide.reduce((n, s) => n + (statoPdf.modo === 'passi' ? passiSlide(s) + 1 : 1), 0); }
+function disegnaEsportaPdf() {
+  const n = paginePdf();
+  $('#esportaPdf .corpo-ev').innerHTML =
+    '<div class="ev-riga"><span>Pagine</span><span class="seg" role="radiogroup"><button data-epmodo="slide" class="' + (statoPdf.modo === 'slide' ? 'on' : '') + '">Una per slide</button><button data-epmodo="passi" class="' + (statoPdf.modo === 'passi' ? 'on' : '') + '">Una per ogni clic</button></span></div>' +
+    '<div class="ev-riga"><span>Qualità</span><span class="seg" role="radiogroup"><button data-epscala="1" class="' + (statoPdf.scala === 1 ? 'on' : '') + '">Normale · ' + LW() + ' px</button><button data-epscala="2" class="' + (statoPdf.scala === 2 ? 'on' : '') + '">Alta · ' + LW() * 2 + ' px</button></span></div>' +
+    '<p class="nota">' + n + (n === 1 ? ' pagina' : ' pagine') + '. Ogni pagina è la cattura della slide come si vede in presentazione: sfondo, effetti, grafici e immagini compresi. ' +
+    (statoPdf.modo === 'slide' ? 'Si cattura lo stato finale, dopo tutti i clic: un elemento che esce con un clic non compare.' : 'Si cattura la slide all\'inizio e dopo ogni clic.') +
+    ' Video, audio e contenuti incorporati (YouTube) non vengono inclusi.</p>';
+}
+// PDF minimo: una pagina per immagine JPEG, nessuna libreria
+function creaPdf(pagine, titolo) {
+  const enc = new TextEncoder(), parti = [], off = [];
+  let pos = 0;
+  const add = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parti.push(b); pos += b.length; };
+  const W = 960, Hp = Math.round(960 * LH() / LW() * 100) / 100, n = pagine.length;
+  const testoPdf = t => '(' + String(t).replace(/[^\x20-\x7e]/g, '').replace(/[\\()]/g, '\\$&') + ')';
+  add('%PDF-1.4\n'); add(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  const oggetto = (num, corpo, flusso) => {
+    off[num] = pos;
+    add(num + ' 0 obj\n' + corpo);
+    if (flusso) { add('\nstream\n'); add(flusso); add('\nendstream'); }
+    add('\nendobj\n');
+  };
+  oggetto(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  oggetto(2, '<< /Type /Pages /Count ' + n + ' /Kids [' + pagine.map((_, k) => (4 + 3 * k) + ' 0 R').join(' ') + '] >>');
+  oggetto(3, '<< /Title ' + testoPdf(titolo) + ' /Producer (PowerShow Studio) >>');
+  pagine.forEach((p, k) => {
+    const o = 4 + 3 * k, cont = 'q ' + W + ' 0 0 ' + Hp + ' 0 0 cm /Im0 Do Q';
+    oggetto(o, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + Hp + '] /Resources << /XObject << /Im0 ' + (o + 2) + ' 0 R >> >> /Contents ' + (o + 1) + ' 0 R >>');
+    oggetto(o + 1, '<< /Length ' + cont.length + ' >>', enc.encode(cont));
+    oggetto(o + 2, '<< /Type /XObject /Subtype /Image /Width ' + p.w + ' /Height ' + p.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + p.jpg.length + ' >>', p.jpg);
+  });
+  const tot = 4 + 3 * n, xref = pos;
+  add('xref\n0 ' + tot + '\n0000000000 65535 f \n' + Array.from({ length: tot - 1 }, (_, i) => String(off[i + 1]).padStart(10, '0') + ' 00000 n \n').join(''));
+  add('trailer\n<< /Size ' + tot + ' /Root 1 0 R /Info 3 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  return new Blob(parti, { type: 'application/pdf' });
+}
+async function pdfFotogrammi(opz) {
+  const { perPasso, scala, avanzamento, annullato } = opz;
+  const dati = await datiRisorse();
+  const H = libreria('libHtmlToImage', 'htmlToImage');
+  genera.noTempo = true;
+  let html;
+  try { html = documento(dati).replace('<head>', '<head>\n<script>' + OROLOGIO_FINTO + '<\/script>'); } finally { genera.noTempo = false; }
+  const fr = document.createElement('iframe');
+  fr.setAttribute('aria-hidden', 'true');
+  fr.style.cssText = 'position:fixed;left:-40000px;top:0;border:0;width:' + LW() + 'px;height:' + LH() + 'px';
+  document.body.append(fr);
+  try {
+    await new Promise((ok, ko) => { fr.onload = ok; fr.onerror = ko; fr.srcdoc = html; });
+    const w = fr.contentWindow, d = fr.contentDocument;
+    try { await Promise.race([d.fonts.ready, attendi(4000)]); } catch (e) { /* niente */ }
+    await attendi(300);
+    const palco = d.getElementById('palco');
+    const opzImg = { width: LW(), height: LH(), canvasWidth: LW() * scala, canvasHeight: LH() * scala, pixelRatio: 1, cacheBust: false,
+      filter: n => !(n.classList && n.classList.contains('slide') && !n.classList.contains('attiva') && !n.classList.contains('uscente')) };
+    try { opzImg.fontEmbedCSS = await H.getFontEmbedCSS(palco); } catch (err) { /* senza font incorporati */ }
+    // il tempo finto avanza a passi di 50 ms, così contatori e animazioni a fotogrammi arrivano in fondo
+    let T = 0;
+    const scorri = async ms => { const fine = T + ms; while (T < fine) { T = Math.min(fine, T + 50); w.__orologio.avanza(T); } await attendi(0); };
+    const totale = doc.slide.reduce((n, s) => n + (perPasso ? passiSlide(s) + 1 : 1), 0), pagine = [];
+    const cattura = async () => {
+      if (annullato()) throw new Error('annullato');
+      palco.style.transform = 'none';
+      const cv = await H.toCanvas(palco, opzImg);
+      const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.92));
+      pagine.push({ jpg: new Uint8Array(await blob.arrayBuffer()), w: cv.width, h: cv.height });
+      avanzamento(pagine.length / totale, pagine.length, totale);
+    };
+    for (let i = 0; i < doc.slide.length; i++) {
+      const m = minimoSlide(doc.slide[i], i);
+      await scorri(m.tr + m.base + 1200);
+      for (let j = 0; j < m.passi.length; j++) {
+        if (perPasso) await cattura();
+        w.deck.next();
+        await scorri((m.passi[j] || 0) + 1200);
+      }
+      await cattura();
+      if (i < doc.slide.length - 1) w.deck.next();
+    }
+    return creaPdf(pagine, doc.titolo || 'PowerShow');
+  } finally { fr.remove(); }
+}
+$('#esportaPdf').addEventListener('click', async e => {
+  const m = e.target.closest('[data-epmodo]'), sc = e.target.closest('[data-epscala]');
+  if (m && !statoPdf.lavoro) { statoPdf.modo = m.dataset.epmodo; return disegnaEsportaPdf(); }
+  if (sc && !statoPdf.lavoro) { statoPdf.scala = +sc.dataset.epscala; return disegnaEsportaPdf(); }
+  const az = e.target.closest('[data-ep]');
+  if (!az) return;
+  if (az.dataset.ep === 'chiudi') { if (statoPdf.lavoro) statoPdf.lavoro.annulla = true; else $('#esportaPdf').hidden = true; return; }
+  if (az.dataset.ep === 'vai' && !statoPdf.lavoro) {
+    const lavoro = statoPdf.lavoro = { annulla: false };
+    const barra = $('#esportaPdf .ev-barra'), etichetta = $('#esportaPdf .ev-stato');
+    $('#esportaPdf').classList.add('in-corso');
+    etichetta.textContent = 'Preparo le slide…';
+    try {
+      const blob = await pdfFotogrammi({ perPasso: statoPdf.modo === 'passi', scala: statoPdf.scala, annullato: () => lavoro.annulla,
+        avanzamento: (p, k, n) => { barra.style.width = (p * 100).toFixed(1) + '%'; etichetta.textContent = 'Pagina ' + k + ' di ' + n; } });
+      await scaricaBlob(nomeFile() + '.pdf', blob);
+      $('#esportaPdf').hidden = true;
+    } catch (err) {
+      avviso(err.message === 'annullato' ? 'Esportazione annullata' : 'PDF non riuscito: ' + (err.message || err));
+    } finally {
+      statoPdf.lavoro = null;
+      $('#esportaPdf').classList.remove('in-corso');
+      barra.style.width = '0'; etichetta.textContent = '';
+    }
+  }
+});
 async function videoRegistrazione(opz) {
   const { tempi, fps, avanzamento, annullato } = opz;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) throw new Error('la registrazione della scheda non è disponibile qui (prova dal sito GitHub Pages, in Chrome)');
@@ -4776,7 +4906,7 @@ function elencoComandi() {
   az('Riproduci', () => presenta(false), '⌘↩'); az('Presenta con vista relatore', () => presenta(true));
   az('Esporta video MP4…', () => apriEsportaVideo(), '', 'Esporta'); az('Esporta HTML', () => AZIONI.esportaHtml(), '', 'Esporta');
   az('Esporta per Netlify (index.html)', () => AZIONI.esportaNetlify(), '', 'Esporta'); az('Esporta sito a scorrimento', () => AZIONI.esportaSito(), '', 'Esporta');
-  az('Stampa o salva in PDF', () => AZIONI.stampaPdf(), '', 'Esporta'); az('Salva progetto (.json)', () => AZIONI.salvaJson(), '', 'Esporta');
+  az('Esporta PDF', () => AZIONI.stampaPdf(), '', 'Esporta'); az('Salva progetto (.json)', () => AZIONI.salvaJson(), '', 'Esporta');
   az('Tema dell\'editor: chiaro', () => impostaTemaUI('chiaro'), '', 'Vista'); az('Tema dell\'editor: scuro', () => impostaTemaUI('scuro'), '', 'Vista');
   az('Tema dell\'editor: come il sistema', () => impostaTemaUI('auto'), '', 'Vista'); az('Griglia e aggancio', () => AZIONI.griglia(), 'G', 'Vista');
   az('Timeline', () => AZIONI.timeline(), '', 'Vista'); az('Codice', () => AZIONI.codice(), '', 'Vista'); az('Adatta lo zoom', () => AZIONI.zoomAdatta(), '⌘0', 'Vista');
@@ -5013,15 +5143,7 @@ const AZIONI = {
   esportaHtml: async () => { avviso('Preparo il file…'); scarica(nomeFile() + '.html', documento(await datiRisorse()), 'text/html'); },
   esportaNetlify: async () => { avviso('Preparo index.html…'); scarica('index.html', documento(await datiRisorse()), 'text/html'); },
   esportaVideo: () => apriEsportaVideo(),
-  stampaPdf: async () => {
-    const fr = document.createElement('iframe');
-    fr.style.cssText = 'position:fixed;left:-30000px;top:0;width:' + LW() + 'px;height:' + LH() + 'px;border:0';
-    document.body.append(fr);
-    await new Promise(ok => { fr.onload = ok; fr.srcdoc = documento(); });
-    await attendi(800);
-    try { fr.contentWindow.print(); } catch (e) { avviso('Stampa non permessa qui: esporta l\'HTML e stampalo dal browser'); }
-    setTimeout(() => fr.remove(), 60000);
-  },
+  stampaPdf: () => apriEsportaPdf(),
   esportaSito: async () => { avviso('Preparo il sito…'); scarica(nomeFile() + '-sito.html', documentoSito(await datiRisorse()), 'text/html'); },
   copiaHtml: async () => copia(documento(await datiRisorse()), 'File HTML'),
   esportaSitoZip: async () => {
@@ -5439,7 +5561,7 @@ addEventListener('keydown', e => {
   }
   const mod = e.metaKey || e.ctrlKey;
   const foglio = [...document.querySelectorAll('.foglio')].find(f => !f.hidden);
-  if (foglio) { if (e.key === 'Escape' && !(foglio.id === 'esportaVideo' && statoVideo.lavoro)) { foglio.hidden = true; e.preventDefault(); } return; }
+  if (foglio) { if (e.key === 'Escape' && !(foglio.id === 'esportaVideo' && statoVideo.lavoro) && !(foglio.id === 'esportaPdf' && statoPdf.lavoro)) { foglio.hidden = true; e.preventDefault(); } return; }
   if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); return apriComandi(); }
   if (mod && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); return impostaTemaUI(document.documentElement.dataset.ui === 'chiaro' ? 'scuro' : 'chiaro'); }
   if (e.key === 'Escape') {
