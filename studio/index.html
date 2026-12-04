@@ -1566,6 +1566,11 @@ const FORMATI = { '16:9': [1920, 1080, 'Panoramico 16:9'], '4:3': [1440, 1080, '
 const dimFormato = f => FORMATI[f] || FORMATI['16:9'];
 const LW = () => dimFormato(doc && doc.formato)[0];
 const LH = () => dimFormato(doc && doc.formato)[1];
+// pillola: curvatura dallo 0% (angoli vivi) al 100% (estremi semicircolari), su entrambi i lati o su uno solo
+function curvaPillola(el) {
+  const r = Math.round((el.arrot == null ? 100 : el.arrot) / 100 * Math.min(el.w || 0, el.h || 0) / 2) + 'px';
+  return el.latiCurva === 'sinistra' ? r + ' 0 0 ' + r : el.latiCurva === 'destra' ? '0 ' + r + ' ' + r + ' 0' : r;
+}
 const FORME = { rett: 'Rettangolo', cerchio: 'Cerchio / ellisse', pillola: 'Pillola', triangolo: 'Triangolo', rombo: 'Rombo', esagono: 'Esagono', stella: 'Stella', freccia: 'Freccia', fumetto: 'Fumetto' };
 const POLIGONI = {
   triangolo: 'polygon(50% 0, 100% 100%, 0 100%)',
@@ -1938,7 +1943,7 @@ function cssProps(el) {
     if (el.spaziatura) p.push(['letter-spacing', el.spaziatura + 'em']);
     if (el.fondo && el.fondo !== 'nessuno') p.push(['background-color', colore(el.fondo)], ['padding', '0.15em 0.3em']);
   } else if (el.tipo === 'forma') {
-    p.push(['background-color', colore(el.fondo || 'accento')], ['border-radius', el.forma === 'cerchio' ? '50%' : el.forma === 'pillola' ? '9999px' : (el.raggio || 0) + 'px']);
+    p.push(['background-color', colore(el.fondo || 'accento')], ['border-radius', el.forma === 'cerchio' ? '50%' : el.forma === 'pillola' ? curvaPillola(el) : (el.raggio || 0) + 'px']);
     if (grad) p.push(['background-image', grad]);
     if (POLIGONI[el.forma]) p.push(['clip-path', POLIGONI[el.forma]]);
     if (el.bordo) p.push(['border', el.bordo + 'px solid ' + colore(el.coloreBordo || 'testo')]);
@@ -3146,7 +3151,12 @@ function pannelloStile(el) {
   } else if (el.tipo === 'forma') {
     h += sezione('Forma', riga('Tipo', '<select data-k="forma">' + opzioni(FORME, el.forma || 'rett') + '</select>') +
       riga('Riempimento', campoColore('fondo', el.fondo || 'accento', true)) +
-      '<div class="quattro">' + num('raggio', el.raggio || 0, 'Angoli') + num('bordo', el.bordo || 0, 'Bordo') + '</div>' + riga('Col. bordo', campoColore('coloreBordo', el.coloreBordo || 'testo')) +
+      (el.forma === 'pillola'
+        ? '<div class="riga"><span>Curvatura <span class="valore">' + (el.arrot == null ? 100 : el.arrot) + '%</span></span><input type="range" data-k="arrot" min="0" max="100" step="1" value="' + (el.arrot == null ? 100 : el.arrot) + '" aria-label="Curvatura della pillola"></div>' +
+          riga('Lati curvi', '<select data-k="latiCurva">' + opzioni({ entrambi: 'Entrambi', sinistra: 'Solo a sinistra', destra: 'Solo a destra' }, el.latiCurva || 'entrambi') + '</select>') +
+          '<div class="quattro">' + num('bordo', el.bordo || 0, 'Bordo') + '</div>'
+        : '<div class="quattro">' + num('raggio', el.raggio || 0, 'Angoli') + num('bordo', el.bordo || 0, 'Bordo') + '</div>') +
+      riga('Col. bordo', campoColore('coloreBordo', el.coloreBordo || 'testo')) +
       (POLIGONI[el.forma] ? '<p class="nota">Nelle forme poligonali il bordo viene ritagliato dalla forma.</p>' : ''));
     h += sezioneSfumatura(el);
   } else if (el.tipo === 'video') {
@@ -4758,7 +4768,7 @@ $('#comandi').addEventListener('click', e => {
 
 /* ---------------------------------------------------------------- menu del tasto destro */
 let stileCopiato = null;
-const PROP_STILE = ['colore', 'fondo', 'font', 'dim', 'peso', 'corsivo', 'maiuscolo', 'interlinea', 'spaziatura', 'allinea', 'sfumatura', 'ombra', 'fusione', 'raggio', 'bordo', 'coloreBordo', 'filtro', 'stileExtra'];
+const PROP_STILE = ['arrot', 'latiCurva', 'colore', 'fondo', 'font', 'dim', 'peso', 'corsivo', 'maiuscolo', 'interlinea', 'spaziatura', 'allinea', 'sfumatura', 'ombra', 'fusione', 'raggio', 'bordo', 'coloreBordo', 'filtro', 'stileExtra'];
 function ordine(dove) {
   cambia(() => {
     const a = slideCorr().elementi, sel2 = new Set(ids()), presi = a.filter(e => sel2.has(e.id)), resto = a.filter(e => !sel2.has(e.id));
