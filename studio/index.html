@@ -424,6 +424,12 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 /* presentazione con vista relatore */
 .presenta.con-relatore { display: grid; grid-template-columns: 1fr 360px; }
 .presenta.con-relatore[hidden] { display: none; }
+.attuale-box { display: none; }
+.presenta.esterna #schermo { display: none; }
+.presenta.esterna .attuale-box { display: flex; flex-direction: column; justify-content: center; gap: 12px; height: 100%; padding: 32px; background: #0c0c0f; }
+.presenta.esterna .att-tit { color: #999; font: 500 14px var(--ui-font); }
+.presenta.esterna .attuale { position: relative; width: 100%; overflow: hidden; border-radius: 10px; outline: 1px solid #333; }
+.presenta.esterna .attuale .palco { transform-origin: 0 0; pointer-events: none; }
 .relatore { display: none; flex-direction: column; gap: 14px; padding: 18px; background: #141417; color: #eee; overflow: auto; }
 .presenta.con-relatore .relatore { display: flex; }
 .relatore .orologio { font: 700 40px ui-monospace, monospace; color: var(--ui-accento); }
@@ -702,8 +708,9 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
 
 <div class="presenta" id="presenta" hidden>
-  <div style="position:relative;min-width:0">
+  <div style="position:relative;min-width:0" class="presenta-sx">
     <iframe id="schermo" title="Presentazione"></iframe>
+    <div class="attuale-box"><div class="att-tit">La presentazione è nell'altra finestra · questa è la slide attuale</div><div class="attuale" id="attuale"></div></div>
     <button class="esci" data-az="esci">Esci (Esc)</button>
   </div>
   <aside class="relatore" id="relatore" aria-label="Vista relatore">
@@ -1484,7 +1491,7 @@ class Regista {
         if (fine) { if (document.body.dataset.ciclo === '1') this.go(0); } else this.next();
       }, auto * 1000);
     }
-    try { if (parent !== window) parent.postMessage({ stato: { i: this.i, passo: this.passo, n: this.slide.length, max: this.passiDi(this.slide[this.i]) } }, '*'); } catch (e) { /* niente */ }
+    try { const dest = parent !== window ? parent : opener; if (dest) dest.postMessage({ stato: { i: this.i, passo: this.passo, n: this.slide.length, max: this.passiDi(this.slide[this.i]) } }, '*'); } catch (e) { /* niente */ }
     try { if (this.relatore && !this.relatore.closed && this.relatore.aggiorna) this.relatore.aggiorna(); } catch (e) { /* finestra chiusa */ }
   }
 
@@ -1505,6 +1512,7 @@ class Regista {
       else if (k === 'b' || k === 'w') this.velo(k === 'b' ? '#000' : '#fff');
       else if (k === '?' || k === 'h') this.aiuto();
       else if (k === 'Escape' && parent !== window) parent.postMessage({ esci: true }, '*');
+      else if (k === 'Escape' && opener && !document.fullscreenElement) window.close();
     });
     addEventListener('click', e => {
       if (this.disegnando || e.target.closest('#prsw-aiuto, #prsw-velo')) return;
@@ -3980,8 +3988,45 @@ function coreografia() {
 
 /* ---------------------------------------------------------------- presentazione e vista relatore */
 let orologio = null;
-function presenta(conRelatore) {
+let finestra = null, sorvegliaFinestra = null;
+function htmlDaPresentare() {
+  const st = studio();
+  if (st === 'sito') return anteprimaSito();
+  if (st === 'movimento') { const c = doc.ciclo; doc.ciclo = true; try { return documento(); } finally { doc.ciclo = c; } }
+  return documento();
+}
+function scriviFinestra(html) { finestra.document.open(); finestra.document.write(html); finestra.document.close(); }
+// la presentazione si apre in una finestra a parte (da portare sul proiettore); con la vista relatore,
+// in questa scheda restano note, orologio, slide attuale e successiva, e i comandi
+function presenta(conRelatore, interno) {
+  if (!interno) {
+    try { if (!finestra || finestra.closed) finestra = window.open('', 'prsw-presentazione', 'popup=yes,width=1280,height=760'); } catch (e) { finestra = null; }
+    if (finestra) {
+      scriviFinestra(htmlDaPresentare());
+      finestra.focus();
+      const inizio = cur, t = setInterval(() => {
+        try { if (!finestra || finestra.closed) return clearInterval(t); if (finestra.deck) { clearInterval(t); finestra.postMessage({ vai: inizio }, '*'); } } catch (e) { clearInterval(t); }
+      }, 60);
+      setTimeout(() => clearInterval(t), 4000);
+      if (conRelatore) {
+        const ov = $('#presenta');
+        ov.classList.add('con-relatore', 'esterna'); ov.hidden = false;
+        const t0 = Date.now();
+        presenta.t0 = t0;
+        clearInterval(orologio);
+        orologio = setInterval(() => {
+          if (!finestra || finestra.closed) return esciPresentazione();
+          const s = Math.floor((Date.now() - (presenta.t0 || t0)) / 1000);
+          $('#orologio').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        }, 500);
+        aggiornaRelatore({ i: cur, passo: 0, n: doc.slide.length, max: 0 });
+      } else avviso('Presentazione aperta in una nuova finestra: F per lo schermo intero, Esc per chiuderla');
+      return;
+    }
+    avviso('Il browser ha bloccato la nuova finestra: la presentazione si apre qui. Permetti i popup per questo sito per averla a parte.');
+  }
   const ov = $('#presenta'), fr = $('#schermo');
+  ov.classList.remove('esterna');
   ov.classList.toggle('con-relatore', !!conRelatore);
   ov.hidden = false;
   fr.onload = () => { fr.contentWindow.postMessage({ vai: cur }, '*'); fr.focus(); };
@@ -4003,6 +4048,14 @@ function aggiornaRelatore(st) {
   const s = doc.slide[st.i];
   $('#statoRel').textContent = 'Slide ' + (st.i + 1) + ' di ' + st.n + (st.max ? ' · passo ' + st.passo + ' di ' + st.max : '');
   $('#notaRel').textContent = (s && s.note) || '(nessuna nota)';
+  const att = $('#attuale');
+  if ($('#presenta').classList.contains('esterna') && s) {
+    att.innerHTML = '';
+    att.style.aspectRatio = LW() + ' / ' + LH();
+    const n = nodoPalco(s, { mini: true });
+    requestAnimationFrame(() => { n.style.transform = 'scale(' + att.clientWidth / LW() + ')'; });
+    att.append(n);
+  }
   const box = $('#prossima');
   box.innerHTML = '';
   const p = doc.slide[st.i + 1];
@@ -4011,6 +4064,8 @@ function aggiornaRelatore(st) {
   else box.innerHTML = '<div class="vuoto">Fine</div>';
 }
 function esciPresentazione() {
+  if ($('#presenta').classList.contains('esterna') && finestra && !finestra.closed) finestra.close();
+  $('#presenta').classList.remove('esterna');
   $('#presenta').hidden = true;
   $('#schermo').srcdoc = '';
   clearInterval(orologio);
@@ -4024,8 +4079,12 @@ addEventListener('message', e => {
     const i = arch().sito.pagine.findIndex(p => p.slug === m.pagina);
     if (i >= 0) { vaiPagina(i); $('#schermo').srcdoc = anteprimaSito(); }
   }
+  if (m.pagina && studio() === 'sito' && finestra && !finestra.closed && e.source === finestra) {
+    const i = arch().sito.pagine.findIndex(p => p.slug === m.pagina);
+    if (i >= 0) { vaiPagina(i); scriviFinestra(anteprimaSito()); }
+  }
 });
-const cmdSchermo = c => { const f = $('#schermo'); if (f.contentWindow) f.contentWindow.postMessage({ cmd: c }, '*'); };
+const cmdSchermo = c => { if ($('#presenta').classList.contains('esterna') && finestra && !finestra.closed) return finestra.postMessage({ cmd: c }, '*'); const f = $('#schermo'); if (f.contentWindow) f.contentWindow.postMessage({ cmd: c }, '*'); };
 
 /* ---------------------------------------------------------------- modi di disegno: penna e percorso */
 function impostaModo(m) {
@@ -4443,7 +4502,7 @@ async function videoRegistrazione(opz) {
   const flusso = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: fps }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' });
   const traccia = flusso.getVideoTracks()[0];
   genera.noTempo = true;
-  try { presenta(false); } finally { genera.noTempo = false; }
+  try { presenta(false, true); } finally { genera.noTempo = false; }
   await attendi(1200);
   try { if (window.CropTarget && traccia.cropTo) await traccia.cropTo(await CropTarget.fromElement($('#schermo'))); } catch (e) { /* si registra la scheda intera */ }
   cmdSchermoVai(0);
@@ -4663,7 +4722,7 @@ function applicaEffetto(k) {
   $('#galleria').hidden = true;
   if (isMulti()) AZIONI.provaMulti(); else provaElemento(elSel());
 }
-function provaTransizione() { if (cur > 0) { cur--; vaiSlide(cur); } presenta(false); }
+function provaTransizione() { if (cur > 0) { cur--; vaiSlide(cur); } presenta(false, true); }
 $('#galleria').addEventListener('click', e => {
   if (e.target.id === 'galleria' || e.target.closest('[data-gal-chiudi]')) { $('#galleria').hidden = true; return; }
   const c = e.target.closest('[data-gal-cat]');
@@ -6147,7 +6206,7 @@ function documentoPagina(d, si, p, dati, anteprima) {
         'const io = new IntersectionObserver(voci => voci.forEach(v => { if (v.isIntersecting) { io.unobserve(v.target); animaElemento(v.target); } }), { threshold: .15, rootMargin: "0px 0px -6% 0px" });',
         'pagina.querySelectorAll(".el").forEach(el => io.observe(el));',
         'const fasce = [...document.querySelectorAll(".fascia")];',
-        'function apriPagina(sl) { ' + (anteprima ? 'parent.postMessage({ pagina: sl }, "*");' : 'location.href = sl === "index" ? "index.html" : sl + ".html";') + ' }',
+        'function apriPagina(sl) { ' + (anteprima ? '(opener || parent).postMessage({ pagina: sl }, "*");' : 'location.href = sl === "index" ? "index.html" : sl + ".html";') + ' }',
         'addEventListener("click", e => {',
         '  const m = e.target.closest("[data-pagina]"); if (m) { e.preventDefault(); apriPagina(m.dataset.pagina); return; }',
         '  const t = e.target.closest("[data-clic]"); if (!t) return;',
@@ -6158,7 +6217,7 @@ function documentoPagina(d, si, p, dati, anteprima) {
         '  else if (cosa === "pulsa") t.animate([{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 500, composite: "add" });',
         '  else if (cosa === "link" && /^https?:\\/\\//.test(v)) window.open(v, "_blank", "noopener");',
         '});',
-        anteprima ? 'addEventListener("keydown", e => { if (e.key === "Escape") parent.postMessage({ esci: true }, "*"); });' : '',
+        anteprima ? 'addEventListener("keydown", e => { if (e.key !== "Escape") return; if (parent !== window) parent.postMessage({ esci: true }, "*"); else if (opener && !document.fullscreenElement) window.close(); });' : '',
       ].join('\n') + (doc.jsExtra ? '\n\ntry {\n' + doc.jsExtra + '\n} catch (e) { console.error(e); }' : '');
       const titolo = (p.slug === 'index' ? '' : p.nome + ' · ') + (doc.titolo || 'Sito');
       const dom = (si.dominio || '').trim().replace(/\/+$/, '');
