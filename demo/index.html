@@ -2,67 +2,9 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Demo · PowerShow Studio</title>
-<meta name="description" content="Sei presentazioni fatte con PowerShow Studio per scoprire le funzioni a fondo.">
-<style>
-  :root { color-scheme: light dark; --bg: #f5f5f7; --card: #fff; --tx: #1d1d1f; --dim: #6e6e73; --line: rgb(0 0 0 / .08); }
-  @media (prefers-color-scheme: dark) { :root { --bg: #000; --card: #1c1c1e; --tx: #f5f5f7; --dim: #98989d; --line: rgb(255 255 255 / .1); } }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--tx); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; }
-  main { max-width: 1080px; margin: 0 auto; padding: 56px 20px 64px; }
-  h1 { margin: 0 0 8px; font-size: clamp(32px, 5vw, 48px); letter-spacing: -.02em; }
-  .intro { margin: 0 0 32px; color: var(--dim); max-width: 680px; }
-  .intro a { color: inherit; }
-  .griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
-  .carta { display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: var(--card); border: 1px solid var(--line); color: inherit; text-decoration: none; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
-  .carta:hover, .carta:focus-visible { transform: translateY(-4px); box-shadow: 0 16px 40px rgb(0 0 0 / .18); }
-  .ant { position: relative; aspect-ratio: 16 / 9; background: var(--sf); display: grid; place-items: center; overflow: hidden; }
-  .ant b { position: relative; z-index: 1; padding: 0 18px; font-size: 24px; line-height: 1.15; text-align: center; color: var(--ttx); }
-  .ant i { position: absolute; border-radius: 50%; opacity: .9; transition: transform .7s cubic-bezier(.2,.8,.2,1); }
-  .ant i:first-child { width: 46%; aspect-ratio: 1; right: -8%; top: -18%; background: var(--a); }
-  .ant i:nth-child(2) { width: 30%; aspect-ratio: 1; left: -6%; bottom: -14%; background: var(--b); }
-  .carta:hover .ant i:first-child { transform: translate(-12%, 10%) scale(1.1); }
-  .carta:hover .ant i:nth-child(2) { transform: translate(14%, -8%) scale(1.15); }
-  .t { display: grid; gap: 4px; padding: 14px 16px 16px; color: var(--dim); font-size: 14px; }
-  .t strong { color: var(--tx); font-size: 17px; }
-  .t em { font-style: normal; font-size: 13px; font-weight: 600; }
-  footer { margin-top: 36px; color: var(--dim); font-size: 14px; }
-  footer a { color: inherit; }
-  @media (prefers-reduced-motion: reduce) { .carta, .ant i { transition: none; } }
-</style>
+<title>PowerShow Studio · modelli</title>
+<meta http-equiv="refresh" content="0; url=../studio/#modelli">
+<link rel="canonical" href="../studio/">
 </head>
-<body>
-<main>
-  <h1>Demo</h1>
-  <p class="intro">Sei presentazioni fatte con <a href="../studio/">PowerShow Studio</a> per scoprire le funzioni a fondo. Ogni slide dice in basso come è fatta; premi R per la vista relatore con le note complete. Per modificarle: apri lo Studio, File → Apri una demo.</p>
-  <div class="griglia">
-  <a class="carta" href="assemblea/" style="--sf:#06070d;--a:#e4ff3a;--b:#3ee6ff;--ttx:#f5f5f7">
-    <span class="ant"><i></i><i></i><b>Assemblea d&#x27;istituto</b></span>
-    <span class="t"><strong>Assemblea d&#x27;istituto</strong><span>Un modello vero: copertina, ordine del giorno a clic, zoom con Magic Move, grafici, votazione, domande con il microfono.</span><em>7 slide · apri e premi → per andare avanti</em></span>
-  </a>
-  <a class="carta" href="magic/" style="--sf:#ffffff;--a:#2b59ff;--b:#ff5a36;--ttx:#111">
-    <span class="ant"><i></i><i></i><b>Magic Move a fondo</b></span>
-    <span class="t"><strong>Magic Move a fondo</strong><span>Nove esperimenti: posizione, forma, colore, testo che diventa intestazione, zoom su un dettaglio, oggetti che entrano da fuori.</span><em>9 slide · apri e premi → per andare avanti</em></span>
-  </a>
-  <a class="carta" href="racconto/" style="--sf:#1a0b2e;--a:#ff7849;--b:#ffc947;--ttx:#f5f5f7">
-    <span class="ant"><i></i><i></i><b>Testo che racconta</b></span>
-    <span class="t"><strong>Testo che racconta</strong><span>Una storia fatta solo di parole: macchina da scrivere, parole dal centro, lettere che cadono, decodifica, contatore, righe.</span><em>8 slide · apri e premi → per andare avanti</em></span>
-  </a>
-  <a class="carta" href="quiz/" style="--sf:#1f2a24;--a:#ffd65a;--b:#7fd1b9;--ttx:#f5f5f7">
-    <span class="ant"><i></i><i></i><b>Lezione interattiva e quiz</b></span>
-    <span class="t"><strong>Lezione interattiva e quiz</strong><span>Un menu, una lezione a passi e un quiz con risposte giuste e sbagliate: si naviga con i pulsanti, in qualsiasi ordine.</span><em>10 slide · apri e premi → per andare avanti</em></span>
-  </a>
-  <a class="carta" href="dati/" style="--sf:#04141f;--a:#22d3ee;--b:#a3e635;--ttx:#f5f5f7">
-    <span class="ant"><i></i><i></i><b>Dati che si muovono</b></span>
-    <span class="t"><strong>Dati che si muovono</strong><span>Contatori, grafico con commento a clic, barre fatte a mano con le forme, classifica in tabella.</span><em>5 slide · apri e premi → per andare avanti</em></span>
-  </a>
-  <a class="carta" href="profondita/" style="--sf:#0b0b0f;--a:#f2a516;--b:#7dd3fc;--ttx:#f5f5f7">
-    <span class="ant"><i></i><i></i><b>Profondità, immagini e sfondi</b></span>
-    <span class="t"><strong>Profondità, immagini e sfondi</strong><span>Parallasse 3D col mouse, maschere e filtri sulle immagini, fusione dei colori e tutti gli otto sfondi animati.</span><em>11 slide · apri e premi → per andare avanti</em></span>
-  </a>
-  </div>
-  <footer><a href="../">Editor v0.5</a> · <a href="../studio/">PowerShow Studio</a> · <a href="../guida/">Guida</a> · <a href="https://github.com/thomasvallegro/PowerShow">Codice su GitHub</a></footer>
-</main>
-</body>
+<body><p>I modelli si aprono dallo Studio: <a href="../studio/#modelli">PowerShow Studio → Crea da modello</a>.</p></body>
 </html>

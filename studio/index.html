@@ -518,6 +518,26 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 .icona-b { aspect-ratio: 1; display: grid; place-items: center; border: 1px solid var(--ui-linea); border-radius: 10px; background: var(--ui-campo); color: var(--ui-testo); }
 .icona-b svg { width: 22px; height: 22px; }
 .icona-b:hover, .icona-b:focus-visible { border-color: var(--studio, var(--ui-primario)); color: var(--studio, var(--ui-primario)); }
+.inizio-velo { align-items: start; overflow: auto; padding: 4vh 0; }
+.inizio-box { width: min(1060px, calc(100vw - 40px)); max-height: none; }
+.inizio-box h2 { font-size: 28px; letter-spacing: -.01em; }
+.in-sez { padding: 6px 24px 10px; }
+.in-sez:empty { display: none; }
+.in-sez h3 { margin: 10px 0 10px; font: 600 12px var(--ui-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ui-debole); }
+.in-continua { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-radius: 14px; border: 1px solid var(--ui-linea); background: var(--ui-campo); color: var(--ui-testo); text-align: left; cursor: pointer; }
+.in-continua > span { display: grid; gap: 2px; }
+.in-continua strong { font: 600 16px var(--ui-font); }
+.in-continua span span { font: 400 13px var(--ui-font); color: var(--ui-debole); }
+.in-continua kbd { font: 600 12px var(--ui-font); color: var(--ui-debole); border: 1px solid var(--ui-linea); border-radius: 6px; padding: 2px 7px; }
+.in-continua:hover, .in-continua:focus-visible { border-color: var(--ui-primario); }
+.in-nuovi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.in-nuovo { display: grid; gap: 4px; justify-items: start; padding: 18px; border-radius: 14px; border: 1px solid var(--ui-linea); background: var(--ui-campo); color: var(--ui-testo); text-align: left; cursor: pointer; white-space: normal;
+  transition: border-color .25s, box-shadow .25s, transform .25s; }
+.in-nuovo i { width: 10px; height: 10px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 8px var(--neon); margin-bottom: 6px; }
+.in-nuovo strong { font: 600 17px var(--ui-font); }
+.in-nuovo span { font: 400 13px/1.4 var(--ui-font); color: var(--ui-debole); }
+.in-nuovo:hover, .in-nuovo:focus-visible { transform: translateY(-2px); border-color: var(--neon); box-shadow: 0 0 6px color-mix(in srgb, var(--neon) 60%, transparent), 0 0 22px color-mix(in srgb, var(--neon) 30%, transparent); }
+.inizio-box .demo-lista { padding: 0; }
 .dur-mini { display: block; margin-top: 3px; font-size: 10px; color: var(--studio); }
 
 </style>
@@ -620,9 +640,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
   <button data-az="stampaPdf" data-studi="slide">Stampa o salva in PDF…</button>
   <button data-az="copiaHtml" data-studi="slide movimento">Copia il file HTML</button>
   <hr>
-  <button data-az="apriDemo">Apri una demo…</button>
-  <button data-az="nuovoProgetto">Nuovo progetto vuoto</button>
-  <button data-az="esempio">Ricarica l'esempio</button>
+  <button data-az="inizio">Nuovo o da modello…</button>
 </div>
 
 <div class="menu griglia-menu" id="menuInserisci" hidden>
@@ -630,6 +648,15 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
   <div class="gm-tit" id="gmMedia">Media e dati</div><div class="gm-griglia"><button class="cella" data-az="immagine"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 18l6-6 4 4 3-3 4 4"/></svg><span>Immagine</span></button><button class="cella" data-az="cercaFoto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5"/></svg><span>Cerca foto</span></button><button class="cella" data-az="segnaposto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 8V4M12 9v6M9 12h6"/></svg><span>Riquadro foto</span></button><button class="cella" data-az="video"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg><span>Video</span></button><button class="cella" data-az="videoUrl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>Video da link</span></button><button class="cella" data-az="audio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></svg><span>Audio</span></button><button class="cella" data-az="incorpora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span>Incorpora</span></button><button class="cella" data-az="icona"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Icona</span></button><button class="cella" data-az="formula"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 4H7l6 8-6 8h10"/></svg><span>Formula</span></button><button class="cella" data-az="collega"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h5v5H3zM16 14h5v5h-5zM8 7.5c6 0 4 9 8 9M13 14l3 2.5-3 2"/></svg><span>Freccia tra due</span></button><button class="cella" data-az="grafico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Grafico</span></button><button class="cella" data-az="tabella"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M9 10v9"/></svg><span>Tabella</span></button></div>
 </div>
 <div class="menu" id="menuVista" hidden></div>
+<div class="demo-velo inizio-velo" id="inizio" hidden role="dialog" aria-modal="true" aria-labelledby="inizioTit">
+  <div class="demo-box inizio-box">
+    <header><div><h2 id="inizioTit">PowerShow Studio</h2><p>Presentazioni, siti e animazioni nello stesso progetto.</p></div></header>
+    <div id="inizioContinua" class="in-sez"></div>
+    <div class="in-sez"><h3>Crea nuovo</h3><div class="in-nuovi" id="inizioNuovo"></div></div>
+    <div class="in-sez"><h3>Crea da modello</h3><div class="demo-lista" id="inizioModelli"></div></div>
+    <footer>Creare un progetto sostituisce quello aperto: ⌘Z lo riporta indietro. Per tenerne una copia: File → Salva progetto (.json).</footer>
+  </div>
+</div>
 <div class="demo-velo" id="icone" hidden role="dialog" aria-modal="true" aria-labelledby="iconeTit">
   <div class="demo-box icone-box">
     <header><div><h2 id="iconeTit">Icone</h2><p>Si colorano come le forme e con l'entrata «Si disegna» vengono tracciate a mano. Icone Lucide, licenza ISC.</p></div><button class="demo-chiudi" data-az="chiudiIcone" aria-label="Chiudi">✕</button></header>
@@ -4943,7 +4970,7 @@ const AZIONI = {
     try { scarica(nomeFile() + '-animazione.html', documento(await datiRisorse()), 'text/html'); } finally { doc.ciclo = c; }
   },
   nuovaPagina: () => nuovaPagina(),
-  apriDemo: () => apriDemo(),
+  apriDemo: () => apriDemo(), inizio: () => apriInizio(true),
   modificaMaster: () => modificaMaster(true), fineMaster: () => modificaMaster(false),
   testoMaster: () => { aggiungi({ tipo: 'testo', testo: '{n} / {tot}', x: LW() - 300, y: LH() - 90, w: 220, h: 50, dim: 28, peso: 600, font: 'corpo', colore: 'debole', allinea: 'right', anim: {} }); },
   copiaAnim: () => copiaAnimazioni(), incollaAnim: () => incollaAnimazioni(),
@@ -5083,6 +5110,9 @@ document.addEventListener('click', e => {
   if (tu) { document.querySelectorAll('.menu').forEach(x => { x.hidden = true; }); return impostaTemaUI(tu.dataset.temaUi); }
   const ly = e.target.closest('[data-layout]');
   if (ly) { document.querySelectorAll('.menu').forEach(x => { x.hidden = true; }); return nuovaSlideLayout(ly.dataset.layout); }
+  const inb = e.target.closest('[data-inizio], [data-nuovo], [data-modello]');
+  if (inb) return inb.dataset.nuovo ? creaNuovo(inb.dataset.nuovo) : inb.dataset.modello ? creaDaModello(inb.dataset.modello) : chiudiInizio();
+  if (e.target.id === 'inizio') return chiudiInizio();
   const icb = e.target.closest('[data-icona]');
   if (icb) return inserisciIcona(icb.dataset.icona);
   if (e.target.id === 'icone') { $('#icone').hidden = true; return; }
@@ -5369,6 +5399,7 @@ addEventListener('keydown', e => {
   if (mod && t === 'g') { e.preventDefault(); return e.shiftKey ? AZIONI.separa() : AZIONI.raggruppa(); }
   if (mod && (e.key === '=' || e.key === '+')) { e.preventDefault(); return zoomA(vista.zoom * 1.25); }
   if (mod && e.key === '-') { e.preventDefault(); return zoomA(vista.zoom / 1.25); }
+  if (!$('#inizio').hidden) { if (e.key === 'Escape') chiudiInizio(); return; }
   if (e.key === 'Escape' && !$('#demo').hidden) { $('#demo').hidden = true; return; }
   if (e.key === 'Escape' && !$('#icone').hidden) { $('#icone').hidden = true; return; }
   if (e.altKey && !mod && /^Digit[123]$/.test(e.code)) { e.preventDefault(); return vaiStudio(['slide', 'sito', 'movimento'][+e.code.slice(5) - 1]); }
@@ -6734,6 +6765,59 @@ function pannelloConnettore(el) {
     '<p class="nota">Entrata consigliata: «Si disegna». La freccia si ricalcola ogni volta che sposti o ridimensioni i due elementi.</p>');
 }
 
+/* ---------------------------------------------------------------- schermata iniziale: continua · crea nuovo · crea da modello */
+const NUOVI = {
+  slide: { nome: 'Presentazione', descr: 'Slide animate da proiettare o esportare in video', neon: '#ffd60a' },
+  sito: { nome: 'Sito', descr: 'Pagine web animate da caricare sul tuo dominio', neon: '#3ad7ff' },
+  movimento: { nome: 'Animazione', descr: 'Composizioni in movimento, video e titoli', neon: '#2e6bff' },
+};
+function modelli() {
+  return [['guida', 'Guida a tutte le funzioni', 'La presentazione che dimostra ogni funzione dell\'editor, una per slide.', esempio],
+    ...Object.entries(DEMO).map(([k2, v]) => [k2, v.nome, v.descr, v.crea])];
+}
+function apriInizio(salvato) {
+  const d = $('#inizio');
+  const info = doc.studio === 'sito' ? 'studio Sito' : doc.studio === 'movimento' ? 'studio Movimento' : doc.slide.length + ' slide';
+  $('#inizioContinua').innerHTML = salvato === false ? '' :
+    '<button class="in-continua" data-inizio="continua"><span><strong>Continua</strong><span>' + esc(doc.titolo || 'Progetto senza titolo') + ' · ' + info + '</span></span><kbd>↩</kbd></button>';
+  $('#inizioNuovo').innerHTML = Object.entries(NUOVI).map(([k2, v]) =>
+    '<button class="in-nuovo" data-nuovo="' + k2 + '" style="--neon:' + v.neon + '"><i></i><strong>' + v.nome + '</strong><span>' + v.descr + '</span></button>').join('');
+  $('#inizioModelli').innerHTML = modelli().map(([k2, nome, descr, crea]) => {
+    const dd = crea(), t = TEMI[dd.tema] || TEMI.notte;
+    return '<button class="demo-carta" data-modello="' + k2 + '" style="--d-sf:' + t.sfondo + ';--d-ac:' + t.accento + ';--d-ac2:' + t.accento2 + ';--d-tx:' + t.testo + '">' +
+      '<span class="demo-anteprima"><b style="font-family:' + esc(t.titoli) + '">' + esc(nome) + '</b><i></i><i></i></span>' +
+      '<span class="demo-testo"><strong>' + esc(nome) + '</strong><span>' + esc(descr) + '</span><em>' + dd.slide.length + ' slide · tema ' + esc(t.nome) + '</em></span></button>';
+  }).join('');
+  d.hidden = false;
+  const primo = d.querySelector(location.hash === '#modelli' ? '[data-modello]' : location.hash === '#nuovo' ? '[data-nuovo]' : '[data-inizio], [data-nuovo]');
+  if (location.hash === '#modelli') $('#inizioModelli').scrollIntoView();
+  if (primo) primo.focus();
+}
+function chiudiInizio() { $('#inizio').hidden = true; try { history.replaceState(null, '', location.pathname); } catch (e) { /* anteprima */ } }
+function creaNuovo(st) {
+  chiudiInizio();
+  const sezione0 = () => { const s = slideVuota(); return paginaDa([s]); };
+  cambia(() => {
+    doc = { versione: 3, titolo: { slide: 'Nuova presentazione', sito: 'Nuovo sito', movimento: 'Nuova animazione' }[st], tema: doc.tema || 'notte', formato: '16:9', slide: [slideVuota()], studio: 'slide',
+      archivio: {
+        sito: { pagine: [{ id: nuovoId('p'), nome: 'Home', slug: 'index', descr: '', slide: sezione0() }], pag: 0, formato: 'sito', larghezza: 1440, cur: 0, menu: true, lingua: 'it', dominio: '' },
+        movimento: { slide: [{ ...slideVuota(), durata: 6000 }], formato: '16:9', cur: 0 },
+      } };
+    cur = 0; sel = null; multi = []; testina = 0; inMaster = false;
+  });
+  if (st !== 'slide') vaiStudio(st);
+  AZIONI.zoomAdatta();
+  avviso('Progetto nuovo. ⌘Z riporta quello di prima.');
+}
+function creaDaModello(k2) {
+  const m = modelli().find(x => x[0] === k2);
+  if (!m) return;
+  chiudiInizio();
+  cambia(() => { doc = { ...m[3](), studio: 'slide' }; cur = 0; sel = null; multi = []; testina = 0; inMaster = false; });
+  AZIONI.zoomAdatta();
+  avviso('Modello «' + m[1] + '» aperto: è un progetto tuo, modificalo come vuoi. ⌘Z riporta quello di prima.');
+}
+
 /* ---------------------------------------------------------------- avvio */
 (async () => {
   try {
@@ -6745,6 +6829,7 @@ function pannelloConnettore(el) {
   } catch (err) { /* primo avvio o archivio non disponibile */ }
   await caricaRisorse();
   disegnaTutto();
+  apriInizio(true);
 })();
 
 </script>

@@ -2,10 +2,11 @@
 
 Editor web di presentazioni animate, nato per andare oltre Keynote: ogni elemento porta con sé le sue animazioni, la timeline mostra tempi e fotogrammi chiave e il codice HTML/CSS/JS si genera da solo (e si può modificare).
 
-- **Editor:** https://thomasvallegro.github.io/PowerShow/
-- **Guida interattiva** (una presentazione che dimostra ogni funzione): https://thomasvallegro.github.io/PowerShow/guida/
-- **PowerShow Studio** (anteprima, in sviluppo): https://thomasvallegro.github.io/PowerShow/studio/
-- **Demo** (sei presentazioni per scoprire le funzioni a fondo): https://thomasvallegro.github.io/PowerShow/demo/
+### ▶ [Apri PowerShow Studio](https://thomasvallegro.github.io/PowerShow/studio/)
+
+All'avvio scegli **Continua** (il progetto salvato nel browser), **Crea nuovo** (presentazione, sito o animazione) oppure **Crea da modello** (la guida a tutte le funzioni e sei modelli da modificare).
+
+La versione stabile 0.5 resta all'indirizzo principale del sito finché lo Studio non la sostituisce.
 
 Tutto sta in un unico file `index.html`, senza installazioni né server: si apre nel browser.
 
@@ -60,7 +61,7 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5 qui sopra res
 - **Grafici a torta, ciambella e linee**, oltre a colonne e barre, tutti con l'entrata «Cresce».
 - **168 icone** (Inserisci › Icona, con ricerca in italiano) che si colorano come le forme e con l'entrata «Si disegna» vengono tracciate.
 - **Frecce tra due elementi** (selezionane due → Inserisci › Freccia tra due): dritte, curve o a gomito, seguono gli elementi quando li sposti.
-- **Sei demo**, da guardare sul sito (https://thomasvallegro.github.io/PowerShow/demo/) o da aprire e modificare nello Studio (File → Apri una demo…): assemblea d'istituto, Magic Move a fondo, testo che racconta, lezione interattiva e quiz, dati che si muovono, profondità, immagini e sfondi. Ogni slide dice in basso come è fatta.
+- **Sei modelli** (all'avvio → Crea da modello, oppure File → Nuovo o da modello…): assemblea d'istituto, Magic Move a fondo, testo che racconta, lezione interattiva e quiz, dati che si muovono, profondità, immagini e sfondi. Ogni slide dice in basso come è fatta.
 - Correzione: un testo con sfumatura e animazione «Onda» non spariva più.
 
 ## Comandi
@@ -92,7 +93,6 @@ Il progetto si salva da solo nel browser (IndexedDB), insieme a immagini, video,
 index.html         l'editor v0.5 (motore delle animazioni + interfaccia)
 guida/index.html   la guida esportata da PowerShow
 studio/index.html  PowerShow Studio, anteprima con i tre studi
-demo/              le sei demo esportate, una cartella ciascuna, con una pagina indice
 ```
 
 Il motore (`<script id="motore">`) è lo stesso codice che finisce dentro ogni presentazione esportata.
