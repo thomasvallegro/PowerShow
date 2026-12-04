@@ -448,7 +448,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
     <button class="tb" data-az="tabella" title="Tabella"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M9 10v9"/></svg><span class="et">Tabella</span></button>
     <div class="titolo-box">
       <input id="titolo" class="titolo" aria-label="Titolo della presentazione">
-      <span class="stato-doc" id="statoDoc">PowerShow v0.5</span>
+      <span class="stato-doc" id="statoDoc">PowerShow v0.5.1</span>
     </div>
     <button class="tb solo" data-az="annulla" title="Annulla (⌘Z)" aria-label="Annulla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="tb solo" data-az="ripeti" title="Ripeti (⇧⌘Z)" aria-label="Ripeti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -761,6 +761,19 @@ function dividi(el, modo) {
     t.replaceWith(fr);
   }
   el.dataset.diviso = modo;
+  // testo con sfumatura: un pezzo trasformato (onda, lettere…) non viene dipinto dal «background-clip: text» del genitore,
+  // quindi ogni pezzo riceve la sua parte della stessa sfumatura, allineata alla posizione che occupa
+  const cs = getComputedStyle(el);
+  if ((cs.webkitBackgroundClip === 'text' || cs.backgroundClip === 'text') && cs.backgroundImage !== 'none') {
+    const W = el.clientWidth, H = el.clientHeight;
+    for (const s of pezzi) {
+      s.style.backgroundImage = cs.backgroundImage;
+      s.style.backgroundSize = W + 'px ' + H + 'px';
+      s.style.backgroundPosition = -s.offsetLeft + 'px ' + -s.offsetTop + 'px';
+      s.style.setProperty('-webkit-background-clip', 'text'); s.style.backgroundClip = 'text';
+      s.style.color = 'transparent';
+    }
+  }
   return pezzi;
 }
 function ricomponi(el) {
@@ -4939,8 +4952,12 @@ $('#scena').addEventListener('dblclick', e => {
   if (modo) return;
   const im = e.target.closest('.el.immagine');
   if (im) { sel = im.dataset.id; multi = [sel]; return AZIONI.sostituisciImg(); }
-  const n = e.target.closest('.el.testo');
-  if (!n) return;
+  // durante l'anteprima il testo è diviso in lettere o parole: il primo clic la ferma e ricompone il testo,
+  // quindi il doppio clic arriva alla scena. Si cerca il testo sotto il puntatore, o quello selezionato.
+  const sotto = document.elementFromPoint(e.clientX, e.clientY);
+  const n = e.target.closest('.el.testo') || (sotto && sotto.closest('#palcoEd .el.testo')) ||
+    (elSel() && elSel().tipo === 'testo' && e.target.closest('#scena') ? mappaNodi.get(sel) : null);
+  if (!n || !n.isConnected) return;
   const el = slideCorr().elementi.find(x => x.id === n.dataset.id);
   if (!el) return;
   fermaAnteprima(); testina = 0; aggiornaTestina();
