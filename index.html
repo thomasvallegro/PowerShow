@@ -424,6 +424,12 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 /* presentazione con vista relatore */
 .presenta.con-relatore { display: grid; grid-template-columns: 1fr 360px; }
 .presenta.con-relatore[hidden] { display: none; }
+.attuale-box { display: none; }
+.presenta.esterna #schermo { display: none; }
+.presenta.esterna .attuale-box { display: flex; flex-direction: column; justify-content: center; gap: 12px; height: 100%; padding: 32px; background: #0c0c0f; }
+.presenta.esterna .att-tit { color: #999; font: 500 14px var(--ui-font); }
+.presenta.esterna .attuale { position: relative; width: 100%; overflow: hidden; border-radius: 10px; outline: 1px solid #333; }
+.presenta.esterna .attuale .palco { transform-origin: 0 0; pointer-events: none; }
 .relatore { display: none; flex-direction: column; gap: 14px; padding: 18px; background: #141417; color: #eee; overflow: auto; }
 .presenta.con-relatore .relatore { display: flex; }
 .relatore .orologio { font: 700 40px ui-monospace, monospace; color: var(--ui-accento); }
@@ -448,7 +454,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
     <button class="tb" data-az="tabella" title="Tabella"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M9 10v9"/></svg><span class="et">Tabella</span></button>
     <div class="titolo-box">
       <input id="titolo" class="titolo" aria-label="Titolo della presentazione">
-      <span class="stato-doc" id="statoDoc">PowerShow v0.5.1</span>
+      <span class="stato-doc" id="statoDoc">PowerShow v0.5.2</span>
     </div>
     <button class="tb solo" data-az="annulla" title="Annulla (⌘Z)" aria-label="Annulla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="tb solo" data-az="ripeti" title="Ripeti (⇧⌘Z)" aria-label="Ripeti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -566,6 +572,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 <div class="presenta" id="presenta" hidden>
   <div style="position:relative;min-width:0">
     <iframe id="schermo" title="Presentazione"></iframe>
+    <div class="attuale-box"><div class="att-tit">La presentazione è nell'altra finestra · questa è la slide attuale</div><div class="attuale" id="attuale"></div></div>
     <button class="esci" data-az="esci">Esci (Esc)</button>
   </div>
   <aside class="relatore" id="relatore" aria-label="Vista relatore">
@@ -1297,7 +1304,7 @@ class Regista {
         if (fine) { if (document.body.dataset.ciclo === '1') this.go(0); } else this.next();
       }, auto * 1000);
     }
-    try { if (parent !== window) parent.postMessage({ stato: { i: this.i, passo: this.passo, n: this.slide.length, max: this.passiDi(this.slide[this.i]) } }, '*'); } catch (e) { /* niente */ }
+    try { const dest = parent !== window ? parent : opener; if (dest) dest.postMessage({ stato: { i: this.i, passo: this.passo, n: this.slide.length, max: this.passiDi(this.slide[this.i]) } }, '*'); } catch (e) { /* niente */ }
     try { if (this.relatore && !this.relatore.closed && this.relatore.aggiorna) this.relatore.aggiorna(); } catch (e) { /* finestra chiusa */ }
   }
 
@@ -1318,6 +1325,7 @@ class Regista {
       else if (k === 'b' || k === 'w') this.velo(k === 'b' ? '#000' : '#fff');
       else if (k === '?' || k === 'h') this.aiuto();
       else if (k === 'Escape' && parent !== window) parent.postMessage({ esci: true }, '*');
+      else if (k === 'Escape' && opener && !document.fullscreenElement) window.close();
     });
     addEventListener('click', e => {
       if (this.disegnando || e.target.closest('#prsw-aiuto, #prsw-velo')) return;
@@ -3697,8 +3705,39 @@ function coreografia() {
 
 /* ---------------------------------------------------------------- presentazione e vista relatore */
 let orologio = null;
-function presenta(conRelatore) {
+let finestra = null;
+function scriviFinestra(html) { finestra.document.open(); finestra.document.write(html); finestra.document.close(); }
+// la presentazione si apre in una finestra a parte (da portare sul proiettore); con la vista relatore,
+// in questa scheda restano note, orologio, slide attuale e successiva, e i comandi
+function presenta(conRelatore, interno) {
+  if (!interno) {
+    try { if (!finestra || finestra.closed) finestra = window.open('', 'prsw-presentazione', 'popup=yes,width=1280,height=760'); } catch (e) { finestra = null; }
+    if (finestra) {
+      scriviFinestra(documento());
+      finestra.focus();
+      const inizio = cur, t = setInterval(() => {
+        try { if (!finestra || finestra.closed) return clearInterval(t); if (finestra.deck) { clearInterval(t); finestra.postMessage({ vai: inizio }, '*'); } } catch (e) { clearInterval(t); }
+      }, 60);
+      setTimeout(() => clearInterval(t), 4000);
+      if (conRelatore) {
+        const ov = $('#presenta');
+        ov.classList.add('con-relatore', 'esterna'); ov.hidden = false;
+        const t0 = Date.now();
+        presenta.t0 = t0;
+        clearInterval(orologio);
+        orologio = setInterval(() => {
+          if (!finestra || finestra.closed) return esciPresentazione();
+          const s = Math.floor((Date.now() - (presenta.t0 || t0)) / 1000);
+          $('#orologio').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+        }, 500);
+        aggiornaRelatore({ i: cur, passo: 0, n: doc.slide.length, max: 0 });
+      } else avviso('Presentazione aperta in una nuova finestra: F per lo schermo intero, Esc per chiuderla');
+      return;
+    }
+    avviso('Il browser ha bloccato la nuova finestra: la presentazione si apre qui. Permetti i popup per questo sito per averla a parte.');
+  }
   const ov = $('#presenta'), fr = $('#schermo');
+  ov.classList.remove('esterna');
   ov.classList.toggle('con-relatore', !!conRelatore);
   ov.hidden = false;
   fr.onload = () => { fr.contentWindow.postMessage({ vai: cur }, '*'); fr.focus(); };
@@ -3717,6 +3756,14 @@ function aggiornaRelatore(st) {
   const s = doc.slide[st.i];
   $('#statoRel').textContent = 'Slide ' + (st.i + 1) + ' di ' + st.n + (st.max ? ' · passo ' + st.passo + ' di ' + st.max : '');
   $('#notaRel').textContent = (s && s.note) || '(nessuna nota)';
+  const att = $('#attuale');
+  if ($('#presenta').classList.contains('esterna') && s) {
+    att.innerHTML = '';
+    att.style.aspectRatio = LW() + ' / ' + LH();
+    const n = nodoPalco(s, { mini: true });
+    requestAnimationFrame(() => { n.style.transform = 'scale(' + att.clientWidth / LW() + ')'; });
+    att.append(n);
+  }
   const box = $('#prossima');
   box.innerHTML = '';
   const p = doc.slide[st.i + 1];
@@ -3725,6 +3772,8 @@ function aggiornaRelatore(st) {
   else box.innerHTML = '<div class="vuoto">Fine</div>';
 }
 function esciPresentazione() {
+  if ($('#presenta').classList.contains('esterna') && finestra && !finestra.closed) finestra.close();
+  $('#presenta').classList.remove('esterna');
   $('#presenta').hidden = true;
   $('#schermo').srcdoc = '';
   clearInterval(orologio);
@@ -3735,7 +3784,7 @@ addEventListener('message', e => {
   if (m.esci) esciPresentazione();
   if (m.stato) aggiornaRelatore(m.stato);
 });
-const cmdSchermo = c => { const f = $('#schermo'); if (f.contentWindow) f.contentWindow.postMessage({ cmd: c }, '*'); };
+const cmdSchermo = c => { if ($('#presenta').classList.contains('esterna') && finestra && !finestra.closed) return finestra.postMessage({ cmd: c }, '*'); const f = $('#schermo'); if (f.contentWindow) f.contentWindow.postMessage({ cmd: c }, '*'); };
 
 /* ---------------------------------------------------------------- modi di disegno: penna e percorso */
 function impostaModo(m) {
@@ -4149,7 +4198,7 @@ async function videoRegistrazione(opz) {
   if (!tipo) throw new Error('il browser non può registrare video');
   const flusso = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: fps }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include' });
   const traccia = flusso.getVideoTracks()[0];
-  presenta(false);
+  presenta(false, true);
   await attendi(1200);
   try { if (window.CropTarget && traccia.cropTo) await traccia.cropTo(await CropTarget.fromElement($('#schermo'))); } catch (e) { /* si registra la scheda intera */ }
   cmdSchermoVai(0);
@@ -4364,7 +4413,7 @@ function applicaEffetto(k) {
   $('#galleria').hidden = true;
   if (isMulti()) AZIONI.provaMulti(); else provaElemento(elSel());
 }
-function provaTransizione() { if (cur > 0) { cur--; vaiSlide(cur); } presenta(false); }
+function provaTransizione() { if (cur > 0) { cur--; vaiSlide(cur); } presenta(false, true); }
 $('#galleria').addEventListener('click', e => {
   if (e.target.id === 'galleria' || e.target.closest('[data-gal-chiudi]')) { $('#galleria').hidden = true; return; }
   const c = e.target.closest('[data-gal-cat]');

@@ -6,11 +6,13 @@ Editor web di presentazioni animate, nato per andare oltre Keynote: ogni element
 
 All'avvio scegli **Continua** (il progetto salvato nel browser), **Crea nuovo** (presentazione, sito o animazione) oppure **Crea da modello** (la guida a tutte le funzioni e sei modelli da modificare).
 
-La versione stabile 0.5.1 resta all'indirizzo principale del sito finché lo Studio non la sostituisce.
+La versione stabile 0.5.2 resta all'indirizzo principale del sito finché lo Studio non la sostituisce.
 
 Tutto sta in un unico file `index.html`, senza installazioni né server: si apre nel browser.
 
 ## Funzioni (v0.5)
+
+**v0.5.2 (4 dicembre 2026):** ▶ Riproduci apre la presentazione in una nuova finestra, da portare sul proiettore (F schermo intero, Esc per chiuderla); con «Relatore» la presentazione va nella finestra e in questa scheda restano slide attuale, successiva, note, orologio e comandi. Se il browser blocca le finestre, la presentazione si apre dentro la pagina come prima.
 
 **v0.5.1 (4 dicembre 2026), correzioni:** il doppio clic su un testo animato a lettere o a parole apre di nuovo la modifica (prima il testo veniva spostato); un testo con sfumatura e animazione «Onda» non sparisce più.
 
@@ -48,7 +50,7 @@ Tutto sta in un unico file `index.html`, senza installazioni né server: si apre
 
 ## PowerShow Studio (anteprima)
 
-Versione in sviluppo, separata da quella principale: l'editor v0.5.1 qui sopra resta com'è finché lo Studio non è pronto a sostituirlo. Lo stesso progetto si apre in **tre studi**, scelti dal selettore in basso al centro (⌥1 ⌥2 ⌥3):
+Versione in sviluppo, separata da quella principale: l'editor v0.5.2 qui sopra resta com'è finché lo Studio non è pronto a sostituirlo. Lo stesso progetto si apre in **tre studi**, scelti dal selettore in basso al centro (⌥1 ⌥2 ⌥3):
 
 - **Slide** (giallo): le presentazioni di sempre, più le novità qui sotto.
 - **Sito** (azzurro): pagine web animate. Ogni pagina è una tela continua divisa in sezioni con la loro altezza; la larghezza è responsive con vincoli come in Figma (sinistra, centro, destra, allunga, scala) e c'è un'impaginazione separata per il telefono. Gli elementi si animano quando entrano nello schermo e hanno effetti al passaggio del mouse. **File → Scarica il sito (.zip)** prepara le pagine `.html`, la cartella delle risorse e, se indichi il dominio, `sitemap.xml` e `robots.txt`: si carica così com'è sull'hosting.
@@ -65,6 +67,8 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.1 qui sopra r
 - **Frecce tra due elementi** (selezionane due → Inserisci › Freccia tra due): dritte, curve o a gomito, seguono gli elementi quando li sposti.
 - **Sei modelli** (all'avvio → Crea da modello, oppure File → Nuovo o da modello…): assemblea d'istituto, Magic Move a fondo, testo che racconta, lezione interattiva e quiz, dati che si muovono, profondità, immagini e sfondi. Ogni slide dice in basso come è fatta.
 - Correzione: un testo con sfumatura e animazione «Onda» non spariva più.
+- **Pillola con curvatura regolabile** (da angoli vivi a estremi semicircolari) e lati curvi a scelta: entrambi, solo a sinistra, solo a destra.
+- **Riproduci in una nuova finestra**, anche per l'anteprima del sito; il doppio clic sui testi animati a lettere o parole apre la modifica.
 
 ## Comandi
 
@@ -92,7 +96,7 @@ Il progetto si salva da solo nel browser (IndexedDB), insieme a immagini, video,
 ## Struttura
 
 ```
-index.html         l'editor v0.5.1 (motore delle animazioni + interfaccia)
+index.html         l'editor v0.5.2 (motore delle animazioni + interfaccia)
 guida/index.html   la guida esportata da PowerShow
 studio/index.html  PowerShow Studio, anteprima con i tre studi
 ```
