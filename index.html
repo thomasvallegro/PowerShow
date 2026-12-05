@@ -135,6 +135,8 @@ textarea { width: 100%; min-height: 90px; resize: vertical; }
 .menu button:hover { background: var(--ui-campo); }
 .menu hr { border: 0; border-top: 1px solid var(--ui-linea); margin: 4px 0; }
 .presenta { position: fixed; inset: 0; z-index: 100; background: #000; }
+.presenta.in-cattura .esci, .presenta.in-cattura .attuale-box, .presenta.in-cattura .relatore { display: none !important; }
+.presenta.in-cattura, .presenta.in-cattura * { cursor: none !important; }
 .presenta[hidden] { display: none; }
 .presenta > div:first-child { height: 100%; }
 .presenta iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -456,7 +458,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
     <button class="tb" data-az="tabella" title="Tabella"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M9 10v9"/></svg><span class="et">Tabella</span></button>
     <div class="titolo-box">
       <input id="titolo" class="titolo" aria-label="Titolo della presentazione">
-      <span class="stato-doc" id="statoDoc">PowerShow v0.5.4</span>
+      <span class="stato-doc" id="statoDoc">PowerShow v0.5.5</span>
     </div>
     <button class="tb solo" data-az="annulla" title="Annulla (⌘Z)" aria-label="Annulla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="tb solo" data-az="ripeti" title="Ripeti (⇧⌘Z)" aria-label="Ripeti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -4205,7 +4207,7 @@ async function videoFotogrammi(opz) {
 /* ---------------------------------------------------------------- PDF: cattura delle slide
    Ogni pagina è un'immagine della slide come appare proiettata (sfondo, effetti, grafici, foto),
    presa con lo stesso orologio finto del video: animazioni finite, contatori al valore finale. */
-const statoPdf = { modo: 'slide', scala: 2, lavoro: null };
+const statoPdf = { modo: 'slide', scala: 2, motore: 'schermo', lavoro: null };
 // html-to-image copia gli stili calcolati degli elementi HTML, ma negli SVG lascia «var(--accento)» senza valore: li risolviamo prima di catturare
 function risolviColoriSvg(d) {
   const w = d.defaultView;
@@ -4230,10 +4232,93 @@ function disegnaEsportaPdf() {
   const n = paginePdf();
   $('#esportaPdf .corpo-ev').innerHTML =
     '<div class="ev-riga"><span>Pagine</span><span class="seg" role="radiogroup"><button data-epmodo="slide" class="' + (statoPdf.modo === 'slide' ? 'on' : '') + '">Una per slide</button><button data-epmodo="passi" class="' + (statoPdf.modo === 'passi' ? 'on' : '') + '">Una per ogni clic</button></span></div>' +
+    '<div class="ev-riga"><span>Motore</span><span class="seg" role="radiogroup"><button data-epmotore="schermo" class="' + (statoPdf.motore === 'schermo' ? 'on' : '') + '">Fedele · cattura lo schermo</button><button data-epmotore="ricostruita" class="' + (statoPdf.motore === 'ricostruita' ? 'on' : '') + '">Rapido · senza permessi</button></span></div>' +
     '<div class="ev-riga"><span>Qualità</span><span class="seg" role="radiogroup"><button data-epscala="1" class="' + (statoPdf.scala === 1 ? 'on' : '') + '">Normale · ' + LW() + ' px</button><button data-epscala="2" class="' + (statoPdf.scala === 2 ? 'on' : '') + '">Alta · ' + LW() * 2 + ' px</button></span></div>' +
     '<p class="nota">' + n + (n === 1 ? ' pagina' : ' pagine') + '. Ogni pagina è la cattura della slide come si vede in presentazione: sfondo, effetti, grafici e immagini compresi. ' +
     (statoPdf.modo === 'slide' ? 'Si cattura lo stato finale, dopo tutti i clic: un elemento che esce con un clic non compare.' : 'Si cattura la slide all\'inizio e dopo ogni clic.') +
+    (statoPdf.motore === 'schermo'
+      ? ' <b>Fedele</b>: la presentazione parte in questa scheda e ogni pagina è una foto di quello che vedi, identica alla proiezione. Il browser chiede una volta il permesso: scegli <b>questa scheda</b> (in Safari la finestra). Non toccare mouse e tastiera finché non finisce; ci vogliono circa ' + Math.ceil(stimaPdfSchermo() / 1000) + ' secondi.'
+      : ' <b>Rapido</b>: ridisegna le slide senza chiedere permessi; in Safari ombre, bagliori e spazi tra le parole possono uscire sbagliati.') +
     ' Video, audio e contenuti incorporati (YouTube) non vengono inclusi.</p>';
+}
+function stimaPdfSchermo() {
+  return 3000 + doc.slide.reduce((t, s, i) => { const m = minimoSlide(s, i); return t + m.tr + m.base + 900 + m.passi.reduce((a, p) => a + (p || 0) + 900, 0); }, 0);
+}
+// Motore fedele: la presentazione gira davvero in questa scheda e ogni pagina è un fotogramma della cattura dello schermo
+async function pdfSchermo(opz) {
+  const { perPasso, scala, avanzamento, annullato } = opz;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) throw new Error('la cattura dello schermo non è disponibile qui: usa il motore Rapido');
+  const flusso = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, cursor: 'never', width: { ideal: 4096 }, height: { ideal: 2304 } }, audio: false,
+    preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude' });
+  const traccia = flusso.getVideoTracks()[0];
+  const video = document.createElement('video');
+  video.muted = true; video.playsInline = true; video.srcObject = flusso;
+  const foglio = $('#esportaPdf'), titolo = document.title;
+  let fr = null;
+  try {
+    await video.play();
+    genera.noTempo = true;
+    try { presenta(false, true); } finally { genera.noTempo = false; }
+    foglio.hidden = true;
+    $('#presenta').classList.add('in-cattura');
+    fr = $('#schermo');
+    let ritagliato = false;
+    try { if (window.CropTarget && traccia.cropTo) { await traccia.cropTo(await CropTarget.fromElement(fr)); ritagliato = true; } } catch (e) { /* si ritaglia a mano */ }
+    await attendi(1500);
+    cmdSchermoVai(0);
+    await attendi(400);
+    const nuovoFotogramma = () => new Promise(ok => {
+      const t = setTimeout(ok, 450);
+      if (video.requestVideoFrameCallback) { let n = 0; const f = () => { if (++n >= 3) { clearTimeout(t); ok(); } else video.requestVideoFrameCallback(f); }; video.requestVideoFrameCallback(f); }
+    });
+    // dove sta il palco nel fotogramma: scheda, finestra o schermo intero, a seconda di cosa ha scelto la persona
+    const ritaglio = () => {
+      const vw = video.videoWidth, vh = video.videoHeight, rf = fr.getBoundingClientRect();
+      const p = fr.contentDocument.getElementById('palco').getBoundingClientRect();
+      const x = rf.left + p.left, y = rf.top + p.top;
+      if (ritagliato) { const k = vw / rf.width; return [p.left * k, p.top * k, p.width * k, p.height * k]; }
+      const vicino = (a, b) => Math.abs(a - b) / b < 0.02;
+      let k, ox = 0, oy = 0;
+      if (vicino(vw / vh, innerWidth / innerHeight)) k = vw / innerWidth;
+      else if (vicino(vw / vh, outerWidth / outerHeight)) { k = vw / outerWidth; ox = (outerWidth - innerWidth) / 2 * k; oy = (outerHeight - innerHeight) * k - ox; }
+      else { k = vw / screen.width; ox = (screenX + (outerWidth - innerWidth) / 2) * k; oy = (screenY + outerHeight - innerHeight) * k; }
+      return [ox + x * k, oy + y * k, p.width * k, p.height * k];
+    };
+    const tela = document.createElement('canvas');
+    tela.width = LW() * scala; tela.height = LH() * scala;
+    const cx = tela.getContext('2d');
+    const totale = doc.slide.reduce((n, s) => n + (perPasso ? passiSlide(s) + 1 : 1), 0), pagine = [];
+    const cattura = async () => {
+      if (annullato() || traccia.readyState === 'ended' || $('#presenta').hidden) throw new Error('annullato');
+      await nuovoFotogramma();
+      const [sx, sy, sw, sh] = ritaglio();
+      cx.fillStyle = '#000'; cx.fillRect(0, 0, tela.width, tela.height);
+      cx.drawImage(video, sx, sy, sw, sh, 0, 0, tela.width, tela.height);
+      const blob = await new Promise(ok => tela.toBlob(ok, 'image/jpeg', 0.92));
+      pagine.push({ jpg: new Uint8Array(await blob.arrayBuffer()), w: tela.width, h: tela.height });
+      document.title = 'PDF ' + pagine.length + '/' + totale;
+      avanzamento(pagine.length / totale, pagine.length, totale);
+    };
+    for (let i = 0; i < doc.slide.length; i++) {
+      const m = minimoSlide(doc.slide[i], i);
+      await attendi(m.tr + m.base + 700);
+      for (let j = 0; j < m.passi.length; j++) {
+        if (perPasso) await cattura();
+        cmdSchermo('next');
+        await attendi((m.passi[j] || 0) + 700);
+      }
+      await cattura();
+      if (i < doc.slide.length - 1) cmdSchermo('next');
+    }
+    return creaPdf(pagine, doc.titolo || 'PowerShow');
+  } finally {
+    flusso.getTracks().forEach(x => x.stop());
+    video.srcObject = null;
+    document.title = titolo;
+    $('#presenta').classList.remove('in-cattura');
+    if (!$('#presenta').hidden) esciPresentazione();
+    foglio.hidden = false;
+  }
 }
 // PDF minimo: una pagina per immagine JPEG, nessuna libreria
 function creaPdf(pagine, titolo) {
@@ -4313,7 +4398,8 @@ async function pdfFotogrammi(opz) {
   } finally { fr.remove(); }
 }
 $('#esportaPdf').addEventListener('click', async e => {
-  const m = e.target.closest('[data-epmodo]'), sc = e.target.closest('[data-epscala]');
+  const m = e.target.closest('[data-epmodo]'), sc = e.target.closest('[data-epscala]'), mo = e.target.closest('[data-epmotore]');
+  if (mo && !statoPdf.lavoro) { statoPdf.motore = mo.dataset.epmotore; return disegnaEsportaPdf(); }
   if (m && !statoPdf.lavoro) { statoPdf.modo = m.dataset.epmodo; return disegnaEsportaPdf(); }
   if (sc && !statoPdf.lavoro) { statoPdf.scala = +sc.dataset.epscala; return disegnaEsportaPdf(); }
   const az = e.target.closest('[data-ep]');
@@ -4325,12 +4411,14 @@ $('#esportaPdf').addEventListener('click', async e => {
     $('#esportaPdf').classList.add('in-corso');
     etichetta.textContent = 'Preparo le slide…';
     try {
-      const blob = await pdfFotogrammi({ perPasso: statoPdf.modo === 'passi', scala: statoPdf.scala, annullato: () => lavoro.annulla,
+      const blob = await (statoPdf.motore === 'schermo' ? pdfSchermo : pdfFotogrammi)({ perPasso: statoPdf.modo === 'passi', scala: statoPdf.scala, annullato: () => lavoro.annulla,
         avanzamento: (p, k, n) => { barra.style.width = (p * 100).toFixed(1) + '%'; etichetta.textContent = 'Pagina ' + k + ' di ' + n; } });
       await scaricaBlob(nomeFile() + '.pdf', blob);
       $('#esportaPdf').hidden = true;
     } catch (err) {
-      avviso(err.message === 'annullato' ? 'Esportazione annullata' : 'PDF non riuscito: ' + (err.message || err));
+      avviso(err.message === 'annullato' ? 'Esportazione annullata'
+        : err.name === 'NotAllowedError' ? 'Cattura dello schermo non consentita: riprova e scegli questa scheda, oppure usa il motore Rapido'
+        : 'PDF non riuscito: ' + (err.message || err));
     } finally {
       statoPdf.lavoro = null;
       $('#esportaPdf').classList.remove('in-corso');
