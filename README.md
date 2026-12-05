@@ -4,7 +4,7 @@ Editor web di presentazioni animate, nato per andare oltre Keynote: ogni element
 
 ### ▶ [Apri PowerShow Studio](https://thomasvallegro.github.io/PowerShow/studio/)
 
-All'avvio scegli **Continua** (il progetto salvato nel browser), **Crea nuovo** (presentazione, sito o animazione) oppure **Crea da modello** (la guida a tutte le funzioni e sei modelli da modificare).
+All'avvio scegli **Continua** (il progetto salvato nel browser), **Crea nuovo** (presentazione, sito o animazione) oppure **Crea da modello** (la guida a tutte le funzioni e sette modelli da modificare).
 
 La versione stabile 0.5.5 resta all'indirizzo principale del sito finché lo Studio non la sostituisce.
 
@@ -71,11 +71,17 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.5 qui sopra r
 - **Grafici a torta, ciambella e linee**, oltre a colonne e barre, tutti con l'entrata «Cresce».
 - **168 icone** (Inserisci › Icona, con ricerca in italiano) che si colorano come le forme e con l'entrata «Si disegna» vengono tracciate.
 - **Frecce tra due elementi** (selezionane due → Inserisci › Freccia tra due): dritte, curve o a gomito, seguono gli elementi quando li sposti.
-- **Sei modelli** (all'avvio → Crea da modello, oppure File → Nuovo o da modello…): assemblea d'istituto, Magic Move a fondo, testo che racconta, lezione interattiva e quiz, dati che si muovono, profondità, immagini e sfondi. Ogni slide dice in basso come è fatta.
+- **Sette modelli** (all'avvio → Crea da modello, oppure File → Nuovo o da modello…): assemblea d'istituto, Magic Move a fondo, testo che racconta, lezione interattiva e quiz, dati che si muovono, profondità, immagini e sfondi. Ogni slide dice in basso come è fatta, e **Assemblea da 2 ore** (scaletta di 120 minuti con orari, regole, tre punti, pausa, interventi, votazione, decisioni, barra del tempo che cresce).
 - Correzione: un testo con sfumatura e animazione «Onda» non spariva più.
 - **Pillola con curvatura regolabile** (da angoli vivi a estremi semicircolari) e lati curvi a scelta: entrambi, solo a sinistra, solo a destra.
 - **Riproduci in una nuova finestra**, anche per l'anteprima del sito; il doppio clic sui testi animati a lettere o parole apre la modifica.
 - **PDF come cattura delle slide** (Esporta → Esporta PDF…): ogni pagina è l'immagine della slide come appare in presentazione, con sfondo, effetti, grafici, foto e contatori al valore finale. Una pagina per slide (stato dopo tutti i clic) oppure una per ogni clic; qualità normale o alta (2×). Prima la stampa del browser perdeva sfondi, grafici e immagini. Due motori: **Fedele** (predefinito, foto dello schermo durante la presentazione, chiede il permesso una volta) e **Rapido** (senza permessi).
+- **Pacchetto offline** (Esporta → Pacchetto offline): un solo file .html con dentro i caratteri di Google Fonts usati (solo alfabeti latini) e le immagini prese dal web, per proiettare anche senza internet.
+- **Trasformazione delle forme** con Magic Move: icone e tracciati con lo stesso nome si rimodellano punto per punto, le forme passano da un contorno all'altro (cerchio → stella, rombo → freccia).
+- **Fisica**: entrata «Gravità» (cade, rimbalza schiacciandosi e si assesta, anche lettera per lettera) e uscita «Cade via».
+- **Particelle**: entrata «Particelle» (il testo o la forma si compone da centinaia di punti che arrivano da tutto il palco, con i suoi colori) e uscita «Esplode in particelle».
+- **Musica e ritmo** (Documento › Musica e ritmo): brano di sottofondo che parte al primo clic ed entra nel video MP4, rilevamento dei BPM e del primo colpo, «Allinea le animazioni al ritmo», animazione continua «A tempo di musica».
+- **Sfondi shader** (WebGL): Plasma, Nebbia e Liquido neon, con i colori del tema, che seguono il mouse, la voce (M) e il battito della musica.
 - **Aggancio come in Canva** mentre sposti e ridimensioni: guide rosa corte tra gli oggetti allineati (bordi e centri, anche del palco), **spazi uguali** con la misura in pixel, aggancio dei bordi e alla **stessa larghezza o altezza** di un altro oggetto, misura «larghezza × altezza» durante il ridimensionamento, rotazione che si ferma da sola a 0°, 45°, 90°. Nuove maniglie sui lati. ⌥ sospende l'aggancio; ⌘K → «Aggancio agli oggetti» lo spegne.
 - **Bagliore neon** (Formato › Stile › Effetti, oppure `⌥N` o ⌘K → «Bagliore neon»): luce a più strati dello stesso colore su testi, forme, immagini, icone, tracciati e grafici, con intensità e colore regolabili. Insieme all'animazione continua «Neon» o all'entrata «Insegna al neon» sembra un'insegna vera; una forma senza riempimento con il bordo diventa un tubo di luce.
 - Correzione: nel PDF e nel video comparivano senza colore le icone, i tracciati e le frecce.

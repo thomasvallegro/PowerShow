@@ -645,6 +645,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
   <button data-az="esportaSitoZip" data-studi="sito">Scarica il sito per il dominio (.zip)</button>
   <button data-az="esportaPagina" data-studi="sito">Scarica solo questa pagina (.html)</button>
   <button data-az="esportaHtml" data-studi="slide">Esporta presentazione (.html)</button>
+  <button data-az="esportaOffline" data-studi="slide">Pacchetto offline (.html, senza internet)</button>
   <button data-az="esportaNetlify" data-studi="slide">Esporta per Netlify (index.html)</button>
   <button data-az="esportaSito" data-studi="slide">Esporta come sito a scorrimento (.html)</button>
   <button data-az="esportaVideo" data-studi="slide movimento">Esporta video (.mp4)…</button>
@@ -753,6 +754,89 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
    Ogni elemento porta le sue istruzioni negli attributi data-*.
    ==================================================================== */
 const EASE = 'cubic-bezier(.16,1,.3,1)';
+/* ---- trasformazione delle forme (Magic Move): tracciati e icone cambiano disegno punto per punto,
+   le forme passano da un contorno all'altro (cerchio → stella, rombo → freccia…) */
+function curvaEase(t) {   // la stessa curva di EASE, calcolata in JS per le animazioni a fotogrammi
+  const x1 = .16, y1 = 1, x2 = .3, y2 = 1, bx = u => 3 * x1 * u * (1 - u) ** 2 + 3 * x2 * u * u * (1 - u) + u ** 3, by = u => 3 * y1 * u * (1 - u) ** 2 + 3 * y2 * u * u * (1 - u) + u ** 3;
+  let a = 0, b = 1;
+  for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (bx(m) < t) a = m; else b = m; }
+  return by((a + b) / 2);
+}
+function formaDi(e) {
+  const p = e.querySelector(':scope > svg > path');
+  if (p && (e.classList.contains('tracciato'))) { const vb = (p.ownerSVGElement.getAttribute('viewBox') || '0 0 1 1').split(/\s+/).map(Number); return { d: p.getAttribute('d'), vb: [vb[2] || 1, vb[3] || 1] }; }
+  const c = getComputedStyle(e);
+  if (e.classList.contains('forma')) return { clip: c.clipPath, tondo: parseFloat(c.borderRadius) >= Math.min(e.offsetWidth, e.offsetHeight) / 2 - 1 };
+  return null;
+}
+const N_MORF = 72;
+let svgMisura = null;
+function campionaPercorso(d) {
+  if (!svgMisura) { svgMisura = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svgMisura.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden'); svgMisura.setAttribute('aria-hidden', 'true'); document.body.append(svgMisura); }
+  const pezzi = /^[\s]*M/.test(d) && !/[m]/.test(d.slice(1)) ? d.split(/(?=M)/).filter(x => x.trim()) : [d];
+  return pezzi.map(pd => {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', pd); svgMisura.append(p);
+    let L = 0; try { L = p.getTotalLength(); } catch (e) { /* percorso vuoto */ }
+    const pt = [];
+    for (let i = 0; i < N_MORF; i++) { const q = L ? p.getPointAtLength(L * i / (N_MORF - 1)) : { x: 0, y: 0 }; pt.push([q.x, q.y]); }
+    p.remove();
+    const chiuso = /z\s*$/i.test(pd.trim()) || (L > 0 && Math.hypot(pt[0][0] - pt[N_MORF - 1][0], pt[0][1] - pt[N_MORF - 1][1]) < L * .02);
+    return { pt, L, chiuso };
+  });
+}
+function allinea(da, a) {   // ruota il punto di partenza di un contorno chiuso per non far «girare» la forma
+  if (!a.chiuso) return a.pt;
+  let best = 0, min = Infinity;
+  for (let o = 0; o < N_MORF; o += 2) { let s = 0; for (let i = 0; i < N_MORF; i += 4) { const q = a.pt[(i + o) % N_MORF]; s += Math.hypot(q[0] - da.pt[i][0], q[1] - da.pt[i][1]); } if (s < min) { min = s; best = o; } }
+  return a.pt.map((_, i) => a.pt[(i + best) % N_MORF]);
+}
+function morfForma(el, f0, f1, durata) {
+  if (f0.d && f1.d && f0.d !== f1.d) return morfTracciato(el, f0, f1, durata);
+  if ('clip' in f0 && 'clip' in f1 && f0.clip !== f1.clip && (f0.clip.startsWith('polygon') || f1.clip.startsWith('polygon'))) {
+    const a = poligonoN(f0), b = poligonoN(f1);
+    const bb = allinea({ pt: a }, { pt: b, chiuso: true });
+    const str = P => 'polygon(' + P.map(q => q[0].toFixed(2) + '% ' + q[1].toFixed(2) + '%').join(',') + ')';
+    const an = el.animate([{ clipPath: str(a) }, { clipPath: str(bb) }], { duration: durata, easing: EASE });
+    an.finished.then(() => an.cancel(), () => {});
+  }
+}
+// contorno di una forma come N punti in percentuale: poligono ricampionato, oppure ellisse o rettangolo
+function poligonoN(f) {
+  let P;
+  if (f.clip && f.clip.startsWith('polygon')) P = f.clip.slice(8, -1).split(',').map(c => c.trim().split(/\s+/).map(v => parseFloat(v)));
+  else if (f.tondo) return Array.from({ length: N_MORF }, (_, i) => { const t = -Math.PI / 2 + i / N_MORF * Math.PI * 2; return [50 + 50 * Math.cos(t), 50 + 50 * Math.sin(t)]; });
+  else P = [[0, 0], [100, 0], [100, 100], [0, 100]];
+  const lati = P.map((q, i) => { const r = P[(i + 1) % P.length]; return Math.hypot(r[0] - q[0], r[1] - q[1]); }), tot = lati.reduce((x, y) => x + y, 0), out = [];
+  for (let i = 0; i < N_MORF; i++) {
+    let s = tot * i / N_MORF, j = 0;
+    while (j < lati.length - 1 && s > lati[j]) { s -= lati[j]; j++; }
+    const q = P[j], r = P[(j + 1) % P.length], u = lati[j] ? s / lati[j] : 0;
+    out.push([q[0] + (r[0] - q[0]) * u, q[1] + (r[1] - q[1]) * u]);
+  }
+  return out;
+}
+function morfTracciato(el, f0, f1, durata) {
+  const path = el.querySelector(':scope > svg > path');
+  if (!path) return;
+  let A = campionaPercorso(f0.d), B = campionaPercorso(f1.d);
+  // coordinate normalizzate (0–1) del vecchio disegno, riportate nella scala del nuovo
+  A.forEach(s => { s.pt = s.pt.map(q => [q[0] / f0.vb[0] * f1.vb[0], q[1] / f0.vb[1] * f1.vb[1]]); });
+  A.sort((x, y) => y.L - x.L); B.sort((x, y) => y.L - x.L);
+  const n = Math.max(A.length, B.length), punto = (lista) => { const s = lista[0] || { pt: [[f1.vb[0] / 2, f1.vb[1] / 2]] }; const c = s.pt[Math.floor(s.pt.length / 2)]; return { pt: Array(N_MORF).fill(c), L: 0, chiuso: false }; };
+  while (A.length < n) A.push(punto(A));
+  while (B.length < n) B.push(punto(B));
+  const coppie = A.map((a, i) => [a.pt, allinea(a, B[i]), B[i].chiuso && a.chiuso]);
+  const finale = f1.d, t0 = performance.now();
+  const passo = () => {
+    if (!path.isConnected) return;
+    const u = Math.min(1, (performance.now() - t0) / durata), e = curvaEase(u);
+    if (u >= 1) return path.setAttribute('d', finale);
+    path.setAttribute('d', coppie.map(([p, q, z]) => 'M' + p.map((r, i) => (r[0] + (q[i][0] - r[0]) * e).toFixed(2) + ' ' + (r[1] + (q[i][1] - r[1]) * e).toFixed(2)).join('L') + (z ? 'Z' : '')).join(''));
+    requestAnimationFrame(passo);
+  };
+  passo();
+}
 const RIDUCI = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------------------------------------------------------------- entrate */
@@ -828,6 +912,91 @@ Object.assign(LOOP, {
   scintilla: i => [{ filter: 'brightness(1)' }, { filter: 'brightness(' + (1 + (i || 60) / 100) + ')' }],
   galleggia3d: i => [{ transform: 'perspective(900px) rotateY(' + -(i || 14) + 'deg) rotateX(' + (i || 14) / 2 + 'deg)' }, { transform: 'perspective(900px) rotateY(' + (i || 14) + 'deg) rotateX(' + -(i || 14) / 2 + 'deg)' }],
 });
+/* ---- sfondi shader (WebGL): calcolati dalla scheda grafica con i colori del tema; seguono il mouse,
+   la voce (tasto M) e il battito della musica. La tela tiene l'ultimo fotogramma per PDF e video. */
+const SHADER_TESTA = 'precision mediump float;uniform vec2 r;uniform float t,k,v,b;uniform vec2 m;uniform vec3 c1,c2,c0;' +
+  'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}' +
+  'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}' +
+  'float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}';
+const SHADER = {
+  plasma: 'void main(){vec2 p=gl_FragCoord.xy/r*vec2(r.x/r.y,1.)*3.;vec2 q=m*3.;float s=sin(p.x+t)+sin(p.y*1.3-t*.8)+sin(length(p-q)*2.2-t*1.4)+sin((p.x+p.y)*.7+t*.6);s=s*.25+.5;' +
+    'vec3 col=mix(c0,mix(c1,c2,s),(.35+.45*k)*(.7+.3*sin(s*6.283+t))+v*.4+b*.25);gl_FragColor=vec4(col,1.);}',
+  nebbia: 'void main(){vec2 p=gl_FragCoord.xy/r*vec2(r.x/r.y,1.)*2.2;p+=(m-.5)*.4;float a=fbm(p+vec2(t*.12,t*.05));float c=fbm(p*1.7-vec2(t*.07,-t*.1)+a);' +
+    'vec3 col=c0+c1*smoothstep(.35,.95,a)*(.55*k+.2+v*.5)+c2*smoothstep(.45,1.,c)*(.45*k+.15+b*.3);gl_FragColor=vec4(col,1.);}',
+  liquido: 'void main(){vec2 p=gl_FragCoord.xy/r*vec2(r.x/r.y,1.)*2.6;p+=(m-.5)*.6;vec2 w=vec2(fbm(p+t*.15),fbm(p+vec2(5.2,1.3)-t*.12));float f=fbm(p+2.2*w);' +
+    'float l=abs(sin(f*18.+t*.8));float g=pow(1.-l,10.)*(.8*k+.25+v*.8+b*.5);vec3 col=c0*.9+mix(c1,c2,w.x)*g+mix(c2,c1,f)*.12*k;gl_FragColor=vec4(col,1.);}',
+};
+let mouseShader = [.5, .5];
+addEventListener('pointermove', e => { mouseShader = [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; }, { passive: true });
+function coloreRGB(c) {
+  const x = document.createElement('canvas').getContext('2d');
+  x.fillStyle = '#000'; x.fillStyle = c || '#000';
+  const v = x.fillStyle;
+  if (v[0] === '#') return [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16) / 255);
+  const m = v.match(/[\d.]+/g) || [0, 0, 0]; return m.slice(0, 3).map(q => +q / 255);
+}
+function avviaShader(radice) {
+  for (const box of radice.querySelectorAll('.sf-shader')) {
+    const cv = box.querySelector('canvas');
+    if (!cv || cv._gl) continue;
+    const gl = cv.getContext('webgl', { preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: false });
+    if (!gl) continue;   // senza WebGL resta la sfumatura di riserva
+    const fs = SHADER[box.dataset.shader];
+    const sh = (tipo, src) => { const o = gl.createShader(tipo); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, SHADER_TESTA + fs));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) continue;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    const U = q => gl.getUniformLocation(pr, q), cs = getComputedStyle(box);
+    const col = nome => coloreRGB(cs.getPropertyValue(nome).trim());
+    cv._gl = gl;
+    const giro = () => {
+      if (!cv.isConnected) return;
+      const sl = box.closest('.slide');
+      if (!sl || sl.classList.contains('attiva') || sl.classList.contains('uscente') || !document.querySelector('.slide.attiva')) {
+        const w = Math.max(2, Math.round(box.offsetWidth / 2)), hh = Math.max(2, Math.round(box.offsetHeight / 2));
+        if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; }
+        gl.viewport(0, 0, cv.width, cv.height);
+        const st = box.style, vel = +(st.getPropertyValue('--sfv') || 1), k = +(st.getPropertyValue('--sfo') || 1);
+        gl.uniform2f(U('r'), cv.width, cv.height);
+        gl.uniform1f(U('t'), performance.now() / 1000 * vel);
+        gl.uniform1f(U('k'), k);
+        gl.uniform1f(U('v'), window.__prswVoce || 0);
+        gl.uniform1f(U('b'), +(getComputedStyle(document.documentElement).getPropertyValue('--prsw-battito')) || 0);
+        gl.uniform2f(U('m'), mouseShader[0], mouseShader[1]);
+        gl.uniform3fv(U('c1'), col('--accento')); gl.uniform3fv(U('c2'), col('--accento2')); gl.uniform3fv(U('c0'), col('--sfondo'));
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      requestAnimationFrame(giro);
+    };
+    giro();
+  }
+}
+/* ---- musica e battito: --prsw-battito va da 1 a 0 dopo ogni colpo, letto dal tempo della musica se suona */
+let battitoAvviato = false;
+function avviaBattito() {
+  if (battitoAvviato) return;
+  battitoAvviato = true;
+  const b = document.body.dataset, bpm = +b.bpm || 120, fase = +b.fase || 0, mu = document.getElementById('prsw-musica'), radice = document.documentElement;
+  const giro = () => {
+    const t = (mu && !mu.paused ? mu.currentTime : performance.now() / 1000) - fase, f = ((t * bpm / 60) % 1 + 1) % 1;
+    radice.style.setProperty('--prsw-battito', ((1 - f) ** 4).toFixed(3));
+    requestAnimationFrame(giro);
+  };
+  requestAnimationFrame(giro);
+}
+function avviaMusica() {
+  const mu = document.getElementById('prsw-musica');
+  if (!mu || window.__orologio || mu.dataset.avviata) return;
+  mu.dataset.avviata = '1';
+  mu.volume = Math.max(0, Math.min(1, +mu.dataset.volume || .8));
+  const pr = mu.play(); if (pr && pr.catch) pr.catch(() => { delete mu.dataset.avviata; });
+}
 const LOOP_CONTINUI = ['ruota', 'colore', 'tremola', 'battito', 'orbita', 'neon', 'gelatina'];
 
 /* ---------------------------------------------------------------- curve di velocità e molle */
@@ -1030,6 +1199,20 @@ function animaElemento(el, opz) {
     barre.forEach((b, i) => p(b, [{ transform: orizz ? 'scaleX(0)' : 'scaleY(0)' }, { transform: 'none' }], { duration: dur, delay: rit + i * sf, easing: eas, fill: 'backwards' }));
     if (!statico) el.querySelectorAll('.gv').forEach((v, i) => contatore(v, dur, rit + i * sf));
     fineIngresso = rit + dur + Math.max(0, barre.length - 1) * sf;
+  } else if (nome === 'particelle') {
+    // centinaia di puntini arrivano da tutto il palco e compongono il testo (o la forma), poi compare l'elemento vero
+    p(el, [{ opacity: 0 }, { opacity: 0, offset: .78 }, { opacity: 1 }], { duration: dur, delay: rit, easing: 'linear', fill: 'backwards' });
+    if (!statico) particelle(el, dur, rit, false);
+    fineIngresso = rit + dur;
+  } else if (nome === 'gravita') {
+    // fisica: cade dall'alto con la gravità, rimbalza e si assesta; a lettere, parole o righe ogni pezzo cade per conto suo
+    const pezzi = modo === 'lettere' || modo === 'parole' || modo === 'righe' ? dividi(el, modo) : [el];
+    const sf = +d.sfalsa || (modo === 'lettere' ? 45 : modo === 'parole' ? 120 : 260), o = ordina(pezzi.length, d.ordine);
+    pezzi.forEach((t, i) => {
+      const alto = el.offsetTop + (t === el ? 0 : t.offsetTop) + t.offsetHeight + 60;
+      p(t, kfCaduta(alto, t.offsetHeight, (+d.seme || 0) + i * 7.3 + el.offsetLeft), { duration: dur, delay: rit + o[i] * sf, easing: 'linear', fill: 'backwards' });
+    });
+    fineIngresso = rit + dur + Math.max(0, ...o) * sf;
   } else if (nome === 'disegna') {
     for (const path of el.querySelectorAll('path')) p(path, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay: rit, easing: eas, fill: 'backwards' });
     fineIngresso = rit + dur;
@@ -1104,6 +1287,11 @@ function animaElemento(el, opz) {
       const pz = dividi(el, d.testo === 'parole' ? 'parole' : 'lettere');
       pz.forEach((s, i) => p(s, [{ transform: 'translateY(0px)' }, { transform: 'translateY(' + -(int || 14) + 'px)' }],
         { duration: durL / 2, delay: fineIngresso + i * 70, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', composite: 'add' }));
+    } else if (d.loop === 'ritmo') {
+      // a tempo: si allarga a ogni battito della musica (o del metronomo del documento) e ricade
+      el.classList.add('prsw-ritmo');
+      el.style.setProperty('--ritmo', String((int || 6) / 100));
+      avviaBattito();
     } else if (LOOP[d.loop]) {
       const cont = LOOP_CONTINUI.includes(d.loop);
       p(el, LOOP[d.loop](int), { duration: durL, delay: fineIngresso, iterations: Infinity, direction: cont ? 'normal' : 'alternate',
@@ -1120,9 +1308,129 @@ function ferma(radice) {
 }
 
 /* uscita di un elemento: l'entrata scelta, al contrario */
+/* fisica a passi di 1/120 s: gravità, urto con coefficiente di restituzione, schiacciamento all'impatto.
+   I fotogrammi si distribuiscono sulla durata scelta, così i tempi della slide restano quelli impostati. */
+function kfCaduta(altezza, h, seme) {
+  const g = 5200, e = .42, dt = 1 / 120, r0 = (caso(seme) * 2 - 1) * 16, camp = [];
+  let y = -altezza, v = 0, t = 0, urto = -1, forza = 0;
+  while (t < 5) {
+    v += g * dt; y += v * dt; t += dt;
+    if (y >= 0) { y = 0; forza = Math.min(1, v / 2600); v = -v * e; urto = t; if (Math.abs(v) < 160) break; }
+    camp.push([t, y, urto >= 0 ? forza * Math.exp(-(t - urto) / .045) : 0]);
+  }
+  const T = t + .18;
+  for (let q = t; q <= T; q += dt) camp.push([q, 0, forza * Math.exp(-(q - urto) / .045)]);
+  const kf = [], ogni = Math.max(1, Math.floor(camp.length / 90));
+  camp.forEach(([tt, yy, s], i) => {
+    if (i % ogni && i !== camp.length - 1) return;
+    const r = r0 * Math.max(0, 1 - tt / T) ** 1.6, sx = 1 + .08 * s, sy = 1 - .14 * s;
+    kf.push({ offset: Math.min(1, tt / T), transform: 'translateY(' + (yy + h * (1 - sy) / 2).toFixed(1) + 'px) rotate(' + r.toFixed(2) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')' });
+  });
+  kf[0].offset = 0; kf[kf.length - 1] = { offset: 1, transform: 'none' };
+  return kf;
+}
+/* ---- testo di particelle: si disegna l'elemento su una tela nascosta (lettera per lettera, con il suo carattere e colore),
+   si prendono i punti pieni e ognuno vola su una curva dal palco al suo posto (o dal suo posto verso fuori, per l'uscita) */
+function puntiElemento(el) {
+  const sl = el.closest('.slide') || el.parentElement, W = sl.offsetWidth, H = sl.offsetHeight;
+  const x0 = Math.max(0, el.offsetLeft - 20), y0 = Math.max(0, el.offsetTop - 20), w = Math.min(W - x0, el.offsetWidth + 40), h = Math.min(H - y0, el.offsetHeight + 40);
+  if (w <= 0 || h <= 0) return { punti: [], passo: 4 };
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  const cs = getComputedStyle(el);
+  let base = 6;
+  const tinta = col => (!col || col === 'rgba(0, 0, 0, 0)' || col === 'transparent') ? (cs.getPropertyValue('--c1') || '#ffffff').trim() || '#ffffff' : col;
+  if (el.classList.contains('testo')) {
+    const pz = dividi(el, 'lettere');
+    for (const z of pz) {
+      const st = getComputedStyle(z), fs = parseFloat(st.fontSize) || 40;
+      base = fs;
+      g.font = st.fontStyle + ' ' + st.fontWeight + ' ' + fs + 'px ' + st.fontFamily;
+      g.fillStyle = tinta(st.color);
+      g.textBaseline = 'middle';
+      g.fillText(z.textContent, el.offsetLeft + z.offsetLeft - x0, el.offsetTop + z.offsetTop + z.offsetHeight / 2 - y0);
+    }
+  } else {
+    g.fillStyle = tinta(cs.backgroundColor);
+    const r = Math.min(parseFloat(cs.borderRadius) || 0, el.offsetWidth / 2, el.offsetHeight / 2);
+    g.beginPath(); (g.roundRect ? g.roundRect(el.offsetLeft - x0, el.offsetTop - y0, el.offsetWidth, el.offsetHeight, r) : g.rect(el.offsetLeft - x0, el.offsetTop - y0, el.offsetWidth, el.offsetHeight)); g.fill();
+    base = Math.min(el.offsetWidth, el.offsetHeight) / 3;
+  }
+  const passo = Math.max(3, Math.min(10, Math.round(base / 16))), dati = g.getImageData(0, 0, w, h).data, punti = [];
+  for (let y = 0; y < h; y += passo) for (let x = 0; x < w; x += passo) {
+    const i = (y * w + x) * 4;
+    if (dati[i + 3] > 128) punti.push({ x: x + x0, y: y + y0, col: 'rgb(' + dati[i] + ',' + dati[i + 1] + ',' + dati[i + 2] + ')' });
+  }
+  if (punti.length > 4500) { const k = punti.length / 4500; return { punti: punti.filter((_, i) => Math.floor(i % k) === 0), passo: passo * 1.4 }; }
+  return { punti, passo };
+}
+function particelle(el, durata, ritardo, uscita) {
+  const sl = el.closest('.slide') || el.parentElement;
+  const avvia = () => {
+    if (!el.isConnected) return;
+    const { punti, passo } = puntiElemento(el);
+    if (!punti.length) return;
+    const W = sl.offsetWidth, H = sl.offsetHeight, c = document.createElement('canvas');
+    c.width = W; c.height = H; c.className = 'prsw-particelle';
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:absolute;left:0;top:0;width:' + W + 'px;height:' + H + 'px;pointer-events:none;z-index:50';
+    sl.append(c);
+    const g = c.getContext('2d'), cx = el.offsetLeft + el.offsetWidth / 2, cy = el.offsetTop + el.offsetHeight / 2;
+    const luce = getComputedStyle(el).textShadow !== 'none' || getComputedStyle(el).boxShadow !== 'none';
+    // per ogni punto: partenza lontana, curva con un punto di controllo di lato, piccolo ritardo personale
+    const P = punti.map((q, i) => {
+      const a = caso(i * 1.7 + q.x) * Math.PI * 2, r = (uscita ? .5 : .65) * Math.hypot(W, H) * (.55 + caso(i + q.y) * .6);
+      const lx = cx + Math.cos(a) * r, ly = cy + Math.sin(a) * r;
+      const mx = (lx + q.x) / 2 + (caso(i * 3.1) - .5) * 600, my = (ly + q.y) / 2 + (caso(i * 5.3) - .5) * 600;
+      return { q, lx, ly, mx, my, rit: caso(i * 2.3 + 11) * .28 };
+    });
+    const t0 = performance.now(), sz = Math.max(2, passo * .85);
+    const giro = () => {
+      if (!c.isConnected || !sl.classList.contains('attiva')) return c.remove();
+      const u = Math.min(1, (performance.now() - t0) / durata);
+      g.clearRect(0, 0, W, H);
+      if (luce) { g.shadowBlur = 12; }
+      for (const o of P) {
+        let v = Math.max(0, Math.min(1, (u * (uscita ? 1.15 : 1.3) - o.rit) / (uscita ? .9 : .78)));
+        v = uscita ? v * v : 1 - (1 - v) ** 3;
+        const t = uscita ? v : 1 - v;   // 0 = al suo posto, 1 = lontano
+        const x = (1 - t) ** 2 * o.q.x + 2 * (1 - t) * t * o.mx + t * t * o.lx, y = (1 - t) ** 2 * o.q.y + 2 * (1 - t) * t * o.my + t * t * o.ly;
+        g.globalAlpha = uscita ? 1 - v : Math.min(1, .25 + v);
+        g.fillStyle = o.q.col; if (luce) g.shadowColor = o.q.col;
+        g.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+      }
+      g.globalAlpha = 1;
+      if (u < 1) { if (!uscita && u > .8) c.style.opacity = String(Math.max(0, (1 - u) / .2)); requestAnimationFrame(giro); }
+      else c.remove();
+    };
+    requestAnimationFrame(giro);
+  };
+  if (ritardo > 0) setTimeout(avvia, ritardo); else avvia();
+}
+function kfCadeVia(el, seme) {   // uscita: un piccolo salto, poi giù fuori dal palco girando
+  const g = 5200, dt = 1 / 60, giro = (caso(seme) < .5 ? -1 : 1) * (160 + caso(seme + 3) * 200), fondo = (el.parentElement ? el.parentElement.offsetHeight : 1080) - el.offsetTop + 80;
+  let y = 0, v = -950, t = 0;
+  const kf = [];
+  while (y < fondo && t < 4) { kf.push({ t, y, r: giro * t }); v += g * dt; y += v * dt; t += dt; }
+  kf.push({ t, y, r: giro * t });
+  return kf.map(q => ({ offset: q.t / t, transform: 'translateY(' + q.y.toFixed(1) + 'px) rotate(' + q.r.toFixed(1) + 'deg)' }));
+}
 function esci(el) {
   const d = el.dataset, kf = PRESET[d.esce] || PRESET.dissolvenza;
   if (RIDUCI) { el.style.visibility = 'hidden'; return; }
+  if (d.esce === 'esplode') {
+    particelle(el, +d.esceDur || 1100, 0, true);
+    const a = el.animate([{ opacity: 1 }, { opacity: 0, offset: .08 }, { opacity: 0 }], { duration: +d.esceDur || 1100, fill: 'forwards' });
+    el._uscita = a;
+    a.finished.then(() => { el.style.visibility = 'hidden'; }, () => {});
+    return;
+  }
+  if (d.esce === 'cadevia') {
+    const a = el.animate(kfCadeVia(el, el.offsetLeft + el.offsetTop), { duration: +d.esceDur || 900, easing: 'linear', fill: 'forwards' });
+    el._uscita = a;
+    a.finished.then(() => { el.style.visibility = 'hidden'; }, () => {});
+    return;
+  }
   const a = el.animate(kf, { duration: +d.esceDur || 600, easing: easing(d.esceCurva || 'accelera'), direction: 'reverse', fill: 'forwards' });
   el._uscita = a;
   a.finished.then(() => { el.style.visibility = 'hidden'; }, () => {});
@@ -1211,10 +1519,11 @@ class Regista {
     const c = getComputedStyle(e);
     return { left: e.offsetLeft + 'px', top: e.offsetTop + 'px', width: e.offsetWidth + 'px', height: e.offsetHeight + 'px',
       rotate: c.rotate === 'none' ? '0deg' : c.rotate, opacity: c.opacity, color: c.color, backgroundColor: c.backgroundColor,
-      borderRadius: c.borderRadius, fontSize: c.fontSize, letterSpacing: c.letterSpacing };
+      borderRadius: c.borderRadius, fontSize: c.fontSize, letterSpacing: c.letterSpacing, _forma: formaDi(e) };
   }
 
   entraSlide(a, indietro, prima, durata) {
+    avviaShader(a);
     for (const z of a.querySelectorAll('.pz')) z.style.visibility = '';
     for (const el of a.querySelectorAll('.el')) {
       const p = +el.dataset.passo || 0;
@@ -1227,9 +1536,12 @@ class Regista {
         this.morfLettere(el, v, durata);
         animaElemento(el, { senzaIngresso: true });
       } else if (v) {
-        const { lettere, usati, ...st } = v;
+        const { lettere, usati, _forma, ...st } = v;
         el.style.visibility = 'visible';
-        el.animate([st, this.stato(el)], { duration: durata, easing: EASE });
+        const ora = this.stato(el), f1 = ora._forma;
+        delete ora._forma;
+        el.animate([st, ora], { duration: durata, easing: EASE });
+        if (_forma && f1) morfForma(el, _forma, f1, durata);
         animaElemento(el, { senzaIngresso: true });   // fotogrammi, percorso e loop continuano
       } else animaElemento(el);
     }
@@ -1356,6 +1668,7 @@ class Regista {
   }
 
   next() {
+    avviaMusica();
     const s = this.slide[this.i];
     if (this.passo < this.passiDi(s)) {
       this.passo++;
@@ -1418,6 +1731,7 @@ class Regista {
         let q = 0;
         for (const v of buf) q += ((v - 128) / 128) ** 2;
         liv += (Math.min(1, Math.sqrt(q / buf.length) * 5) - liv) * .35;
+        window.__prswVoce = liv;
         for (const el of this.slide[this.i].querySelectorAll('[data-audio]')) el.style.scale = (1 + liv * (+el.dataset.audio) / 100).toFixed(3);
         requestAnimationFrame(passo);
       };
@@ -1611,6 +1925,7 @@ const CSS_ELEMENTI = [
   '.el.incorpora .ph, .el.video .ph { display: grid; place-items: center; width: 100%; height: 100%; background: #0008; color: #fff; font: 600 28px system-ui, sans-serif; text-align: center; padding: 20px; }',
   '.el.audio { display: flex; align-items: center; justify-content: center; gap: .4em; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font: 600 22px system-ui, sans-serif; overflow: hidden; }',
   '.el.grafico .gr { display: flex; width: 100%; height: 100%; gap: .6em; }',
+  '.el.prsw-ritmo { scale: calc(1 + var(--prsw-battito, 0) * var(--ritmo, .06)); }',
   '.gr-torta { align-items: center; gap: 1em; }',
   '.gr-torta svg { height: 100%; aspect-ratio: 1; flex: none; max-width: 58%; overflow: visible; }',
   '.gr-torta circle { fill: none; }',
@@ -1659,6 +1974,8 @@ const CSS_ELEMENTI = [
   '.el.immagine::after, .el.video::after { content: ""; position: absolute; inset: 0; background: var(--duo, none); mix-blend-mode: color; pointer-events: none; }',
   '.el.immagine .ph { display: grid; place-items: center; width: 100%; height: 100%; background: color-mix(in srgb, var(--testo) 10%, transparent); color: var(--debole); font: 600 30px system-ui, sans-serif; border: 3px dashed color-mix(in srgb, var(--testo) 25%, transparent); text-align: center; }',
   '.sf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: var(--sfo, 1); }',
+  '.sf-shader { opacity: 1; background: radial-gradient(120% 90% at 30% 20%, color-mix(in srgb, var(--accento) 35%, transparent), transparent 60%), radial-gradient(90% 80% at 80% 90%, color-mix(in srgb, var(--accento2) 30%, transparent), transparent 60%); }',
+  '.sf-shader canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }',
   '.sf i { position: absolute; display: block; }',
   '.sf-aurora i { width: 70%; height: 70%; border-radius: 50%; filter: blur(110px); opacity: .55; animation: sfVaga calc(18s / var(--sfv, 1)) ease-in-out infinite alternate; }',
   '.sf-aurora i:nth-child(1) { background: var(--accento); left: -12%; top: -15%; }',
@@ -1686,7 +2003,7 @@ const CSS_ELEMENTI = [
 const FILTRI = { nessuno: 'Nessuno', bn: 'Bianco e nero', seppia: 'Seppia', vivido: 'Vivido', sbiadito: 'Sbiadito', contrasto: 'Contrasto forte', notte: 'Notte', sfocato: 'Sfocato', duotono: 'Colorato (duotono)' };
 const FILTRI_CSS = { bn: 'grayscale(1)', seppia: 'sepia(.85)', vivido: 'saturate(1.6) contrast(1.08)', sbiadito: 'saturate(.55) brightness(1.08) contrast(.9)', contrasto: 'contrast(1.45) brightness(.95)',
   notte: 'brightness(.7) saturate(1.2) hue-rotate(-12deg)', sfocato: 'blur(6px)', duotono: 'grayscale(1) contrast(1.2)' };
-const SFONDI = { nessuno: 'Nessuno', aurora: 'Aurora', gradiente: 'Sfumatura che scorre', particelle: 'Particelle', stelle: 'Cielo stellato', bolle: 'Bolle', griglia: 'Griglia neon (synthwave)', onde: 'Onde', raggi: 'Raggi che ruotano' };
+const SFONDI = { nessuno: 'Nessuno', plasma: 'Plasma (shader)', nebbia: 'Nebbia (shader)', liquido: 'Liquido neon (shader)', aurora: 'Aurora', gradiente: 'Sfumatura che scorre', particelle: 'Particelle', stelle: 'Cielo stellato', bolle: 'Bolle', griglia: 'Griglia neon (synthwave)', onde: 'Onde', raggi: 'Raggi che ruotano' };
 
 /* ---------------------------------------------------------------- testo formattato: **grassetto** *corsivo* ==evidenziato== [[accento]] e «- » per gli elenchi */
 function inlineMd(s) {
@@ -1731,6 +2048,7 @@ function htmlSfondo(s) {
     return '<i style="left:' + (rnd(i, 3) * 100).toFixed(1) + '%;top:' + (rnd(i, 5) * 100).toFixed(1) + '%;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px;--d:' + d.toFixed(1) + 's;--r:-' + (rnd(i, 4) * d).toFixed(1) + 's"></i>';
   }).join('');
   if (t === 'griglia' || t === 'raggi') dentro = '<i></i>';
+  if (SHADER[t]) return '<div class="sf sf-shader" data-shader="' + t + '"' + st + ' aria-hidden="true"><canvas></canvas></div>';
   if (t === 'onde') {
     let d = 'M0 100';
     for (let x = 0; x < 2400; x += 300) d += ' Q' + (x + 75) + ' 40 ' + (x + 150) + ' 100 T' + (x + 300) + ' 100';
@@ -1802,6 +2120,57 @@ function srcDi(s) {
   if (s && s.startsWith('asset:')) { const r = RISORSE.get(s.slice(6)); return r ? r.url : ''; }
   return s || '';
 }
+/* ---- musica: scelta del brano, rilevamento del ritmo, allineamento */
+async function scegliMusica() {
+  const inp = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*' });
+  inp.onchange = async () => {
+    const f = inp.files[0];
+    if (!f) return;
+    const src = await salvaRisorsa(f, f.name);
+    cambia(() => { doc.musica = { src, nome: f.name, volume: .8 }; });
+    avviso('Brano aggiunto: rilevo il ritmo…');
+    try { const r = await rilevaRitmo(f); cambia(() => { doc.bpm = r.bpm; doc.fase = r.fase; }); avviso('Ritmo: ' + r.bpm + ' BPM, primo colpo a ' + r.fase.toFixed(2) + ' s'); }
+    catch (e) { avviso('Ritmo non rilevato: scrivi tu i BPM'); }
+  };
+  inp.click();
+}
+// ritmo: inviluppo degli attacchi (energia che cresce), autocorrelazione tra 70 e 180 BPM, poi la fase del primo colpo
+async function rilevaRitmo(blob) {
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  let buf;
+  try { buf = await ac.decodeAudioData(await blob.arrayBuffer()); } finally { try { ac.close(); } catch (e) { /* niente */ } }
+  const sr = buf.sampleRate, hop = Math.round(sr / 100), n = Math.min(buf.length, sr * 90), canali = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c));
+  const fr = Math.floor(n / hop), en = new Float32Array(fr);
+  for (let i = 0; i < fr; i++) { let s = 0; for (let j = i * hop; j < (i + 1) * hop; j++) { let v = 0; for (const c of canali) v += c[j]; s += v * v; } en[i] = Math.sqrt(s / hop); }
+  const on = new Float32Array(fr);
+  for (let i = 1; i < fr; i++) on[i] = Math.max(0, en[i] - en[i - 1]);
+  const media = on.reduce((a, b) => a + b, 0) / fr;
+  for (let i = 0; i < fr; i++) on[i] = Math.max(0, on[i] - media);
+  let best = 0, lagB = 50;
+  for (let lag = Math.round(6000 / 180); lag <= Math.round(6000 / 70); lag++) {
+    let s = 0; for (let i = lag; i < fr; i++) s += on[i] * on[i - lag];
+    s *= 1 + .1 * Math.exp(-(((6000 / lag - 120) / 40) ** 2));   // leggera preferenza per i tempi più comuni
+    if (s > best) { best = s; lagB = lag; }
+  }
+  // affina il periodo al centesimo di battito con l'interpolazione parabolica
+  const ac2 = lag => { let s = 0; for (let i = lag; i < fr; i++) s += on[i] * on[i - lag]; return s; };
+  const a = ac2(lagB - 1), b = ac2(lagB), c = ac2(lagB + 1), sp = (a - c) / (2 * (a - 2 * b + c) || 1);
+  const periodo = lagB + (Math.abs(sp) < 1 ? sp : 0), bpm = Math.round(6000 / periodo * 10) / 10;
+  let fase = 0, fb = -1;
+  for (let ph = 0; ph < periodo; ph++) { let s = 0; for (let t = ph; t < fr; t += periodo) s += on[Math.round(t)] || 0; if (s > fb) { fb = s; fase = ph; } }
+  return { bpm: Math.round(bpm), fase: Math.round(fase) / 100 };
+}
+function allineaRitmo() {
+  const beat = 60 / doc.bpm, barra = beat * 4, mult = [.5, 1, 2, 4, 8, 16];
+  const vicino = sec => { let m = mult[0]; for (const x of mult) if (Math.abs(x * beat - sec) < Math.abs(m * beat - sec)) m = x; return +(m * beat).toFixed(3); };
+  let loop = 0, slide = 0;
+  cambia(() => {
+    for (const s of [...doc.slide, ...(doc.master ? [doc.master] : [])]) for (const el of s.elementi) if (el.anim && el.anim.loop && el.anim.loop.tipo && el.anim.loop.tipo !== 'nessuno') { el.anim.loop.durata = vicino(el.anim.loop.durata || 3); loop++; }
+    if (studio() === 'movimento') for (const s of doc.slide) { s.durata = Math.max(1, Math.round((s.durata || 6000) / 1000 / barra)) * barra * 1000; slide++; }
+    if (doc.auto > 0) doc.auto = +(Math.max(1, Math.round(doc.auto / barra)) * barra).toFixed(2);
+  });
+  avviso('Allineate al ritmo (' + doc.bpm + ' BPM): ' + loop + ' animazioni continue' + (slide ? ', ' + slide + ' durate' : '') + (doc.auto > 0 ? ', avanzamento ogni ' + doc.auto + ' s' : ''));
+}
 async function salvaRisorsa(blob, nome) {
   const id = nuovoId('a');
   try { await Archivio.scrivi(id, { blob, mime: blob.type, nome }, 'risorse'); }
@@ -1823,6 +2192,42 @@ function risorseUsate() {
   return [...ids];
 }
 const aDati = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(''); r.readAsDataURL(blob); });
+/* Pacchetto offline: i caratteri di Google Fonts e le immagini prese dal web finiscono dentro il file come dati,
+   così la presentazione si vede uguale anche se la rete della scuola non va. Si tengono solo le famiglie usate
+   e gli alfabeti latini, per non appesantire il file. */
+async function pacchettoOffline(html) {
+  const scarica64 = async url => { const r = await fetch(url, { mode: 'cors' }); if (!r.ok) throw new Error(r.status); return aDati(await r.blob()); };
+  let css = '', font = 0, immagini = 0;
+  const mancanti = [];
+  for (const m of [...html.matchAll(/<link rel="stylesheet" href="(https:\/\/fonts\.googleapis\.com\/[^"]+)">\n?/g)]) {
+    try { css += await (await fetch(m[1].replace(/&amp;/g, '&'))).text() + '\n'; } catch (e) { mancanti.push('caratteri Google'); continue; }
+    html = html.replace(m[0], '');
+  }
+  const corpo = html.replace(/<link[^>]+>/g, '');
+  const usata = fam => corpo.includes(fam);
+  let fuori = '';
+  for (const m of css.matchAll(/(?:\/\*\s*([\w-]+)\s*\*\/\s*)?@font-face\s*\{[^}]*\}/g)) {
+    const blocco = m[0].replace(/^\/\*[^*]*\*\/\s*/, ''), fam = (blocco.match(/font-family:\s*['"]?([^;'"]+)/) || [])[1];
+    if (!fam || !usata(fam)) continue;
+    if (m[1] && !/^latin(-ext)?$/.test(m[1])) continue;
+    const u = (blocco.match(/url\((https:[^)]+)\)/) || [])[1];
+    if (!u) continue;
+    try { fuori += blocco.replace(u, await scarica64(u)) + '\n'; font++; } catch (e) { if (!mancanti.includes('caratteri Google')) mancanti.push('caratteri Google'); }
+  }
+  if (fuori) html = html.replace('</head>', '<style>/* caratteri incorporati dal pacchetto offline */\n' + fuori + '</style>\n</head>');
+  const giaFatte = new Map();
+  const incorpora = async url => {
+    if (giaFatte.has(url)) return giaFatte.get(url);
+    let d = null;
+    try { d = await scarica64(url); immagini++; } catch (e) { mancanti.push(new URL(url).hostname); }
+    giaFatte.set(url, d);
+    return d;
+  };
+  for (const m of [...html.matchAll(/<(?:img|video|audio|source)\b[^>]*?\ssrc="(https?:\/\/[^"]+)"/g)]) { const d = await incorpora(m[1].replace(/&amp;/g, '&')); if (d) html = html.split(m[1]).join(d); }
+  for (const m of [...html.matchAll(/url\(["']?(https?:\/\/[^"')]+)["']?\)/g)]) { if (/fonts\.gstatic/.test(m[1])) continue; const d = await incorpora(m[1]); if (d) html = html.split(m[1]).join(d); }
+  if (/<iframe\b[^>]*src="https?:/.test(html)) mancanti.push('video incorporati (YouTube e simili)');
+  return { html, font, immagini, mancanti: [...new Set(mancanti)] };
+}
 async function datiRisorse() {
   const m = new Map();
   for (const id of risorseUsate()) { const r = RISORSE.get(id); if (r) m.set(id, await aDati(r.blob)); }
@@ -1914,12 +2319,12 @@ const NOMI_PRESET = {
   allunga: 'Si allunga', rimbalzo: 'Rimbalzo', ruota: 'Ruota', vortice: 'Vortice', ribalta: 'Ribalta 3D', gira3d: 'Gira 3D', profondita: 'Dal fondo 3D', glitch: 'Glitch',
   macchina: 'Macchina da scrivere', spirale: 'Spirale', tuffo: 'Tuffo', elastico: 'Elastico', scossa: 'Scossa', neon: 'Insegna al neon',
   diagonale: 'Rivela in diagonale', tagli: 'Taglio orizzontale', cartolina: 'Cartolina', sipario: 'Sipario',
-  disegna: 'Si disegna (tracciati)', cresce: 'Cresce (grafici)',
+  disegna: 'Si disegna (tracciati)', cresce: 'Cresce (grafici)', gravita: 'Gravità (cade e rimbalza)', cadevia: 'Cade via (gravità)', particelle: 'Particelle (si compone)', esplode: 'Esplode in particelle',
 };
 const MODI_TESTO = { intero: 'Tutto insieme', lettere: 'Lettera per lettera', parole: 'Parola per parola', righe: 'Riga per riga', decodifica: 'Decodifica (hacker)', contatore: 'Contatore numerico' };
 const ORDINI = { normale: 'Dall\'inizio', fine: 'Dalla fine', centro: 'Dal centro', bordi: 'Dai bordi', casuale: 'Casuale' };
 const CURVE = { morbida: 'Morbida (frena)', dolce: 'Dolce (in e out)', frena: 'Frena', accelera: 'Accelera', lineare: 'Lineare', anticipa: 'Anticipa e supera', molla: 'Molla fisica', elastica: 'Elastica', rimbalzo: 'Rimbalzo', personalizzata: 'Personalizzata' };
-const LOOPS = { nessuno: 'Nessuna', fluttua: 'Fluttua', pulsa: 'Pulsa', battito: 'Battito', oscilla: 'Oscilla', ruota: 'Ruota', orbita: 'Orbita', tremola: 'Tremola', respira: 'Respira', colore: 'Cambia colore', neon: 'Neon che sfarfalla', gelatina: 'Gelatina', scintilla: 'Scintilla', galleggia3d: 'Galleggia in 3D', onda: 'Onda (testo)' };
+const LOOPS = { nessuno: 'Nessuna', fluttua: 'Fluttua', pulsa: 'Pulsa', battito: 'Battito', oscilla: 'Oscilla', ruota: 'Ruota', orbita: 'Orbita', tremola: 'Tremola', respira: 'Respira', colore: 'Cambia colore', ritmo: 'A tempo di musica', neon: 'Neon che sfarfalla', gelatina: 'Gelatina', scintilla: 'Scintilla', galleggia3d: 'Galleggia in 3D', onda: 'Onda (testo)' };
 const TRANSIZIONI = { nessuna: 'Nessuna', dissolvenza: 'Dissolvenza', scorrimento: 'Scorrimento', spinta: 'Spinta verticale', zoom: 'Zoom', attraverso: 'Zoom attraverso', tendina: 'Tendina', cerchio: 'Cerchio', veneziana: 'Veneziana',
   diagonale: 'Diagonale', tagli: 'Taglio', pagina: 'Pagina 3D', gira: 'Gira',
   sfocatura: 'Sfocatura', liquido: 'Liquido', glitch: 'Glitch', cubo: 'Cubo 3D', profondita: 'Profondità 3D', ribalta: 'Ribalta 3D', magic: 'Magic Move' };
@@ -2181,9 +2586,11 @@ function testaDocumento(titolo) {
 }
 function documento(dati = null) {
   const g = genera(false, dati);
-  const corpo = (doc.parallasse ? ' data-parallasse="1"' : '') + (doc.auto > 0 ? ' data-auto="' + doc.auto + '"' : '') + (doc.ciclo ? ' data-ciclo="1"' : '');
+  const corpo = (doc.parallasse ? ' data-parallasse="1"' : '') + (doc.auto > 0 ? ' data-auto="' + doc.auto + '"' : '') + (doc.ciclo ? ' data-ciclo="1"' : '') +
+    (doc.bpm ? ' data-bpm="' + doc.bpm + '"' : '') + (doc.fase ? ' data-fase="' + doc.fase + '"' : '');
+  const mus = doc.musica && doc.musica.src && !genera.noTempo ? '<audio id="prsw-musica" src="' + esc(risolvi(doc.musica.src, dati, false)) + '" preload="auto" loop data-volume="' + (doc.musica.volume != null ? doc.musica.volume : .8) + '"></audio>\n' : '';
   return testaDocumento(doc.titolo || 'Presentazione') +
-    '<style>\n' + g.css + '\n</style>\n</head>\n<body' + corpo + '>\n' + g.html + (doc.barra ? '\n<div id="prsw-barra"></div>' : '') + '\n<script>\n' + g.js + '\n<\/script>\n</body>\n</html>\n';
+    '<style>\n' + g.css + '\n</style>\n</head>\n<body' + corpo + '>\n' + mus + g.html + (doc.barra ? '\n<div id="prsw-barra"></div>' : '') + '\n<script>\n' + g.js + '\n<\/script>\n</body>\n</html>\n';
 }
 // la stessa presentazione come pagina web a scorrimento: ogni slide si anima quando entra nello schermo
 function documentoSito(dati = null) {
@@ -2709,6 +3116,7 @@ function disegnaPalco() {
   p.insertAdjacentHTML('beforeend', '<div class="fuori"></div>');
   scena.prepend(p);
   adattaPalco();
+  avviaShader(p);
   for (const el of s.elementi) if (el.anim && el.anim.passo) {
     const b = document.createElement('div');
     b.className = 'badge';
@@ -2907,14 +3315,14 @@ $('#minibarra').addEventListener('change', e => {
 function tempiDi(el) {
   const a = el.anim || {}, dur = a.durata || 800, rit = a.ritardo || 0;
   const modoT = el.tipo === 'testo' ? a.testo : null;
-  const preset = a.entrata && a.entrata !== 'nessuna' && (PRESET[a.entrata] || (a.entrata === 'disegna' && (el.tipo === 'tracciato' || el.tipo === 'connettore')) || (a.entrata === 'cresce' && el.tipo === 'grafico'));
+  const preset = a.entrata && a.entrata !== 'nessuna' && (PRESET[a.entrata] || a.entrata === 'gravita' || a.entrata === 'particelle' || (a.entrata === 'disegna' && (el.tipo === 'tracciato' || el.tipo === 'connettore')) || (a.entrata === 'cresce' && el.tipo === 'grafico'));
   let fine = rit, ha = false;
   if (modoT === 'decodifica' || modoT === 'contatore') { ha = true; fine = rit + dur; }
   else if (preset && a.entrata === 'cresce') { ha = true; fine = rit + dur + Math.max(0, righeGrafico(el).length - 1) * (a.sfalsa || 90); }
   else if (preset) {
     ha = true; fine = rit + dur;
     const tp = testoPiano(el.testo);
-    if ((modoT === 'lettere' || modoT === 'parole' || modoT === 'righe') && PRESET[a.entrata]) {
+    if ((modoT === 'lettere' || modoT === 'parole' || modoT === 'righe') && (PRESET[a.entrata] || a.entrata === 'gravita')) {
       const n = modoT === 'lettere' ? tp.replace(/\s/g, '').length : modoT === 'parole' ? tp.split(/\s+/).filter(Boolean).length : String(el.testo || '').split('\n').length;
       fine += Math.max(0, ...ordina(n, a.ordine)) * (a.sfalsa || (modoT === 'lettere' ? 35 : modoT === 'parole' ? 110 : 260));
     }
@@ -3296,7 +3704,7 @@ function sezioneSfumatura(el) {
 function pannelloAnima(el) {
   const a = el.anim || {}, c = a.curva || {}, lp = a.loop || {}, pc = a.percorso, cl = a.clic || {};
   let h = sezione('Entrata', '<div class="effetto-att"><span class="gal-mini" aria-hidden="true"><span class="gal-forma"></span></span><span><b>' + (NOMI_PRESET[a.entrata] || 'Nessuna') + '</b><br><span class="nota" style="margin:0">' + (MODI_TESTO[a.testo] && a.testo !== 'intero' ? MODI_TESTO[a.testo] : 'Tutto insieme') + '</span></span><button data-galleria="entrata">Scegli…</button></div>' +
-    riga('Effetto', '<select data-a="entrata">' + opzioni(NOMI_PRESET, a.entrata || 'nessuna') + '</select>') +
+    riga('Effetto', '<select data-a="entrata">' + opzioni(Object.fromEntries(Object.entries(NOMI_PRESET).filter(([k2]) => !['cadevia', 'esplode'].includes(k2))), a.entrata || 'nessuna') + '</select>') +
     (el.tipo === 'testo' ? riga('Testo', '<select data-a="testo">' + opzioni(MODI_TESTO, a.testo || 'intero') + '</select>') +
       (a.testo === 'lettere' || a.testo === 'parole' || a.testo === 'righe' ? '<div class="quattro"><label>Sfalsa<input type="number" data-a="sfalsa" value="' + (a.sfalsa || (a.testo === 'lettere' ? 35 : a.testo === 'parole' ? 110 : 260)) + '" step="5" min="0"></label>' +
         '<label>Ordine<select data-a="ordine">' + opzioni(ORDINI, a.ordine || 'normale') + '</select></label></div>' : '') : '') +
@@ -3313,7 +3721,7 @@ function pannelloAnima(el) {
     '<div class="pulsanti" style="margin-top:8px"><button data-az="provaEl">▶ Prova</button><button data-az="stessaEntrata">Uguale per tutti</button></div>');
   h += sezione('Passo a clic', riga('Compare al', '<select data-a="passo">' + opzioni(Object.fromEntries([['0', 'arrivo della slide'], ...Array.from({ length: 12 }, (_, i) => [String(i + 1), 'clic ' + (i + 1)])]), String(a.passo || 0)) + '</select>'));
   const us = a.uscita || {};
-  h += sezione('Uscita', '<div class="pulsanti" style="margin-bottom:8px"><button data-galleria="uscita">Sfoglia le uscite…</button></div>' + riga('Effetto', '<select data-usc="effetto">' + opzioni(Object.fromEntries(Object.entries(NOMI_PRESET).filter(([k2]) => !['disegna', 'macchina', 'cresce'].includes(k2))), us.effetto || 'nessuna') + '</select>') +
+  h += sezione('Uscita', '<div class="pulsanti" style="margin-bottom:8px"><button data-galleria="uscita">Sfoglia le uscite…</button></div>' + riga('Effetto', '<select data-usc="effetto">' + opzioni(Object.fromEntries(Object.entries(NOMI_PRESET).filter(([k2]) => !['gravita', 'particelle', 'disegna', 'macchina', 'cresce'].includes(k2))), us.effetto || 'nessuna') + '</select>') +
     (us.effetto && us.effetto !== 'nessuna' ? riga('Esce al', '<select data-usc="passo">' + opzioni(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [String(i + 1), 'clic ' + (i + 1)])), String(us.passo || 1)) + '</select>') +
       '<div class="quattro"><label>Durata<input type="number" data-usc="durata" value="' + (us.durata || 600) + '" step="100" min="0"></label></div>' +
       '<p class="nota">L\'elemento esce con l\'effetto al contrario. Combinato con «Passo a clic» puoi far comparire e sparire le cose nella stessa slide.</p>' : ''));
@@ -3398,6 +3806,14 @@ function pannelloPresentazione() {
     [...(doc.fontCaricati || []).map((f, i) => '<div class="liv"><span style="font-family:' + esc(famiglia(f.nome)) + '">' + esc(f.nome) + ' · tuo</span><span></span><span></span><span></span><button data-togli-font="' + i + '" title="Rimuovi">✕</button></div>'),
       ...(doc.googleFont || []).map((n, i) => '<div class="liv"><span style="font-family:' + esc(famiglia(n)) + '">' + esc(n) + ' · Google</span><span></span><span></span><span></span><button data-togli-gf="' + i + '" title="Rimuovi">✕</button></div>')].join('') +
     '<p class="nota">I font caricati finiscono dentro il file esportato. Li scegli nel tema o nel pannello Stile di ogni testo.</p>');
+  const mu = doc.musica;
+  h += sezione('Musica e ritmo', (mu && mu.src
+      ? '<div class="liv"><span>♫ ' + esc(mu.nome || 'Brano') + '</span><span></span><span></span><span></span><button data-musica="togli" title="Togli la musica">✕</button></div>' +
+        '<div class="riga"><span>Volume <span class="valore">' + Math.round((mu.volume != null ? mu.volume : .8) * 100) + '%</span></span><input type="range" data-musvol min="0" max="1" step=".05" value="' + (mu.volume != null ? mu.volume : .8) + '" aria-label="Volume della musica"></div>'
+      : '<div class="pulsanti" style="margin-bottom:8px"><button data-musica="scegli">Scegli un brano…</button></div>') +
+    riga('Battiti al minuto', '<span style="display:flex;gap:6px;align-items:center"><input type="number" data-docn="bpm" value="' + (doc.bpm || 0) + '" min="0" max="300" step="1" style="width:70px"> BPM</span>') +
+    '<div class="pulsanti" style="margin:6px 0 8px">' + (mu && mu.src ? '<button data-musica="rileva">Rileva il ritmo</button>' : '') + '<button data-musica="allinea"' + (doc.bpm ? '' : ' disabled') + '>Allinea le animazioni al ritmo</button></div>' +
+    '<p class="nota">La musica parte al primo clic della presentazione ed entra nel video MP4. «Rileva il ritmo» trova i BPM e il primo colpo; «Allinea» porta animazioni continue, durate in Movimento e avanzamento automatico a battute intere. L\'animazione continua «A tempo di musica» fa pulsare un elemento a ogni colpo.</p>');
   h += sezione('Dal vivo', '<label style="display:flex;gap:8px;margin-bottom:8px"><input type="checkbox" data-doc="barra"' + (doc.barra ? ' checked' : '') + '> Barra di avanzamento in basso</label>' +
     riga('Avanza da sola', '<span style="display:flex;gap:6px;align-items:center"><input type="number" data-docn="auto" value="' + (doc.auto || 0) + '" min="0" step="1" style="width:70px"> s</span>') +
     '<label style="display:flex;gap:8px;margin-bottom:8px"><input type="checkbox" data-doc="ciclo"' + (doc.ciclo ? ' checked' : '') + '> Ricomincia alla fine (chiosco)</label>' +
@@ -3591,6 +4007,14 @@ pn.addEventListener('click', e => {
   }
   const tf = e.target.closest('[data-togli-font]');
   if (tf) return cambia(() => { doc.fontCaricati.splice(+tf.dataset.togliFont, 1); });
+  const mz = e.target.closest('[data-musica]');
+  if (mz) {
+    const az = mz.dataset.musica;
+    if (az === 'scegli') return scegliMusica();
+    if (az === 'togli') return cambia(() => { delete doc.musica; });
+    if (az === 'allinea') return doc.bpm ? allineaRitmo() : avviso('Scrivi prima i BPM o rileva il ritmo');
+    if (az === 'rileva') { const r0 = doc.musica && RISORSE.get((doc.musica.src || '').slice(6)); if (!r0) return avviso('Brano non trovato'); avviso('Rilevo il ritmo…'); return rilevaRitmo(r0.blob).then(r => { cambia(() => { doc.bpm = r.bpm; doc.fase = r.fase; }); avviso('Ritmo: ' + r.bpm + ' BPM, primo colpo a ' + r.fase.toFixed(2) + ' s'); }, () => avviso('Ritmo non rilevato: scrivi tu i BPM')); }
+  }
   const tg = e.target.closest('[data-togli-gf]');
   if (tg) return cambia(() => { doc.googleFont.splice(+tg.dataset.togliGf, 1); });
   const d = e.target.closest('[data-disponi]');
@@ -3625,6 +4049,7 @@ pn.addEventListener('input', e => {
   }
   if (t.id === 'formatoSel') cambiaFormato(t.value);
   if (t.dataset.docn) doc[t.dataset.docn] = Math.max(0, numero(t.value));
+  if (t.dataset.musvol != null && doc.musica) doc.musica.volume = numero(t.value);
   if (t.dataset.a && el) {
     el.anim = { ...el.anim };
     const ch = t.dataset.a;
@@ -4475,6 +4900,41 @@ const OROLOGIO_FINTO = `(() => {
   };
 })();`;
 const attendi = ms => new Promise(r => window.setTimeout(r, ms));
+// traccia audio del video: il brano parte con il video e, se è più corto, ricomincia
+async function audioPerVideo() {
+  const mu = doc.musica, r = mu && mu.src && RISORSE.get(mu.src.slice(6));
+  if (!r || !('AudioEncoder' in window)) return null;
+  let buf;
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); buf = await ac.decodeAudioData(await r.blob.arrayBuffer()); ac.close(); } catch (e) { return null; }
+  const canali = Math.min(2, buf.numberOfChannels), sr = 48000;
+  for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
+    try { if ((await AudioEncoder.isConfigSupported({ codec, sampleRate: sr, numberOfChannels: canali, bitrate: 192000 })).supported) return { buf, codec, mux, canali, sr, volume: mu.volume != null ? mu.volume : .8 }; } catch (e) { /* prova il prossimo */ }
+  }
+  return null;
+}
+async function codificaAudio(suono, secondi, muxer) {
+  const { buf, codec, canali, sr, volume } = suono;
+  // ricampiona a 48 kHz con un contesto offline, poi taglia alla durata del video
+  const off = new OfflineAudioContext(canali, Math.ceil(buf.duration * sr), sr), src = off.createBufferSource();
+  src.buffer = buf; src.connect(off.destination); src.start();
+  const pcm = await off.startRendering(), dati = [...Array(canali)].map((_, c) => pcm.getChannelData(c)), L = pcm.length, totale = Math.ceil(secondi * sr);
+  let errore = null;
+  const enc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => { errore = e; } });
+  enc.configure({ codec, sampleRate: sr, numberOfChannels: canali, bitrate: 192000 });
+  const blocco = 1024;
+  for (let i = 0; i < totale; i += blocco) {
+    if (errore) throw errore;
+    const n = Math.min(blocco, totale - i), piano = new Float32Array(n * canali);
+    for (let c = 0; c < canali; c++) for (let j = 0; j < n; j++) {
+      const k = (i + j) % L, sfuma = Math.min(1, (totale - i - j) / (sr * 1.5));   // sfuma nell'ultimo secondo e mezzo
+      piano[c * n + j] = dati[c][k] * volume * sfuma;
+    }
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: canali, timestamp: Math.round(i / sr * 1e6), data: piano });
+    enc.encode(ad); ad.close();
+    if (enc.encodeQueueSize > 20) await attendi(1);
+  }
+  await enc.flush(); enc.close();
+}
 async function videoFotogrammi(opz) {
   const { tempi, fps, larghezza, altezza, avanzamento, annullato } = opz;
   if (!('VideoEncoder' in window)) throw new Error('questo browser non sa codificare video (serve Chrome, Edge o Safari recenti)');
@@ -4487,7 +4947,8 @@ async function videoFotogrammi(opz) {
   }
   if (!conf) throw new Error('il browser non supporta la codifica H.264 a questa risoluzione');
   const target = new M.ArrayBufferTarget();
-  const muxer = new M.Muxer({ target, video: { codec: 'avc', width: larghezza, height: altezza }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+  const suono = await audioPerVideo();   // la musica del documento, se c'è e se il browser sa codificarla
+  const muxer = new M.Muxer({ target, video: { codec: 'avc', width: larghezza, height: altezza }, ...(suono ? { audio: { codec: suono.mux, numberOfChannels: suono.canali, sampleRate: suono.sr } } : {}), fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
   let errore = null;
   const enc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { errore = e; } });
   enc.configure(conf);
@@ -4528,6 +4989,7 @@ async function videoFotogrammi(opz) {
       avanzamento((f + 1) / totale, t, durata);
     }
     await enc.flush();
+    if (suono) await codificaAudio(suono, durata / 1000, muxer);
     muxer.finalize();
     return new Blob([target.buffer], { type: 'video/mp4' });
   } finally {
@@ -4906,12 +5368,12 @@ $('#esportaVideo').addEventListener('click', async e => {
 const CATEGORIE = {
   entrata: { 'Dissolvenze': ['nessuna', 'dissolvenza', 'sfocatura', 'luce', 'neon', 'tuffo'], 'Movimento': ['sale', 'scende', 'sinistra', 'destra', 'cade', 'cartolina', 'sipario', 'scossa'],
     'Zoom e rotazione': ['zoom', 'avvicina', 'rimbalzo', 'ruota', 'vortice', 'spirale', 'elastico', 'allunga'], '3D': ['ribalta', 'gira3d', 'profondita'],
-    'Maschere': ['maschera', 'tendina', 'apertura', 'iride', 'diagonale', 'tagli', 'macchina'], 'Speciali': ['glitch', 'disegna', 'cresce'] },
-  loop: { 'Movimento': ['nessuno', 'fluttua', 'oscilla', 'orbita', 'tremola', 'galleggia3d', 'onda'], 'Pulsazioni': ['pulsa', 'battito', 'respira', 'gelatina'], 'Luce e colore': ['colore', 'neon', 'scintilla'], 'Rotazione': ['ruota'] },
+    'Maschere': ['maschera', 'tendina', 'apertura', 'iride', 'diagonale', 'tagli', 'macchina'], 'Fisica e particelle': ['gravita', 'particelle'], 'Speciali': ['glitch', 'disegna', 'cresce'] },
+  loop: { 'Musica': ['ritmo'], 'Movimento': ['nessuno', 'fluttua', 'oscilla', 'orbita', 'tremola', 'galleggia3d', 'onda'], 'Pulsazioni': ['pulsa', 'battito', 'respira', 'gelatina'], 'Luce e colore': ['colore', 'neon', 'scintilla'], 'Rotazione': ['ruota'] },
   transizione: { 'Classiche': ['nessuna', 'dissolvenza', 'scorrimento', 'spinta', 'zoom', 'attraverso'], 'Maschere': ['tendina', 'cerchio', 'veneziana', 'diagonale', 'tagli'],
     '3D': ['cubo', 'profondita', 'ribalta', 'pagina', 'gira'], 'Speciali': ['magic', 'liquido', 'glitch', 'sfocatura'] },
 };
-CATEGORIE.uscita = { 'Uscite': ['nessuna', ...Object.values(CATEGORIE.entrata).flat().filter(k => PRESET[k])] };
+CATEGORIE.uscita = { 'Uscite': ['nessuna', ...Object.values(CATEGORIE.entrata).flat().filter(k => PRESET[k])], 'Fisica e particelle': ['cadevia', 'esplode'] };
 const TITOLI_GALLERIA = { entrata: 'Entrata', loop: 'Animazione continua', uscita: 'Uscita', transizione: 'Transizione della slide' };
 const ANTEPRIMA_TRANS = {
   dissolvenza: [{ opacity: 0 }, { opacity: 1 }], scorrimento: [{ transform: 'translateX(100%)' }, { transform: 'none' }], spinta: [{ transform: 'translateY(100%)' }, { transform: 'none' }],
@@ -4959,6 +5421,9 @@ function anteprimaEffetto(t) {
   const f = t.querySelector('.gal-forma');
   try {
     if (tipo === 'entrata' && PRESET[k]) f.animate(PRESET[k], { duration: k === 'macchina' ? 900 : 800, easing: EASE });
+    if ((tipo === 'entrata' && k === 'particelle') || (tipo === 'uscita' && k === 'esplode')) f.animate(k === 'particelle' ? [{ filter: 'blur(14px)', opacity: 0, transform: 'scale(1.6)' }, { filter: 'blur(0)', opacity: 1, transform: 'none' }] : [{ opacity: 1 }, { filter: 'blur(14px)', opacity: 0, transform: 'scale(1.6)' }], { duration: 900, easing: EASE });
+    if (tipo === 'entrata' && k === 'gravita') f.animate(kfCaduta(110, 40, 3), { duration: 1300, easing: 'linear' });
+    if (tipo === 'uscita' && k === 'cadevia') { const kf = kfCadeVia(f, 5).map(q => ({ ...q })); f.animate(kf, { duration: 900, easing: 'linear', fill: 'forwards' }).finished.then(() => f.getAnimations().forEach(a => a.cancel()), () => {}); }
     if (tipo === 'entrata' && k === 'disegna') f.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 900, easing: EASE });
     if (tipo === 'entrata' && k === 'cresce') f.animate([{ transform: 'scaleY(0)', transformOrigin: '50% 100%' }, { transform: 'none', transformOrigin: '50% 100%' }], { duration: 800, easing: EASE });
     if (tipo === 'uscita' && PRESET[k]) f.animate(PRESET[k], { duration: 700, easing: EASE, direction: 'reverse', fill: 'forwards' }).finished.then(() => f.getAnimations().forEach(a => a.cancel()), () => {});
@@ -5040,7 +5505,7 @@ function elencoComandi() {
   az('Riproduci', () => presenta(false), '⌘↩'); az('Presenta con vista relatore', () => presenta(true));
   az('Esporta video MP4…', () => apriEsportaVideo(), '', 'Esporta'); az('Esporta HTML', () => AZIONI.esportaHtml(), '', 'Esporta');
   az('Esporta per Netlify (index.html)', () => AZIONI.esportaNetlify(), '', 'Esporta'); az('Esporta sito a scorrimento', () => AZIONI.esportaSito(), '', 'Esporta');
-  az('Esporta PDF', () => AZIONI.stampaPdf(), '', 'Esporta'); az('Salva progetto (.json)', () => AZIONI.salvaJson(), '', 'Esporta');
+  az('Esporta PDF', () => AZIONI.stampaPdf(), '', 'Esporta'); az('Pacchetto offline (funziona senza internet)', () => AZIONI.esportaOffline(), '', 'Esporta'); az('Salva progetto (.json)', () => AZIONI.salvaJson(), '', 'Esporta');
   az('Tema dell\'editor: chiaro', () => impostaTemaUI('chiaro'), '', 'Vista'); az('Tema dell\'editor: scuro', () => impostaTemaUI('scuro'), '', 'Vista');
   az('Tema dell\'editor: come il sistema', () => impostaTemaUI('auto'), '', 'Vista'); az('Griglia e aggancio', () => AZIONI.griglia(), 'G', 'Vista');
   az('Aggancio agli oggetti: ' + (aggancioAttivo ? 'disattiva' : 'attiva'), () => { aggancioAttivo = !aggancioAttivo; try { localStorage.setItem('prsw-aggancio', aggancioAttivo ? 'si' : 'no'); } catch (e) { /* niente */ } avviso(aggancioAttivo ? 'Aggancio attivo: guide, spazi uguali e misure (⌥ per sospenderlo)' : 'Aggancio disattivato'); }, '', 'Vista');
@@ -5275,6 +5740,14 @@ const AZIONI = {
     scarica(nomeFile() + '.json', JSON.stringify({ ...doc, temi: TEMI, risorse }, null, 2), 'application/json');
   },
   apriJson: () => $('#fileJson').click(),
+  esportaOffline: async () => {
+    avviso('Preparo il pacchetto offline: scarico caratteri e immagini…');
+    try {
+      const r = await pacchettoOffline(documento(await datiRisorse()));
+      await scarica(nomeFile() + '-offline.html', r.html, 'text/html');
+      avviso('Pacchetto offline: ' + r.font + ' file di caratteri e ' + r.immagini + ' immagini dentro il file (' + kb(r.html.length) + ')' + (r.mancanti.length ? '. Restano online: ' + r.mancanti.join(', ') : '. Funziona anche senza internet.'));
+    } catch (err) { avviso('Pacchetto offline non riuscito: ' + (err.message || err)); }
+  },
   esportaHtml: async () => { avviso('Preparo il file…'); scarica(nomeFile() + '.html', documento(await datiRisorse()), 'text/html'); },
   esportaNetlify: async () => { avviso('Preparo index.html…'); scarica('index.html', documento(await datiRisorse()), 'text/html'); },
   esportaVideo: () => apriEsportaVideo(),
@@ -6919,6 +7392,112 @@ const DEMO = (() => {
   }
 
   /* 6 · profondità, immagini e sfondi ----------------------------------- */
+  /* 7 · assemblea da 2 ore -------------------------------------------------- */
+  function assemblea2h() {
+    const IC = n => { const x = ICONE.find(q => q[0] === n); return x ? x[3] : ''; };
+    const ico = (id, n, x, y, L, o = {}) => ({ id, tipo: 'tracciato', icona: n, d: IC(n), vb: [24, 24], x, y, w: L, h: L, colore: 'accento', spessore: 1.8, riempimento: 'nessuno', neon: 50, ...o });
+    const ora = m => Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0');
+    // la scaletta: 120 minuti in blocchi; orari relativi all'inizio, da cambiare con quelli veri
+    const B = [['Apertura e appello', 10], ['Ordine del giorno e regole', 5], ['[Punto 1]', 20], ['[Punto 2]', 20], ['Pausa', 10], ['[Punto 3]', 20], ['Dibattito e interventi', 20], ['Votazioni', 10], ['Decisioni e chiusura', 5]];
+    let t = 0; const inizio = B.map(b => { const x = t; t += b[1]; return x; });
+    const blocco = i => ({ da: inizio[i], a: inizio[i] + B[i][1] });
+    // intestazione fissa: la barra gialla in alto cresce con il tempo passato (Magic Move la allunga di slide in slide)
+    const testa = (i, etichetta) => {
+      const b = blocco(i);
+      return [
+        T('h', 'Assemblea d\'istituto', 101, 58, 1000, 70, 52, { peso: 800, font: 'titoli', neon: 25, coloreNeon: 'accento' }),
+        F('hr', 'rett', 101, 140, 1719, 4, 'superficie'),
+        F('pr', 'rett', 101, 140, Math.round(1719 * b.a / 120), 4, 'accento', { neon: 60 }),
+        T('ora', ora(b.da) + ' – ' + ora(b.a) + ' · ' + etichetta, 1020, 76, 800, 44, 30, { allinea: 'right', colore: 'debole', peso: 600 }),
+      ];
+    };
+    const molla2 = { tipo: 'molla', k: 160, c: 15 };
+    const S2 = [];
+    // copertina
+    S2.push(S('cop', 'dissolvenza', [
+      T('h', 'Assemblea d\'istituto', 160, 380, 1600, 200, 150, { peso: 800, font: 'titoli', allinea: 'center', neon: 45, coloreNeon: 'accento', anim: { entrata: 'particelle', durata: 2800 } }),
+      F('pr', 'rett', 360, 600, 1200, 5, 'accento', { neon: 60, anim: { entrata: 'allunga', durata: 1000, ritardo: 2400, curva: { tipo: 'dolce' } } }),
+      T('quando', '[Data] · [ora di inizio] – [ora di fine]', 160, 640, 1600, 60, 44, { allinea: 'center', colore: 'debole', anim: { entrata: 'dissolvenza', durata: 800, ritardo: 2800, testo: 'parole', sfalsa: 90 } }),
+      T('dove', '[Plesso · aula magna]', 660, 750, 600, 70, 32, { peso: 700, allinea: 'center', interlinea: 2.2, colore: 'sfondo', fondo: 'accento', stileExtra: 'border-radius: 999px', anim: { entrata: 'gravita', durata: 1300, ritardo: 3300, loop: { tipo: 'fluttua', durata: 3, intensita: 8 } } }),
+    ], { fondoAnim: { tipo: 'liquido', vel: .6, int: .7 }, note: 'Copertina (0:00). Il titolo si compone di particelle; lo sfondo è uno shader «Liquido neon». Cambia data, orari e luogo tra parentesi.' }));
+    // scaletta di 2 ore
+    const righe = B.flatMap((b, i) => [
+      T('o' + i, ora(inizio[i]), 101, 240 + i * 84, 150, 60, 40, { peso: 700, colore: 'accento2', font: 'titoli', anim: { entrata: 'sinistra', durata: 600, ritardo: 300 + i * 110, curva: molla2 } }),
+      T('b' + i, b[0], 280, 240 + i * 84, 1150, 60, 42, { peso: i === 4 ? 500 : 700, corsivo: i === 4, anim: { entrata: 'sinistra', durata: 600, ritardo: 360 + i * 110, curva: molla2 } }),
+      T('m' + i, b[1] + ' min', 1600, 244 + i * 84, 220, 52, 28, { peso: 700, allinea: 'center', interlinea: 52 / 28, colore: 'sfondo', fondo: i === 4 ? 'accento2' : 'accento', stileExtra: 'border-radius: 999px', anim: { entrata: 'gravita', durata: 1200, ritardo: 400 + i * 110 } }),
+    ]);
+    S2.push(S('prog', { tipo: 'magic', durata: 1100 }, [...testa(1, 'Programma'), T('tit', 'Le due ore di oggi', 101, 160, 1500, 70, 46, { peso: 600, colore: 'debole', corsivo: true }), ...righe],
+      { note: 'Scaletta di 120 minuti, orari dall\'inizio (0:00). Se cambi le durate, aggiorna anche gli orari in alto a destra nelle slide.' }));
+    // regole
+    const regole = [['hand', 'Chiedi la parola', 'Alza la mano e aspetta il microfono.'], ['timer', 'Massimo 3 minuti', 'Così riescono a parlare tutti.'], ['heart', 'Rispetto', 'Si critica l\'idea, non la persona.'], ['smartphone', 'Telefono in silenzio', 'Fino alla pausa.']];
+    S2.push(S('regole', { tipo: 'magic', durata: 1000 }, [...testa(1, 'Regole'), T('tit', 'Come funziona', 101, 175, 1719, 100, 72, { peso: 800, font: 'titoli', anim: { entrata: 'sale', durata: 800, testo: 'parole', sfalsa: 80, curva: molla2 } }),
+      ...regole.flatMap(([n, a, b2], i) => { const x = 101 + i * 440; return [
+        F('rc' + i, 'rett', x, 330, 400, 560, 'superficie', { raggio: 32, bordo: 2, coloreBordo: 'accento', neon: 18, anim: { entrata: 'sale', durata: 800, passo: i + 1, curva: molla2 } }),
+        ico('ri' + i, n, x + 40, 380, 96, { anim: { entrata: 'disegna', durata: 1100, ritardo: 250, passo: i + 1, loop: { tipo: 'fluttua', durata: 2.6 + i * .3, intensita: 6 } } }),
+        T('ra' + i, a, x + 40, 520, 320, 120, 44, { peso: 800, font: 'titoli', interlinea: 1.1, anim: { entrata: 'dissolvenza', durata: 800, ritardo: 400, passo: i + 1, testo: 'decodifica' } }),
+        T('rb' + i, b2, x + 40, 670, 320, 160, 32, { colore: 'debole', interlinea: 1.4, anim: { entrata: 'dissolvenza', durata: 700, ritardo: 600, passo: i + 1 } }),
+      ]; })], { note: 'Un clic per ogni regola. Le icone si disegnano e poi fluttuano.' }));
+    // un punto: apertura (numero grande, icona) e contenuto (l'icona grande diventa la prima della scheda con il morph)
+    const punto = (n, i, icone) => {
+      const b = blocco(i);
+      S2.push(S('ap' + n, { tipo: 'magic', durata: 1200 }, [...testa(i, 'Punto ' + n + ' di 3'),
+        F('fascia', 'pillola', 101, 300, 1719, 420, 'accento', { arrot: 30, neon: 55, anim: { entrata: 'apertura', durata: 900, curva: { tipo: 'dolce' } } }),
+        T('num', '0' + n, 160, 360, 430, 300, 250, { peso: 800, font: 'titoli', colore: 'sfondo', anim: { entrata: 'gravita', durata: 1400, ritardo: 500, testo: 'lettere', sfalsa: 140 } }),
+        T('pt', '[Titolo del punto ' + n + ']', 600, 450, 1160, 110, 92, { peso: 800, font: 'titoli', colore: 'sfondo', anim: { entrata: 'sale', durata: 900, ritardo: 700, testo: 'parole', sfalsa: 90, curva: molla2 } }),
+        ico('ic', icone[0], 1600, 760, 150, { anim: { entrata: 'disegna', durata: 1400, ritardo: 1000 } }),
+        T('chi', 'Ne parla: [nome] · ' + B[i][1] + ' minuti', 101, 780, 1300, 60, 38, { colore: 'debole', anim: { entrata: 'macchina', durata: 1100, ritardo: 1400 } }),
+      ], { note: 'Punto ' + n + ' (' + ora(b.da) + '–' + ora(b.a) + '). Scrivi il titolo e chi ne parla.' }));
+      S2.push(S('pu' + n, { tipo: 'magic', durata: 1100 }, [...testa(i, 'Punto ' + n + ' di 3'),
+        T('pt', '[Titolo del punto ' + n + ']', 101, 175, 1719, 100, 72, { peso: 800, font: 'titoli' }),
+        ...[0, 1, 2].flatMap(j => { const x = 101 + j * 586; return [
+          F('sc' + j, 'rett', x, 330, 547, 580, 'superficie', { raggio: 36, bordo: 2, coloreBordo: 'accento', neon: 18, anim: { entrata: 'sale', durata: 800, passo: j + 1, curva: molla2 } }),
+          ico(j ? 'ic' + j : 'ic', icone[j], x + 50, 380, 96, j ? { anim: { entrata: 'disegna', durata: 1100, ritardo: 250, passo: j + 1 } } : {}),
+          T('st' + j, '[Idea ' + (j + 1) + ']', x + 50, 520, 450, 70, 46, { peso: 800, font: 'titoli', anim: { entrata: 'dissolvenza', durata: 900, ritardo: 350, passo: j + 1, testo: 'decodifica' } }),
+          T('sd' + j, '[Due o tre righe da scrivere qui.]', x + 50, 610, 450, 240, 32, { colore: 'debole', interlinea: 1.45, anim: { entrata: 'dissolvenza', durata: 700, ritardo: 550, passo: j + 1 } }),
+        ]; })], { note: 'L\'icona grande della slide prima si trasforma nella prima icona della scheda (morph). Un clic per scheda.' }));
+    };
+    punto(1, 2, ['lightbulb', 'users', 'flag']);
+    punto(2, 3, ['book-open', 'message-circle', 'calendar']);
+    // pausa
+    S2.push(S('pausa', { tipo: 'magic', durata: 1100 }, [...testa(4, 'Pausa'),
+      ico('caffe', 'coffee', 860, 250, 200, { colore: 'accento2', anim: { entrata: 'disegna', durata: 1600, loop: { tipo: 'fluttua', durata: 3, intensita: 10 } } }),
+      T('pa', 'Pausa', 160, 500, 1600, 220, 200, { peso: 800, font: 'titoli', allinea: 'center', neon: 40, coloreNeon: 'accento2', anim: { entrata: 'sale', durata: 1000, testo: 'lettere', ordine: 'centro', sfalsa: 60, curva: molla2, loop: { tipo: 'neon', durata: 6 } } }),
+      T('pb', '10 minuti · si riprende alle [ora]', 160, 740, 1600, 70, 48, { allinea: 'center', colore: 'debole', anim: { entrata: 'dissolvenza', durata: 900, ritardo: 900 } }),
+    ], { fondoAnim: { tipo: 'nebbia', vel: .5, int: .7 }, note: 'Pausa (0:55–1:05). Sfondo shader «Nebbia».' }));
+    punto(3, 5, ['sparkles', 'school', 'presentation']);
+    // dibattito
+    S2.push(S('dib', { tipo: 'magic', durata: 1100 }, [...testa(6, 'Dibattito'),
+      T('tit', 'Interventi', 101, 175, 1000, 100, 72, { peso: 800, font: 'titoli', anim: { entrata: 'sale', durata: 800, testo: 'lettere', sfalsa: 40, curva: molla2 } }),
+      ico('mic', 'mic', 1650, 175, 120, { anim: { entrata: 'disegna', durata: 1200, ritardo: 300, loop: { tipo: 'battito', durata: 1.6, intensita: 4 } } }),
+      ...[0, 1, 2, 3, 4].flatMap(j => [
+        F('qf' + j, 'pillola', 101, 330 + j * 120, 1719, 96, 'superficie', { arrot: 100, bordo: 2, coloreBordo: 'accento', neon: 16, anim: { entrata: 'sinistra', durata: 700, passo: j + 1, curva: molla2 } }),
+        T('qn' + j, (j + 1) + '.  [Nome Cognome] · [classe]', 150, 354 + j * 120, 1300, 50, 40, { peso: 700, anim: { entrata: 'dissolvenza', durata: 600, ritardo: 200, passo: j + 1 } }),
+        T('qt' + j, '3 min', 1640, 357 + j * 120, 140, 44, 30, { allinea: 'right', colore: 'accento', peso: 700, anim: { entrata: 'dissolvenza', durata: 600, ritardo: 300, passo: j + 1 } }),
+      ])], { note: 'Lista di chi interviene: un clic per nome. Massimo 3 minuti a testa.' }));
+    // votazioni
+    S2.push(S('voto', { tipo: 'magic', durata: 1100 }, [...testa(7, 'Votazioni'),
+      ico('vt', 'vote', 101, 180, 110, { anim: { entrata: 'disegna', durata: 1200 } }),
+      T('tit', '[Proposta da votare]', 250, 185, 1570, 100, 72, { peso: 800, font: 'titoli', anim: { entrata: 'sale', durata: 800, testo: 'parole', sfalsa: 80, curva: molla2 } }),
+      ...[['Favorevoli', 'accento'], ['Contrari', 'accento2'], ['Astenuti', 'debole']].flatMap(([n, c], j) => { const x = 101 + j * 586; return [
+        F('vf' + j, 'rett', x, 360, 547, 480, 'superficie', { raggio: 36, bordo: 2, coloreBordo: c, neon: 22, anim: { entrata: 'gravita', durata: 1300, passo: 1, ritardo: j * 160 } }),
+        T('vn' + j, '0', x, 430, 547, 240, 200, { peso: 800, font: 'titoli', allinea: 'center', colore: c, neon: 35, anim: { entrata: 'dissolvenza', durata: 1800, passo: 1, ritardo: 600 + j * 160, testo: 'contatore' } }),
+        T('vl' + j, n, x, 700, 547, 70, 46, { peso: 700, allinea: 'center', anim: { entrata: 'sale', durata: 600, passo: 1, ritardo: 800 + j * 160 } }),
+      ]; })], { note: 'Scrivi i numeri veri al posto di 0 dopo la votazione: al clic i contatori salgono fino al risultato.' }));
+    // decisioni e chiusura
+    S2.push(S('dec', { tipo: 'magic', durata: 1100 }, [...testa(8, 'Decisioni'),
+      T('tit', 'Cosa abbiamo deciso', 101, 175, 1719, 100, 72, { peso: 800, font: 'titoli', anim: { entrata: 'sale', durata: 800, testo: 'parole', sfalsa: 80, curva: molla2 } }),
+      ...[0, 1, 2].flatMap(j => [
+        F('dk' + j, 'cerchio', 101, 350 + j * 170, 100, 100, 'accento', { neon: 40, anim: { entrata: 'zoom', durata: 700, passo: j + 1, curva: molla2 } }),
+        ico('dc' + j, 'check', 121, 370 + j * 170, 60, { colore: 'sfondo', spessore: 3, neon: 0, anim: { entrata: 'disegna', durata: 600, ritardo: 300, passo: j + 1 } }),
+        T('dt' + j, '[Decisione ' + (j + 1) + ']', 250, 370 + j * 170, 1570, 64, 52, { peso: 700, anim: { entrata: 'sinistra', durata: 700, ritardo: 200, passo: j + 1, curva: molla2 } }),
+      ])], { note: 'Riepilogo per il verbale: un clic per decisione.' }));
+    S2.push(S('fine', { tipo: 'dissolvenza', durata: 1200 }, [
+      T('gr', 'Grazie!', 160, 300, 1600, 260, 230, { peso: 800, font: 'titoli', allinea: 'center', neon: 45, coloreNeon: 'accento', anim: { entrata: 'particelle', durata: 2400, loop: { tipo: 'onda', durata: 2.4, intensita: 10 } } }),
+      T('pross', 'Prossima assemblea: [data]', 160, 620, 1600, 70, 52, { allinea: 'center', colore: 'accento2', anim: { entrata: 'macchina', durata: 1200, ritardo: 2200 } }),
+      T('rapp', 'I rappresentanti: [nomi]', 160, 720, 1600, 60, 38, { allinea: 'center', colore: 'debole', anim: { entrata: 'dissolvenza', durata: 900, ritardo: 3000 } }),
+    ], { fondoAnim: { tipo: 'plasma', vel: .5, int: .55 }, note: 'Chiusura (1:55–2:00).' }));
+    return doc('Assemblea d\'istituto · 2 ore', 'neon', S2, { barra: true });
+  }
   function profondita() {
     const sfondi = [['aurora', 'Aurora', 'dissolvenza'], ['gradiente', 'Sfumatura che scorre', 'sfocatura'], ['particelle', 'Particelle', 'zoom'], ['stelle', 'Cielo stellato', 'profondita'],
       ['bolle', 'Bolle', 'spinta'], ['griglia', 'Griglia neon', 'glitch'], ['onde', 'Onde', 'tendina'], ['raggi', 'Raggi', 'cerchio']];
@@ -6960,6 +7539,7 @@ const DEMO = (() => {
     racconto: { nome: 'Testo che racconta', descr: 'Una storia fatta solo di parole: macchina da scrivere, parole dal centro, lettere che cadono, decodifica, contatore, righe.', crea: racconto },
     quiz: { nome: 'Lezione interattiva e quiz', descr: 'Un menu, una lezione a passi e un quiz con risposte giuste e sbagliate: si naviga con i pulsanti, in qualsiasi ordine.', crea: quiz },
     dati: { nome: 'Dati che si muovono', descr: 'Contatori, grafico con commento a clic, barre fatte a mano con le forme, classifica in tabella.', crea: dati },
+    assemblea2h: { nome: 'Assemblea da 2 ore', descr: 'Una mattina intera: scaletta di 120 minuti con orari, regole, tre punti con apertura e schede, pausa, interventi, votazione con contatori, decisioni. Barra del tempo che cresce.', crea: assemblea2h },
     profondita: { nome: 'Profondità, immagini e sfondi', descr: 'Parallasse 3D col mouse, maschere e filtri sulle immagini, fusione dei colori e tutti gli otto sfondi animati.', crea: profondita },
   };
 })();
