@@ -6,11 +6,13 @@ Editor web di presentazioni animate, nato per andare oltre Keynote: ogni element
 
 All'avvio scegli **Continua** (il progetto salvato nel browser), **Crea nuovo** (presentazione, sito o animazione) oppure **Crea da modello** (la guida a tutte le funzioni e sei modelli da modificare).
 
-La versione stabile 0.5.2 resta all'indirizzo principale del sito finché lo Studio non la sostituisce.
+La versione stabile 0.5.3 resta all'indirizzo principale del sito finché lo Studio non la sostituisce.
 
 Tutto sta in un unico file `index.html`, senza installazioni né server: si apre nel browser.
 
 ## Funzioni (v0.5)
+
+**v0.5.3 (5 dicembre 2026):** Esporta → Esporta PDF… cattura le slide come appaiono in presentazione: ogni pagina contiene sfondo, effetti, titoli, grafici, foto e contatori al valore finale. Una pagina per slide (dopo tutti i clic) o una per ogni clic, qualità normale o alta (2×). Prima la stampa del browser perdeva sfondi, grafici e immagini.
 
 **v0.5.2 (4 dicembre 2026):** ▶ Riproduci apre la presentazione in una nuova finestra, da portare sul proiettore (F schermo intero, Esc per chiuderla); con «Relatore» la presentazione va nella finestra e in questa scheda restano slide attuale, successiva, note, orologio e comandi. Se il browser blocca le finestre, la presentazione si apre dentro la pagina come prima.
 
@@ -50,7 +52,7 @@ Tutto sta in un unico file `index.html`, senza installazioni né server: si apre
 
 ## PowerShow Studio (anteprima)
 
-Versione in sviluppo, separata da quella principale: l'editor v0.5.2 qui sopra resta com'è finché lo Studio non è pronto a sostituirlo. Lo stesso progetto si apre in **tre studi**, scelti dal selettore in basso al centro (⌥1 ⌥2 ⌥3):
+Versione in sviluppo, separata da quella principale: l'editor v0.5.3 qui sopra resta com'è finché lo Studio non è pronto a sostituirlo. Lo stesso progetto si apre in **tre studi**, scelti dal selettore in basso al centro (⌥1 ⌥2 ⌥3):
 
 - **Slide** (giallo): le presentazioni di sempre, più le novità qui sotto.
 - **Sito** (azzurro): pagine web animate. Ogni pagina è una tela continua divisa in sezioni con la loro altezza; la larghezza è responsive con vincoli come in Figma (sinistra, centro, destra, allunga, scala) e c'è un'impaginazione separata per il telefono. Gli elementi si animano quando entrano nello schermo e hanno effetti al passaggio del mouse. **File → Scarica il sito (.zip)** prepara le pagine `.html`, la cartella delle risorse e, se indichi il dominio, `sitemap.xml` e `robots.txt`: si carica così com'è sull'hosting.
@@ -97,7 +99,7 @@ Il progetto si salva da solo nel browser (IndexedDB), insieme a immagini, video,
 ## Struttura
 
 ```
-index.html         l'editor v0.5.2 (motore delle animazioni + interfaccia)
+index.html         l'editor v0.5.3 (motore delle animazioni + interfaccia)
 guida/index.html   la guida esportata da PowerShow
 studio/index.html  PowerShow Studio, anteprima con i tre studi
 ```
