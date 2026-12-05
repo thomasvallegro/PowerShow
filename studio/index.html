@@ -85,7 +85,9 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .maniglia.nw { cursor: nwse-resize; } .maniglia.se { cursor: nwse-resize; }
 .maniglia.ne { cursor: nesw-resize; } .maniglia.sw { cursor: nesw-resize; }
 .maniglia.ruota { border-radius: 50%; cursor: grab; }
+.maniglia.n, .maniglia.s { cursor: ns-resize; border-radius: 99px; } .maniglia.e, .maniglia.w { cursor: ew-resize; border-radius: 99px; }
 .guida { position: absolute; z-index: 7; background: #ff3d7f; pointer-events: none; }
+.guida-misura { position: absolute; z-index: 8; transform: translateX(-50%); background: #ff3d7f; color: #fff; font: 600 12px/1.2 var(--ui-font, system-ui); white-space: nowrap; pointer-events: none; }
 .vuoto { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ui-debole); }
 
 /* barra fluttuante */
@@ -2812,7 +2814,7 @@ function disegnaSelezione() {
   box.className = 'selezione';
   const m = 12 / k;
   box.style.borderWidth = 2 / k + 'px';
-  for (const dir of ['nw', 'ne', 'sw', 'se', 'ruota']) {
+  for (const dir of ['nw', 'ne', 'sw', 'se', 'n', 'e', 's', 'w', 'ruota']) {
     const h = document.createElement('div');
     h.className = 'maniglia ' + dir;
     h.dataset.maniglia = dir;
@@ -2830,8 +2832,15 @@ function posizionaSelezione() {
   const m = 12 / k, st = testina > 0 ? statoA(el, testina) : { dx: 0, dy: 0, rot: 0, scala: 1 };
   Object.assign(box.style, { left: el.x + 'px', top: el.y + 'px', width: el.w + 'px', height: el.h + 'px', rotate: ((el.rot || 0) + st.rot) + 'deg',
     transform: 'translate(' + st.dx + 'px,' + st.dy + 'px) scale(' + st.scala + ')' });
-  const pos = { nw: [-m / 2, -m / 2], ne: [el.w - m / 2, -m / 2], sw: [-m / 2, el.h - m / 2], se: [el.w - m / 2, el.h - m / 2], ruota: [el.w / 2 - m / 2, -34 / k] };
-  for (const h of box.children) { const [x, y] = pos[h.dataset.maniglia]; h.style.left = x - 2 / k + 'px'; h.style.top = y - 2 / k + 'px'; }
+  const lu = 22 / k, sp = 8 / k;   // maniglie sui lati: barrette come in Canva
+  const pos = { nw: [-m / 2, -m / 2], ne: [el.w - m / 2, -m / 2], sw: [-m / 2, el.h - m / 2], se: [el.w - m / 2, el.h - m / 2], ruota: [el.w / 2 - m / 2, -34 / k],
+    n: [el.w / 2 - lu / 2, -sp / 2, lu, sp], s: [el.w / 2 - lu / 2, el.h - sp / 2, lu, sp], w: [-sp / 2, el.h / 2 - lu / 2, sp, lu], e: [el.w - sp / 2, el.h / 2 - lu / 2, sp, lu] };
+  const piccolo = Math.min(el.w, el.h) * k < 48;
+  for (const h of box.children) {
+    const d = h.dataset.maniglia, [x, y, w, hh] = pos[d];
+    h.style.left = x - 2 / k + 'px'; h.style.top = y - 2 / k + 'px';
+    if (w) { h.style.width = w + 'px'; h.style.height = hh + 'px'; h.hidden = piccolo; }
+  }
   posizionaMinibarra();
 }
 
@@ -5034,6 +5043,7 @@ function elencoComandi() {
   az('Esporta PDF', () => AZIONI.stampaPdf(), '', 'Esporta'); az('Salva progetto (.json)', () => AZIONI.salvaJson(), '', 'Esporta');
   az('Tema dell\'editor: chiaro', () => impostaTemaUI('chiaro'), '', 'Vista'); az('Tema dell\'editor: scuro', () => impostaTemaUI('scuro'), '', 'Vista');
   az('Tema dell\'editor: come il sistema', () => impostaTemaUI('auto'), '', 'Vista'); az('Griglia e aggancio', () => AZIONI.griglia(), 'G', 'Vista');
+  az('Aggancio agli oggetti: ' + (aggancioAttivo ? 'disattiva' : 'attiva'), () => { aggancioAttivo = !aggancioAttivo; try { localStorage.setItem('prsw-aggancio', aggancioAttivo ? 'si' : 'no'); } catch (e) { /* niente */ } avviso(aggancioAttivo ? 'Aggancio attivo: guide, spazi uguali e misure (⌥ per sospenderlo)' : 'Aggancio disattivato'); }, '', 'Vista');
   az('Timeline', () => AZIONI.timeline(), '', 'Vista'); az('Codice', () => AZIONI.codice(), '', 'Vista'); az('Adatta lo zoom', () => AZIONI.zoomAdatta(), '⌘0', 'Vista');
   az('Scorciatoie da tastiera', () => mostraAiuto(), '?', 'Vista');
   doc.slide.forEach((s, i) => { const t = s.elementi.find(e => e.tipo === 'testo'); az('Vai alla slide ' + (i + 1) + (t ? ': ' + testoPiano(t.testo).split('\n')[0].slice(0, 40) : ''), () => vaiSlide(i), '', 'Slide'); });
@@ -5563,27 +5573,31 @@ $('#scena').addEventListener('pointermove', e => {
   }
   if (g.tipo === 'sposta' && g.lista && g.lista.length > 1) {
     const esclusi = new Set(g.lista.map(q => q.el));
-    const ag = e.altKey ? { x: Math.round(i.x + dx), y: Math.round(i.y + dy), gx: null, gy: null } : aggancia(Math.round(i.x + dx), Math.round(i.y + dy), el, esclusi);
+    const rq = riquadroLista(g.lista, i);
+    let ag = { x: Math.round(i.x + dx), y: Math.round(i.y + dy) };
+    if (!e.altKey) { const a = aggancia(Math.round(rq.x + dx), Math.round(rq.y + dy), rq, esclusi); ag = { ...a, x: a.x + rq._dx, y: a.y + rq._dy }; }
     const ddx = ag.x - i.x, ddy = ag.y - i.y;
     for (const q of g.lista) {
       q.el.x = q.x + ddx; q.el.y = q.y + ddy;
       const nn = mappaNodi.get(q.el.id);
       if (nn) { nn.removeAttribute('style'); for (const [pp, v] of cssProps(q.el)) nn.style.setProperty(pp, v); }
     }
-    mostraGuide(ag.gx, ag.gy);
+    mostraGuide(ag);
     connettoriLive();
     disegnaSelezione();
     return;
   }
   if (g.tipo === 'sposta') {
-    const ag = e.altKey ? { x: Math.round(i.x + dx), y: Math.round(i.y + dy), gx: null, gy: null } : aggancia(Math.round(i.x + dx), Math.round(i.y + dy), el);
+    const ag = e.altKey ? { x: Math.round(i.x + dx), y: Math.round(i.y + dy) } : aggancia(Math.round(i.x + dx), Math.round(i.y + dy), el);
     el.x = ag.x; el.y = ag.y;
-    mostraGuide(ag.gx, ag.gy);
+    mostraGuide(ag);
   } else if (g.tipo === 'ruota') {
     const cx = i.x + i.w / 2, cy = i.y + i.h / 2;
     let a = Math.atan2(pt.y - cy, pt.x - cx) * 180 / Math.PI + 90;
     a = e.shiftKey ? Math.round(a / 15) * 15 : Math.round(a);
+    if (!e.shiftKey && !e.altKey && aggancioAttivo) { const q = Math.round(a / 45) * 45; if (Math.abs(a - q) <= 3) a = q; }   // si ferma da solo a 0°, 45°, 90°…
     el.rot = ((a + 540) % 360) - 180;
+    mostraGuide({}, null);
   } else {
     const t = g.tipo;
     let x = i.x, y = i.y, w = i.w, h = i.h;
@@ -5591,12 +5605,16 @@ $('#scena').addEventListener('pointermove', e => {
     if (t.includes('s')) h = i.h + dy;
     if (t.includes('w')) { w = i.w - dx; x = i.x + dx; }
     if (t.includes('n')) { h = i.h - dy; y = i.y + dy; }
-    if (e.shiftKey || (el.tipo === 'immagine' && !e.altKey)) {
+    const prop = e.shiftKey || (el.tipo === 'immagine' && !e.altKey);
+    if (prop) {
       const r = i.w / i.h;
       if (Math.abs(w - i.w) / i.w > Math.abs(h - i.h) / i.h) { const nh = w / r; if (t.includes('n')) y = i.y + i.h - nh; h = nh; }
       else { const nw = h * r; if (t.includes('w')) x = i.x + i.w - nw; w = nw; }
     }
+    let m = { guide: [], uguali: [] };
+    if (!e.altKey && !el.rot) { m = agganciaMisure(x, y, w, h, t, el, prop); x = m.x; y = m.y; w = m.w; h = m.h; }
     el.x = Math.round(x); el.y = Math.round(y); el.w = Math.max(10, Math.round(w)); el.h = Math.max(4, Math.round(h));
+    mostraGuide({ guide: m.guide }, { x: el.x, y: el.y, w: el.w, h: el.h, uguali: m.uguali });
   }
   const n = mappaNodi.get(el.id);
   n.removeAttribute('style');
@@ -5624,7 +5642,7 @@ $('#scena').addEventListener('pointerup', () => {
   }
   const mosso = gesto.mosso;
   gesto = null;
-  mostraGuide(null, null);
+  mostraGuide(null);
   if (mosso) { chiudi(); disegnaTutto(); }
 });
 $('#scena').addEventListener('dblclick', e => {
@@ -5665,24 +5683,124 @@ $('#scena').addEventListener('drop', e => {
   else caricaImmagine(f);
 });
 
+/* aggancio come Canva: bordi e centri degli altri oggetti e del palco, spazi uguali, stessa larghezza o altezza.
+   Le guide sono segmenti tra gli oggetti allineati; ⌥ durante il trascinamento sospende l'aggancio. */
+let aggancioAttivo = (() => { try { return localStorage.getItem('prsw-aggancio') !== 'no'; } catch (e) { return true; } })();
+function riquadroLista(lista, i) {
+  const xs = lista.map(q => q.x), ys = lista.map(q => q.y), x2 = lista.map(q => q.x + q.el.w), y2 = lista.map(q => q.y + q.el.h);
+  const x0 = Math.min(...xs), y0 = Math.min(...ys);
+  return { x: x0, y: y0, w: Math.max(...x2) - x0, h: Math.max(...y2) - y0, _dx: i.x - x0, _dy: i.y - y0 };
+}
+function altriAggancio(el, esclusi) {
+  return slideCorr().elementi.filter(e => e !== el && !(esclusi && esclusi.has(e)) && e.tipo !== 'connettore' && e.w > 0 && e.h > 0);
+}
+const PALCO_AG = () => ({ x: 0, y: 0, w: LW(), h: LH(), palco: true });
+// valori a cui agganciarsi su un asse: per ogni oggetto inizio, centro e fine
+function lineeAsse(altri, asse) {
+  const P = PALCO_AG(), out = [];
+  for (const o of [P, ...altri]) {
+    const a = asse === 'x' ? o.x : o.y, l = asse === 'x' ? o.w : o.h;
+    out.push({ v: a, o }, { v: a + l / 2, o }, { v: a + l, o });
+  }
+  return out;
+}
+// spazi uguali su un asse: tra due vicini (centrato) o ripetendo lo spazio di una coppia accanto
+function spaziAsse(r, altri, asse) {
+  const A = asse === 'x' ? 'x' : 'y', L = asse === 'x' ? 'w' : 'h', B = asse === 'x' ? 'y' : 'x', M = asse === 'x' ? 'h' : 'w';
+  const fila = altri.filter(o => o[B] < r[B] + r[M] && o[B] + o[M] > r[B]).sort((p, q) => p[A] - q[A]);
+  const prima = fila.filter(o => o[A] + o[L] <= r[A] + r[L] / 2), dopo = fila.filter(o => o[A] >= r[A] + r[L] / 2);
+  const out = [], sx = prima[prima.length - 1], dx = dopo[0];
+  if (sx && dx && dx[A] - (sx[A] + sx[L]) > r[L]) {
+    const g = (dx[A] - (sx[A] + sx[L]) - r[L]) / 2;
+    out.push({ pos: sx[A] + sx[L] + g, spazi: [[sx[A] + sx[L], g], [sx[A] + sx[L] + g + r[L], g]], fila: [sx, dx] });
+  }
+  if (prima.length >= 2) {
+    const p2 = prima[prima.length - 2], g = sx[A] - (p2[A] + p2[L]);
+    if (g > 0) out.push({ pos: sx[A] + sx[L] + g, spazi: [[p2[A] + p2[L], g], [sx[A] + sx[L], g]], fila: [p2, sx] });
+  }
+  if (dopo.length >= 2) {
+    const d2 = dopo[1], g = d2[A] - (dx[A] + dx[L]);
+    if (g > 0) out.push({ pos: dx[A] - g - r[L], spazi: [[dx[A] - g, g], [dx[A] + dx[L], g]], fila: [dx, d2] });
+  }
+  return out;
+}
 function aggancia(x, y, el, esclusi) {
-  const soglia = 8 / Math.max(k, .3), altri = slideCorr().elementi.filter(e => e !== el && !(esclusi && esclusi.has(e)));
-  const vx = [0, LW() / 2, LW(), ...altri.flatMap(e => [e.x, e.x + e.w / 2, e.x + e.w])];
-  const vy = [0, LH() / 2, LH(), ...altri.flatMap(e => [e.y, e.y + e.h / 2, e.y + e.h])];
-  let bx = { d: soglia + 1 }, by = { d: soglia + 1 };
-  for (const [off, val] of [[0, x], [el.w / 2, x + el.w / 2], [el.w, x + el.w]]) for (const v of vx) { const d = Math.abs(v - val); if (d < bx.d) bx = { d, x: v - off, g: v }; }
-  for (const [off, val] of [[0, y], [el.h / 2, y + el.h / 2], [el.h, y + el.h]]) for (const v of vy) { const d = Math.abs(v - val); if (d < by.d) by = { d, y: v - off, g: v }; }
-  const gx = griglia ? Math.round(x / 40) * 40 : x, gy = griglia ? Math.round(y / 40) * 40 : y;
-  return { x: bx.d <= soglia ? Math.round(bx.x) : gx, y: by.d <= soglia ? Math.round(by.y) : gy, gx: bx.d <= soglia ? bx.g : null, gy: by.d <= soglia ? by.g : null };
+  const nulla = { x, y, guide: [], spazi: [] };
+  if (!aggancioAttivo) return griglia ? { ...nulla, x: Math.round(x / 40) * 40, y: Math.round(y / 40) * 40 } : nulla;
+  const soglia = 7 / Math.max(k, .3), altri = altriAggancio(el, esclusi), w = el.w, h = el.h;
+  const migliore = (val0, lunghezza, asse, r) => {
+    let m = { d: soglia + 1 };
+    for (const t of lineeAsse(altri, asse)) for (const off of [0, lunghezza / 2, lunghezza]) {
+      const d = Math.abs(t.v - (val0 + off));
+      if (d < m.d) m = { d, val: t.v - off };
+    }
+    for (const sp of spaziAsse(r, altri, asse)) { const d = Math.abs(sp.pos - val0); if (d < m.d - 0.5) m = { d, val: sp.pos, sp }; }
+    return m.d <= soglia ? m : null;
+  };
+  const mx = migliore(x, w, 'x', { x, y, w, h }), nx = mx ? Math.round(mx.val) : (griglia ? Math.round(x / 40) * 40 : Math.round(x));
+  const my = migliore(y, h, 'y', { x: nx, y, w, h }), ny = my ? Math.round(my.val) : (griglia ? Math.round(y / 40) * 40 : Math.round(y));
+  const r = { x: nx, y: ny, w, h };
+  const out = { x: nx, y: ny, guide: guideAllineate(r, altri), spazi: [] };
+  for (const [m, asse] of [[mx, 'x'], [my, 'y']]) if (m && m.sp) {
+    const sp = spaziAsse(r, altri, asse).find(q => Math.abs(q.pos - (asse === 'x' ? nx : ny)) < 1);
+    if (sp) out.spazi.push(...sp.spazi.map(([a, g]) => ({ asse, a, g, al: asse === 'x' ? ny + h / 2 : nx + w / 2 })));
+  }
+  return out;
 }
-function mostraGuide(gx, gy) {
+// segmenti rosa tra l'oggetto e quelli allineati (o il palco)
+function guideAllineate(r, altri) {
+  const g = [];
+  for (const [asse, A, L, B, M] of [['x', 'x', 'w', 'y', 'h'], ['y', 'y', 'h', 'x', 'w']]) {
+    for (const v of [r[A], r[A] + r[L] / 2, r[A] + r[L]]) {
+      let da = r[B], a = r[B] + r[M], tocca = false;
+      for (const o of [PALCO_AG(), ...altri]) {
+        if (![o[A], o[A] + o[L] / 2, o[A] + o[L]].some(q => Math.abs(q - v) < 0.6)) continue;
+        if (o.palco && Math.abs(v - (o[A] + o[L] / 2)) > 0.6) continue;
+        tocca = true; da = Math.min(da, o[B]); a = Math.max(a, o[B] + o[M]);
+      }
+      if (tocca) g.push({ asse, v, da, a });
+    }
+  }
+  return g;
+}
+// ridimensionamento: i bordi che si muovono si agganciano; larghezza e altezza uguali a un altro oggetto
+function agganciaMisure(x, y, w, h, tipo, el, proporzioni) {
+  const out = { x, y, w, h, guide: [], uguali: [] };
+  if (!aggancioAttivo) return out;
+  const soglia = 7 / Math.max(k, .3), altri = altriAggancio(el);
+  const vicino = (val, valori) => { let m = null; for (const v of valori) { const d = Math.abs(v - val); if (d <= soglia && (!m || d < m.d)) m = { d, v }; } return m; };
+  const vx = lineeAsse(altri, 'x').map(t => t.v), vy = lineeAsse(altri, 'y').map(t => t.v);
+  let sx = null, sy = null;
+  if (tipo.includes('e')) { const m = vicino(x + w, vx), q = vicino(w, altri.map(o => o.w)); const b = [m && { d: m.d, w: m.v - x }, q && { d: q.d, w: q.v, uguale: 'larghezza' }].filter(Boolean).sort((p, q2) => p.d - q2.d)[0]; if (b) { out.w = b.w; sx = b; } }
+  if (tipo.includes('w')) { const m = vicino(x, vx), q = vicino(w, altri.map(o => o.w)); const b = [m && { d: m.d, x: m.v }, q && { d: q.d, x: x + w - q.v, uguale: 'larghezza' }].filter(Boolean).sort((p, q2) => p.d - q2.d)[0]; if (b) { out.x = b.x; out.w = x + w - b.x; sx = b; } }
+  if (tipo.includes('s')) { const m = vicino(y + h, vy), q = vicino(h, altri.map(o => o.h)); const b = [m && { d: m.d, h: m.v - y }, q && { d: q.d, h: q.v, uguale: 'altezza' }].filter(Boolean).sort((p, q2) => p.d - q2.d)[0]; if (b) { out.h = b.h; sy = b; } }
+  if (tipo.includes('n')) { const m = vicino(y, vy), q = vicino(h, altri.map(o => o.h)); const b = [m && { d: m.d, y: m.v }, q && { d: q.d, y: y + h - q.v, uguale: 'altezza' }].filter(Boolean).sort((p, q2) => p.d - q2.d)[0]; if (b) { out.y = b.y; out.h = y + h - b.y; sy = b; } }
+  if (proporzioni) {   // con le proporzioni bloccate comanda il lato agganciato, l'altro segue
+    const rr = w / h;
+    if (sx && (!sy || sx.d <= sy.d)) { const nh = out.w / rr; if (tipo.includes('n')) out.y = y + h - nh; out.h = nh; out.y = tipo.includes('n') ? out.y : y; }
+    else if (sy) { const nw = out.h * rr; if (tipo.includes('w')) out.x = x + w - nw; out.w = nw; }
+  }
+  const r = { x: out.x, y: out.y, w: out.w, h: out.h };
+  out.guide = guideAllineate(r, altri).filter(g => (g.asse === 'x' && (tipo.includes('e') || tipo.includes('w'))) || (g.asse === 'y' && (tipo.includes('n') || tipo.includes('s'))));
+  for (const b of [sx, sy]) if (b && b.uguale) out.uguali.push(b.uguale);
+  return out;
+}
+function mostraGuide(ag, misura) {
   const p = $('#palcoEd');
-  p.querySelectorAll('.guida').forEach(g => g.remove());
-  const s = 1.5 / k;
-  if (gx != null) { const g = document.createElement('div'); g.className = 'guida'; Object.assign(g.style, { left: gx - s / 2 + 'px', top: 0, width: s + 'px', height: LH() + 'px' }); p.append(g); }
-  if (gy != null) { const g = document.createElement('div'); g.className = 'guida'; Object.assign(g.style, { top: gy - s / 2 + 'px', left: 0, height: s + 'px', width: LW() + 'px' }); p.append(g); }
+  p.querySelectorAll('.guida, .guida-misura').forEach(g => g.remove());
+  if (!ag) return;
+  const s = 1.5 / k, f = 12 / k;
+  const linea = (x, y, w, h) => { const g = document.createElement('div'); g.className = 'guida'; Object.assign(g.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); p.append(g); };
+  const etichetta = (testo, x, y) => { const m = document.createElement('div'); m.className = 'guida-misura'; m.textContent = testo; Object.assign(m.style, { left: x + 'px', top: y + 'px', fontSize: f + 'px', padding: (2 / k) + 'px ' + (6 / k) + 'px', borderRadius: (6 / k) + 'px' }); p.append(m); };
+  for (const g of ag.guide || []) {
+    if (g.asse === 'x') linea(g.v - s / 2, g.da, s, g.a - g.da); else linea(g.da, g.v - s / 2, g.a - g.da, s);
+  }
+  for (const q of ag.spazi || []) {
+    if (q.asse === 'x') { linea(q.a, q.al - s / 2, q.g, s); linea(q.a, q.al - 6 / k, s, 12 / k); linea(q.a + q.g - s, q.al - 6 / k, s, 12 / k); etichetta(Math.round(q.g), q.a + q.g / 2, q.al + 8 / k); }
+    else { linea(q.al - s / 2, q.a, s, q.g); linea(q.al - 6 / k, q.a, 12 / k, s); linea(q.al - 6 / k, q.a + q.g - s, 12 / k, s); etichetta(Math.round(q.g), q.al + 10 / k, q.a + q.g / 2); }
+  }
+  if (misura) etichetta(Math.round(misura.w) + ' × ' + Math.round(misura.h) + (misura.uguali && misura.uguali.length ? ' · stessa ' + misura.uguali.join(' e ') : ''), misura.x + misura.w / 2, misura.y + misura.h + 14 / k);
 }
-
 /* ---------------------------------------------------------------- tastiera */
 addEventListener('keydown', e => {
   if (!$('#presenta').hidden) {
