@@ -6,11 +6,13 @@ Editor web di presentazioni animate, nato per andare oltre Keynote: ogni element
 
 All'avvio scegli **Continua** (il progetto salvato nel browser), **Crea nuovo** (presentazione, sito o animazione) oppure **Crea da modello** (la guida a tutte le funzioni e sei modelli da modificare).
 
-La versione stabile 0.5.3 resta all'indirizzo principale del sito finché lo Studio non la sostituisce.
+La versione stabile 0.5.4 resta all'indirizzo principale del sito finché lo Studio non la sostituisce.
 
 Tutto sta in un unico file `index.html`, senza installazioni né server: si apre nel browser.
 
 ## Funzioni (v0.5)
+
+**v0.5.4 (5 dicembre 2026):** nel PDF e nel video fotogramma per fotogramma compaiono anche i tracciati disegnati a mano e le frecce: i colori del tema dentro gli SVG ora vengono risolti prima della cattura.
 
 **v0.5.3 (5 dicembre 2026):** Esporta → Esporta PDF… cattura le slide come appaiono in presentazione: ogni pagina contiene sfondo, effetti, titoli, grafici, foto e contatori al valore finale. Una pagina per slide (dopo tutti i clic) o una per ogni clic, qualità normale o alta (2×). Prima la stampa del browser perdeva sfondi, grafici e immagini.
 
@@ -52,7 +54,7 @@ Tutto sta in un unico file `index.html`, senza installazioni né server: si apre
 
 ## PowerShow Studio (anteprima)
 
-Versione in sviluppo, separata da quella principale: l'editor v0.5.3 qui sopra resta com'è finché lo Studio non è pronto a sostituirlo. Lo stesso progetto si apre in **tre studi**, scelti dal selettore in basso al centro (⌥1 ⌥2 ⌥3):
+Versione in sviluppo, separata da quella principale: l'editor v0.5.4 qui sopra resta com'è finché lo Studio non è pronto a sostituirlo. Lo stesso progetto si apre in **tre studi**, scelti dal selettore in basso al centro (⌥1 ⌥2 ⌥3):
 
 - **Slide** (giallo): le presentazioni di sempre, più le novità qui sotto.
 - **Sito** (azzurro): pagine web animate. Ogni pagina è una tela continua divisa in sezioni con la loro altezza; la larghezza è responsive con vincoli come in Figma (sinistra, centro, destra, allunga, scala) e c'è un'impaginazione separata per il telefono. Gli elementi si animano quando entrano nello schermo e hanno effetti al passaggio del mouse. **File → Scarica il sito (.zip)** prepara le pagine `.html`, la cartella delle risorse e, se indichi il dominio, `sitemap.xml` e `robots.txt`: si carica così com'è sull'hosting.
@@ -72,6 +74,8 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.3 qui sopra r
 - **Pillola con curvatura regolabile** (da angoli vivi a estremi semicircolari) e lati curvi a scelta: entrambi, solo a sinistra, solo a destra.
 - **Riproduci in una nuova finestra**, anche per l'anteprima del sito; il doppio clic sui testi animati a lettere o parole apre la modifica.
 - **PDF come cattura delle slide** (Esporta → Esporta PDF…): ogni pagina è l'immagine della slide come appare in presentazione, con sfondo, effetti, grafici, foto e contatori al valore finale. Una pagina per slide (stato dopo tutti i clic) oppure una per ogni clic; qualità normale o alta (2×). Prima la stampa del browser perdeva sfondi, grafici e immagini.
+- **Bagliore neon** (Formato › Stile › Effetti, oppure `⌥N` o ⌘K → «Bagliore neon»): luce a più strati dello stesso colore su testi, forme, immagini, icone, tracciati e grafici, con intensità e colore regolabili. Insieme all'animazione continua «Neon» o all'entrata «Insegna al neon» sembra un'insegna vera; una forma senza riempimento con il bordo diventa un tubo di luce.
+- Correzione: nel PDF e nel video comparivano senza colore le icone, i tracciati e le frecce.
 
 ## Comandi
 
@@ -99,7 +103,7 @@ Il progetto si salva da solo nel browser (IndexedDB), insieme a immagini, video,
 ## Struttura
 
 ```
-index.html         l'editor v0.5.3 (motore delle animazioni + interfaccia)
+index.html         l'editor v0.5.4 (motore delle animazioni + interfaccia)
 guida/index.html   la guida esportata da PowerShow
 studio/index.html  PowerShow Studio, anteprima con i tre studi
 ```

@@ -1984,9 +1984,26 @@ function cssProps(el) {
     if (el.alterna) p.push(['--gc2', colore(el.colore2 || 'accento2')]);
   }
   if (el.ombra) p.push(['box-shadow', '0 30px 70px rgb(0 0 0 / .35)']);
+  if (el.neon > 0) p.push(...cssNeon(el));
   if (el.fusione && el.fusione !== 'normal') p.push(['mix-blend-mode', el.fusione]);
   for (const c of stileExtraCoppie(el.stileExtra)) p.push(c);
   return p;
+}
+// bagliore neon: più strati di luce dello stesso colore, da stretto e pieno a largo e trasparente
+function coloreNeonBase(el) {
+  if (el.coloreNeon) return el.coloreNeon;
+  if (el.tipo === 'testo' || el.tipo === 'formula') return el.colore || 'testo';
+  if (el.tipo === 'forma') return el.bordo && (!el.fondo || el.fondo === 'nessuno') ? (el.coloreBordo || 'testo') : (el.fondo || 'accento');
+  return el.colore || 'accento';
+}
+function cssNeon(el) {
+  const c = colore(coloreNeonBase(el)), k = Math.max(0, Math.min(100, +el.neon || 0)) / 50;
+  const m = pct => 'color-mix(in srgb, ' + c + ' ' + pct + '%, transparent)', r = v => Math.max(1, Math.round(v * k)) + 'px';
+  if (el.tipo === 'testo' || el.tipo === 'formula')
+    return [['text-shadow', '0 0 ' + r(3) + ' ' + m(95) + ', 0 0 ' + r(10) + ' ' + m(80) + ', 0 0 ' + r(24) + ' ' + m(60) + ', 0 0 ' + r(54) + ' ' + m(38)]];
+  if (el.tipo === 'forma' || el.tipo === 'immagine' || el.tipo === 'video')
+    return [['box-shadow', '0 0 ' + r(5) + ' ' + m(95) + ', 0 0 ' + r(18) + ' ' + m(70) + ', 0 0 ' + r(46) + ' ' + m(42) + ', inset 0 0 ' + r(12) + ' ' + m(50)]];
+  return [['filter', 'drop-shadow(0 0 ' + r(2) + ' ' + m(95) + ') drop-shadow(0 0 ' + r(8) + ' ' + m(75) + ') drop-shadow(0 0 ' + r(20) + ' ' + m(45) + ')']];
 }
 function curvaStr(c) {
   if (!c || !c.tipo) return 'morbida';
@@ -3242,6 +3259,8 @@ function pannelloStile(el) {
       '<p class="nota">Ken Burns: zoom lento e continuo dentro la cornice (0 = spento). La maschera ritaglia la foto con una forma.</p>');
   }
   h += sezione('Effetti', '<label style="display:flex;gap:8px;color:var(--ui-debole);margin-bottom:8px"><input type="checkbox" data-k="ombra"' + (el.ombra ? ' checked' : '') + '> Ombra</label>' +
+    '<div class="riga"><span>Bagliore neon <span class="valore">' + (el.neon > 0 ? el.neon + '%' : 'no') + '</span></span><input type="range" data-k="neon" min="0" max="100" step="5" value="' + (el.neon || 0) + '" aria-label="Bagliore neon"></div>' +
+    (el.neon > 0 ? riga('Colore della luce', campoColore('coloreNeon', coloreNeonBase(el))) + '<p class="nota">Con l\'animazione continua «Neon» o l\'entrata «Insegna al neon» sembra un\'insegna vera. Per un tubo di luce: forma senza riempimento con un bordo.</p>' : '') +
     riga('Fusione', '<select data-k="fusione">' + opzioni(FUSIONI, el.fusione || 'normal') + '</select>') +
     '<p class="nota" style="margin:8px 0 4px">CSS aggiuntivo per questo elemento (es. <code>filter: grayscale(1)</code>)</p>' +
     '<textarea data-k="stileExtra" rows="2" style="min-height:44px;font-family:ui-monospace,monospace;font-size:12px" placeholder="proprietà: valore; …">' + esc(el.stileExtra || '') + '</textarea>');
@@ -4480,6 +4499,7 @@ async function videoFotogrammi(opz) {
     const opzImg = { width: LW(), height: LH(), canvasWidth: larghezza, canvasHeight: altezza, pixelRatio: 1, cacheBust: false,
       filter: n => !(n.classList && n.classList.contains('slide') && !n.classList.contains('attiva') && !n.classList.contains('uscente')) };
     let e = 0, palco = d.getElementById('palco');
+    risolviColoriSvg(d);
     try { opzImg.fontEmbedCSS = await H.getFontEmbedCSS(palco); } catch (err) { /* senza font incorporati */ }
     for (let f = 0; f < totale; f++) {
       if (annullato()) throw new Error('annullato');
@@ -4508,6 +4528,19 @@ async function videoFotogrammi(opz) {
    Ogni pagina è un'immagine della slide come appare proiettata (sfondo, effetti, grafici, foto),
    presa con lo stesso orologio finto del video: animazioni finite, contatori al valore finale. */
 const statoPdf = { modo: 'slide', scala: 2, lavoro: null };
+// html-to-image copia gli stili calcolati degli elementi HTML, ma negli SVG lascia «var(--accento)» senza valore: li risolviamo prima di catturare
+function risolviColoriSvg(d) {
+  const w = d.defaultView;
+  for (const n of d.querySelectorAll('.slide svg [style*="var("], .slide svg[style*="var("]')) {
+    const c = w.getComputedStyle(n);
+    for (const k of ['stroke', 'fill', 'stop-color', 'color']) if ((n.style.getPropertyValue(k) || '').includes('var(')) n.style.setProperty(k, c.getPropertyValue(k));
+  }
+  for (const n of d.querySelectorAll('.slide svg [stroke^="var("], .slide svg [fill^="var("]')) {
+    const c = w.getComputedStyle(n);
+    if ((n.getAttribute('stroke') || '').startsWith('var(')) n.setAttribute('stroke', c.stroke);
+    if ((n.getAttribute('fill') || '').startsWith('var(')) n.setAttribute('fill', c.fill);
+  }
+}
 function apriEsportaPdf() {
   if (!doc.slide.length) return avviso('Non ci sono slide');
   $('#esportaPdf').hidden = false;
@@ -4568,6 +4601,7 @@ async function pdfFotogrammi(opz) {
     try { await Promise.race([d.fonts.ready, attendi(4000)]); } catch (e) { /* niente */ }
     await attendi(300);
     const palco = d.getElementById('palco');
+    risolviColoriSvg(d);
     const opzImg = { width: LW(), height: LH(), canvasWidth: LW() * scala, canvasHeight: LH() * scala, pixelRatio: 1, cacheBust: false,
       filter: n => !(n.classList && n.classList.contains('slide') && !n.classList.contains('attiva') && !n.classList.contains('uscente')) };
     try { opzImg.fontEmbedCSS = await H.getFontEmbedCSS(palco); } catch (err) { /* senza font incorporati */ }
@@ -4897,6 +4931,7 @@ function elencoComandi() {
     az('Duplica elemento', () => duplicaEl(), '⌘D', 'Elemento'); az('Elimina elemento', () => eliminaSel(), '⌫', 'Elemento');
     az('Porta in primo piano', () => ordine('primo'), '⇧⌘↑', 'Elemento'); az('Porta in fondo', () => ordine('fondo'), '⇧⌘↓', 'Elemento');
     az('Raggruppa', () => AZIONI.raggruppa(), '⌘G', 'Elemento'); az('Separa il gruppo', () => AZIONI.separa(), '⇧⌘G', 'Elemento');
+    az('Bagliore neon: accendi o spegni', () => AZIONI.neon(), '⌥N', 'Elemento');
   }
   for (const k2 of Object.keys(TRANSIZIONI)) {
     az('Transizione «' + TRANSIZIONI[k2] + '» a questa slide', () => { galleria = { tipo: 'transizione' }; applicaEffetto(k2); }, '', 'Transizioni');
@@ -4959,7 +4994,7 @@ $('#comandi').addEventListener('click', e => {
 
 /* ---------------------------------------------------------------- menu del tasto destro */
 let stileCopiato = null;
-const PROP_STILE = ['arrot', 'latiCurva', 'colore', 'fondo', 'font', 'dim', 'peso', 'corsivo', 'maiuscolo', 'interlinea', 'spaziatura', 'allinea', 'sfumatura', 'ombra', 'fusione', 'raggio', 'bordo', 'coloreBordo', 'filtro', 'stileExtra'];
+const PROP_STILE = ['neon', 'coloreNeon', 'arrot', 'latiCurva', 'colore', 'fondo', 'font', 'dim', 'peso', 'corsivo', 'maiuscolo', 'interlinea', 'spaziatura', 'allinea', 'sfumatura', 'ombra', 'fusione', 'raggio', 'bordo', 'coloreBordo', 'filtro', 'stileExtra'];
 function ordine(dove) {
   cambia(() => {
     const a = slideCorr().elementi, sel2 = new Set(ids()), presi = a.filter(e => sel2.has(e.id)), resto = a.filter(e => !sel2.has(e.id));
@@ -5146,6 +5181,13 @@ const AZIONI = {
   esportaNetlify: async () => { avviso('Preparo index.html…'); scarica('index.html', documento(await datiRisorse()), 'text/html'); },
   esportaVideo: () => apriEsportaVideo(),
   stampaPdf: () => apriEsportaPdf(),
+  neon: () => {
+    const els = elsSel();
+    if (!els.length) return avviso('Seleziona uno o più elementi');
+    const acceso = els.some(e => e.neon > 0);
+    cambia(() => els.forEach(e => { e.neon = acceso ? 0 : 60; }));
+    avviso(acceso ? 'Bagliore neon spento' : 'Bagliore neon acceso: regola intensità e colore in Formato › Stile › Effetti');
+  },
   esportaSito: async () => { avviso('Preparo il sito…'); scarica(nomeFile() + '-sito.html', documentoSito(await datiRisorse()), 'text/html'); },
   copiaHtml: async () => copia(documento(await datiRisorse()), 'File HTML'),
   esportaSitoZip: async () => {
@@ -5599,6 +5641,7 @@ addEventListener('keydown', e => {
   if (!$('#inizio').hidden) { if (e.key === 'Escape') chiudiInizio(); return; }
   if (e.key === 'Escape' && !$('#demo').hidden) { $('#demo').hidden = true; return; }
   if (e.key === 'Escape' && !$('#icone').hidden) { $('#icone').hidden = true; return; }
+  if (e.altKey && !mod && !e.shiftKey && e.code === 'KeyN' && sel) { e.preventDefault(); return AZIONI.neon(); }
   if (e.altKey && !mod && /^Digit[123]$/.test(e.code)) { e.preventDefault(); return vaiStudio(['slide', 'sito', 'movimento'][+e.code.slice(5) - 1]); }
   if (mod && e.key === '0') { e.preventDefault(); return AZIONI.zoomAdatta(); }
   if (mod && e.key === 'Enter') { e.preventDefault(); presenta(false); return; }

@@ -456,7 +456,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
     <button class="tb" data-az="tabella" title="Tabella"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M9 10v9"/></svg><span class="et">Tabella</span></button>
     <div class="titolo-box">
       <input id="titolo" class="titolo" aria-label="Titolo della presentazione">
-      <span class="stato-doc" id="statoDoc">PowerShow v0.5.3</span>
+      <span class="stato-doc" id="statoDoc">PowerShow v0.5.4</span>
     </div>
     <button class="tb solo" data-az="annulla" title="Annulla (⌘Z)" aria-label="Annulla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
     <button class="tb solo" data-az="ripeti" title="Ripeti (⇧⌘Z)" aria-label="Ripeti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -4177,6 +4177,7 @@ async function videoFotogrammi(opz) {
     const opzImg = { width: LW(), height: LH(), canvasWidth: larghezza, canvasHeight: altezza, pixelRatio: 1, cacheBust: false,
       filter: n => !(n.classList && n.classList.contains('slide') && !n.classList.contains('attiva') && !n.classList.contains('uscente')) };
     let e = 0, palco = d.getElementById('palco');
+    risolviColoriSvg(d);
     try { opzImg.fontEmbedCSS = await H.getFontEmbedCSS(palco); } catch (err) { /* senza font incorporati */ }
     for (let f = 0; f < totale; f++) {
       if (annullato()) throw new Error('annullato');
@@ -4205,6 +4206,20 @@ async function videoFotogrammi(opz) {
    Ogni pagina è un'immagine della slide come appare proiettata (sfondo, effetti, grafici, foto),
    presa con lo stesso orologio finto del video: animazioni finite, contatori al valore finale. */
 const statoPdf = { modo: 'slide', scala: 2, lavoro: null };
+// html-to-image copia gli stili calcolati degli elementi HTML, ma negli SVG lascia «var(--accento)» senza valore: li risolviamo prima di catturare
+function risolviColoriSvg(d) {
+  const w = d.defaultView;
+  for (const n of d.querySelectorAll('.slide svg [style*="var("], .slide svg[style*="var("]')) {
+    const c = w.getComputedStyle(n);
+    for (const k of ['stroke', 'fill', 'stop-color', 'color']) if ((n.style.getPropertyValue(k) || '').includes('var(')) n.style.setProperty(k, c.getPropertyValue(k));
+  }
+  for (const n of d.querySelectorAll('.slide svg [stroke^="var("], .slide svg [fill^="var("]')) {
+    const c = w.getComputedStyle(n);
+    if ((n.getAttribute('stroke') || '').startsWith('var(')) n.setAttribute('stroke', c.stroke);
+    if ((n.getAttribute('fill') || '').startsWith('var(')) n.setAttribute('fill', c.fill);
+  }
+}
+
 function apriEsportaPdf() {
   if (!doc.slide.length) return avviso('Non ci sono slide');
   $('#esportaPdf').hidden = false;
@@ -4265,6 +4280,7 @@ async function pdfFotogrammi(opz) {
     try { await Promise.race([d.fonts.ready, attendi(4000)]); } catch (e) { /* niente */ }
     await attendi(300);
     const palco = d.getElementById('palco');
+    risolviColoriSvg(d);
     const opzImg = { width: LW(), height: LH(), canvasWidth: LW() * scala, canvasHeight: LH() * scala, pixelRatio: 1, cacheBust: false,
       filter: n => !(n.classList && n.classList.contains('slide') && !n.classList.contains('attiva') && !n.classList.contains('uscente')) };
     try { opzImg.fontEmbedCSS = await H.getFontEmbedCSS(palco); } catch (err) { /* senza font incorporati */ }
