@@ -76,7 +76,12 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .el { position: absolute; box-sizing: border-box; }
 .el.testo { white-space: pre-wrap; overflow-wrap: anywhere; }
 .el.immagine { overflow: hidden; }
-.el.immagine img { display: block; width: 100%; height: 100%; object-fit: var(--fit, cover); pointer-events: none; }
+.el.immagine img { display: block; width: 100%; height: 100%; object-fit: var(--fit, cover); pointer-events: none; translate: var(--mx, 0%) var(--my, 0%); scale: var(--ms, 1); }
+.inq-fantasma { position: absolute; z-index: 5; pointer-events: none; }
+.inq-fantasma img { position: absolute; opacity: .38; pointer-events: none; outline: 1px dashed var(--ui-sel); }
+.inq-fantasma .inq-man { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; border: 2px solid var(--ui-sel); pointer-events: auto; cursor: nwse-resize; }
+.inq-fantasma .inq-man[data-inq-man='ne'], .inq-fantasma .inq-man[data-inq-man='sw'] { cursor: nesw-resize; }
+.scena.inquadra .el { cursor: default; } .scena.inquadra .el.inq-attivo { cursor: grab; }
 .scena .el { cursor: move; }
 .scena .el[contenteditable] { cursor: text; outline: none; }
 .badge { position: absolute; z-index: 5; display: grid; place-items: center; border-radius: 50%; background: var(--ui-sel); color: #fff; font: 700 1em var(--ui-font); pointer-events: none; }
@@ -1942,7 +1947,7 @@ const POLIGONI = {
 const FUSIONI = { normal: 'Normale', multiply: 'Moltiplica', screen: 'Scherma', overlay: 'Sovrapponi', 'soft-light': 'Luce soffusa', difference: 'Differenza', exclusion: 'Esclusione', 'color-dodge': 'Colore schermato' };
 // CSS degli elementi, uguale nell'editor e nella presentazione esportata
 const CSS_ELEMENTI = [
-  '.el.video video { display: block; width: 100%; height: 100%; object-fit: var(--fit, cover); }',
+  '.el.video video { display: block; width: 100%; height: 100%; object-fit: var(--fit, cover); translate: var(--mx, 0%) var(--my, 0%); scale: var(--ms, 1); }',
   '.el.incorpora iframe { display: block; width: 100%; height: 100%; border: 0; }',
   '.el.incorpora .ph, .el.video .ph { display: grid; place-items: center; width: 100%; height: 100%; background: #0008; color: #fff; font: 600 28px system-ui, sans-serif; text-align: center; padding: 20px; }',
   '.el.audio { display: flex; align-items: center; justify-content: center; gap: .4em; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font: 600 22px system-ui, sans-serif; overflow: hidden; }',
@@ -2466,6 +2471,7 @@ function cssProps(el) {
     p.push(['border-radius', mk === 'cerchio' ? '50%' : mk === 'pillola' ? '9999px' : (el.raggio || 0) + 'px'], ['overflow', 'hidden']);
     if (mk && POLIGONI[mk]) p.push(['clip-path', POLIGONI[mk]]);
     if (el.tipo !== 'incorpora') p.push(['--fit', el.adatta || 'cover']);
+    if (el.tipo !== 'incorpora' && el.inquadra) { const q = el.inquadra; if (+q.x) p.push(['--mx', +(+q.x).toFixed(2) + '%']); if (+q.y) p.push(['--my', +(+q.y).toFixed(2) + '%']); if (q.s && +q.s !== 100) p.push(['--ms', +(q.s / 100).toFixed(4)]); }
     if (el.filtro && FILTRI_CSS[el.filtro]) p.push(['--flt', FILTRI_CSS[el.filtro]]);
     if (el.filtro === 'duotono') p.push(['--duo', 'linear-gradient(135deg, ' + colore(el.duoA || 'accento') + ', ' + colore(el.duoB || 'accento2') + ')']);
   } else if (el.tipo === 'tabella') {
@@ -2643,7 +2649,7 @@ function genera(perMostrare = false, dati = null) {
     '.el { position: absolute; box-sizing: border-box; }',
     '.el.testo { white-space: pre-wrap; overflow-wrap: anywhere; }',
     '.el.immagine { overflow: hidden; }',
-    '.el.immagine img { display: block; width: 100%; height: 100%; object-fit: var(--fit, cover); }',
+    '.el.immagine img { display: block; width: 100%; height: 100%; object-fit: var(--fit, cover); translate: var(--mx, 0%) var(--my, 0%); scale: var(--ms, 1); }',
     '.el.tracciato svg { display: block; width: 100%; height: 100%; overflow: visible; }',
     '.el.tracciato path { stroke-dasharray: 1; stroke-linecap: round; stroke-linejoin: round; }',
     '[data-clic] { cursor: pointer; }',
@@ -3361,8 +3367,12 @@ function disegnaRighelli() {
 function disegnaSelezione() {
   const p = $('#palcoEd');
   if (!p) return;
-  p.querySelectorAll('.selezione, .percorso-vis, .bbox-multi, .maniglia-multi').forEach(n => n.remove());
+  p.querySelectorAll('.selezione, .percorso-vis, .bbox-multi, .maniglia-multi, .inq-fantasma').forEach(n => n.remove());
   normalizzaSel();
+  if (inquadra && (isMulti() || !elSel() || elSel().id !== inquadra)) inquadra = null;
+  $('#scena').classList.toggle('inquadra', !!inquadra);
+  p.querySelectorAll('.inq-attivo').forEach(n => n.classList.remove('inq-attivo'));
+  if (inquadra) { const n0 = mappaNodi.get(inquadra); if (n0) n0.classList.add('inq-attivo'); disegnaFantasma(elSel()); }
   const el = elSel(), mb = $('#minibarra');
   if (!el) { mb.hidden = true; disegnaRighelli(); return; }
   if (isMulti()) {
@@ -3903,7 +3913,11 @@ function pannelloStile(el) {
       '<div class="pulsanti"><button data-az="sostituisciImg">' + (el.src ? 'Sostituisci immagine' : 'Scegli immagine') + '</button></div>');
   }
   if (el.tipo === 'immagine' || el.tipo === 'video') {
+    const q = el.inquadra || {};
     h += sezione('Forma, filtro e movimento', riga('Maschera', '<select data-k="maschera">' + opzioni({ nessuna: 'Nessuna (rettangolo)', ...FORME }, el.maschera || 'nessuna') + '</select>') +
+      '<div class="quattro">' + num('tx.inquadra.s', q.s || 100, 'Scala foto', 'min="10" max="800" step="1"') + num('tx.inquadra.x', q.x || 0, 'Foto X', 'step="0.5"') + num('tx.inquadra.y', q.y || 0, 'Foto Y', 'step="0.5"') + '</div>' +
+      '<div class="pulsanti"><button data-az="inquadra">' + (inquadra === el.id ? 'Fine' : 'Modifica maschera') + '</button><button data-az="inquadraCentra">Centra foto</button></div>' +
+      '<p class="nota">Doppio clic sulla foto (o «Modifica maschera»): trascini la foto dentro la cornice, la ingrandisci dagli angoli della parte fuori cornice o con la rotella. La cornice si sposta e si ridimensiona come sempre. Invio o Esc per finire. X e Y sono in % della cornice; scala 100% = riempie la cornice.</p>' +
       riga('Filtro', '<select data-k="filtro">' + opzioni(FILTRI, el.filtro || 'nessuno') + '</select>') +
       (el.filtro === 'duotono' ? riga('Colore 1', campoColore('duoA', el.duoA || 'accento')) + riga('Colore 2', campoColore('duoB', el.duoB || 'accento2')) : '') +
       '<div class="riga"><span>Ken Burns <span class="valore">' + (el.kb ? el.kb + ' s' : 'no') + '</span></span><input type="range" data-k="kb" min="0" max="40" step="1" value="' + (el.kb || 0) + '"></div>' +
@@ -4973,7 +4987,7 @@ function daCurva(s) {
   return { tipo: s };
 }
 const PROP_NOTE = new Set(['left', 'top', 'width', 'height', 'rotate', 'translate', 'opacity', 'font-family', 'font-size', 'font-weight', 'line-height', 'color', 'text-align',
-  'font-style', 'text-transform', 'letter-spacing', 'background-color', 'background-image', 'background-clip', '-webkit-background-clip', 'border-radius', 'box-shadow', '--fit',
+  'font-style', 'text-transform', 'letter-spacing', 'background-color', 'background-image', 'background-clip', '-webkit-background-clip', 'border-radius', 'box-shadow', '--fit', '--mx', '--my', '--ms',
   'clip-path', 'overflow', 'mix-blend-mode', '--gc', '--gc2']);
 function importaCodice(html, css) {
   const foglio = new CSSStyleSheet();
@@ -5053,6 +5067,7 @@ function importaCodice(html, css) {
         }
       }
       if (tipo === 'testo') el.testo = mdDaHtml(n);
+      if (tipo === 'immagine' || tipo === 'video') { const gx = parseFloat(c.getPropertyValue('--mx')) || 0, gy = parseFloat(c.getPropertyValue('--my')) || 0, gs = parseFloat(c.getPropertyValue('--ms')); if (gx || gy || (gs && gs !== 1)) el.inquadra = { x: gx, y: gy, s: gs ? Math.round(gs * 1000) / 10 : 100 }; }
       if (tipo === 'immagine') { const s2 = (n.querySelector('img') || {}).getAttribute ? n.querySelector('img').getAttribute('src') : ''; if (s2 && !s2.includes('…(')) el.src = s2; el.alt = (n.querySelector('img') || { alt: '' }).alt; }
       if (tipo === 'video' || tipo === 'audio') { const m2 = n.querySelector('video, audio'); if (m2 && m2.getAttribute('src') && !m2.getAttribute('src').includes('…(')) el.src = m2.getAttribute('src'); }
       const d = n.dataset, a = {};
@@ -6002,6 +6017,8 @@ const AZIONI = {
   penna: () => impostaModo(modo === 'penna' ? null : 'penna'),
   immagine: () => { $('#fileImg').dataset.sostituisci = ''; $('#fileImg').click(); },
   sostituisciImg: () => { $('#fileImg').dataset.sostituisci = '1'; $('#fileImg').click(); },
+  inquadra: () => { const el = elSel(); if (!el) return; if (inquadra === el.id) esciInquadra(); else entraInquadra(el.id); },
+  inquadraCentra: () => { const el = elSel(); if (el) cambia(() => { delete el.inquadra; }); },
   annulla, ripeti,
   timeline: () => apriBasso('timeline'),
   codice: () => apriBasso('codice'),
@@ -6254,6 +6271,76 @@ $('#titolo').addEventListener('change', () => { chiudi(); disegnaBasso(); });
 
 /* ---------------------------------------------------------------- mouse sul palco */
 let gesto = null;
+// ===== modifica maschera: la foto si sposta e si scala dentro la cornice =====
+let inquadra = null;
+const rotellaInq = { t: 0, aperta: false };
+function entraInquadra(id) { inquadra = id; disegnaSelezione(); disegnaPannello(); }
+function esciInquadra() { inquadra = null; disegnaSelezione(); disegnaPannello(); }
+// rettangolo della foto intera nelle coordinate locali della cornice (origine al centro)
+function rettFoto(el) {
+  const n = mappaNodi.get(el.id), m = n && n.querySelector('img, video');
+  const nw = m && (m.naturalWidth || m.videoWidth), nh = m && (m.naturalHeight || m.videoHeight);
+  if (!nw || !nh) return null;
+  const q = el.inquadra || {}, s = (q.s || 100) / 100, c = (el.adatta === 'contain' ? Math.min : Math.max)(el.w / nw, el.h / nh);
+  return { cx: (+q.x || 0) * el.w / 100, cy: (+q.y || 0) * el.h / 100, w: nw * c * s, h: nh * c * s };
+}
+function locale(el, pt) {
+  const a = -(el.rot || 0) * Math.PI / 180, dx = pt.x - (el.x + el.w / 2), dy = pt.y - (el.y + el.h / 2);
+  return { x: dx * Math.cos(a) - dy * Math.sin(a), y: dx * Math.sin(a) + dy * Math.cos(a) };
+}
+function disegnaFantasma(el) {
+  const p = $('#palcoEd'), n = mappaNodi.get(el.id), m = n && n.querySelector('img, video');
+  if (!p || !m) return;
+  const r = rettFoto(el);
+  if (!r) { m.addEventListener('load', () => { if (inquadra === el.id) disegnaSelezione(); }, { once: true }); return; }
+  const f = document.createElement('div');
+  f.className = 'inq-fantasma';
+  Object.assign(f.style, { left: el.x + 'px', top: el.y + 'px', width: el.w + 'px', height: el.h + 'px', rotate: (el.rot || 0) + 'deg' });
+  const g = document.createElement('img');
+  g.src = m.currentSrc || m.src || ''; if (m.tagName === 'VIDEO') g.src = m.poster || '';
+  const sx = el.w / 2 + r.cx - r.w / 2, sy = el.h / 2 + r.cy - r.h / 2;
+  Object.assign(g.style, { left: sx + 'px', top: sy + 'px', width: r.w + 'px', height: r.h + 'px', outlineWidth: 1.5 / k + 'px' });
+  if (el.filtro && FILTRI_CSS[el.filtro]) g.style.filter = FILTRI_CSS[el.filtro];
+  f.append(g);
+  for (const [d, x, y] of [['nw', sx, sy], ['ne', sx + r.w, sy], ['sw', sx, sy + r.h], ['se', sx + r.w, sy + r.h]]) {
+    const h = document.createElement('div'); h.className = 'inq-man'; h.dataset.inqMan = d;
+    Object.assign(h.style, { left: x + 'px', top: y + 'px', width: 14 / k + 'px', height: 14 / k + 'px', margin: -7 / k + 'px 0 0 ' + -7 / k + 'px', borderWidth: 2 / k + 'px' });
+    f.append(h);
+  }
+  p.append(f);
+}
+function aggiornaInquadraVivo(el) {
+  const n = mappaNodi.get(el.id);
+  if (n) { for (const v of ['--mx', '--my', '--ms']) n.style.removeProperty(v); for (const [kk, v] of cssProps(el)) if (kk.startsWith('--m')) n.style.setProperty(kk, v); }
+  const p = $('#palcoEd'); if (p) p.querySelectorAll('.inq-fantasma').forEach(x => x.remove());
+  disegnaFantasma(el);
+  for (const [kk, v] of [['tx.inquadra.s', (el.inquadra && el.inquadra.s) || 100], ['tx.inquadra.x', +(((el.inquadra && el.inquadra.x) || 0).toFixed(1))], ['tx.inquadra.y', +(((el.inquadra && el.inquadra.y) || 0).toFixed(1))]]) {
+    const i = document.querySelector('#pannello [data-k="' + kk + '"]'); if (i && document.activeElement !== i) i.value = v;
+  }
+}
+// pointerdown in modalità maschera: true se il gesto è stato preso
+function gestoInquadra(e) {
+  const el = elSel();
+  if (!el || el.id !== inquadra) { esciInquadra(); return false; }
+  const pt = puntoPalco(e), lc = locale(el, pt), r = rettFoto(el), man = e.target.closest('[data-inq-man]');
+  const dentroCornice = Math.abs(lc.x) <= el.w / 2 && Math.abs(lc.y) <= el.h / 2;
+  const dentroFoto = r && Math.abs(lc.x - r.cx) <= r.w / 2 && Math.abs(lc.y - r.cy) <= r.h / 2;
+  if (e.target.closest('[data-maniglia]') && !man) return false;   // le maniglie della cornice funzionano come sempre
+  if (!man && !dentroCornice && !dentroFoto) { esciInquadra(); return false; }
+  prepara();
+  const q = el.inquadra || {};
+  gesto = man && r ? { tipo: 'inquadraScala', el, c: { x: r.cx, y: r.cy }, d0: Math.hypot(lc.x - r.cx, lc.y - r.cy) || 1, s0: q.s || 100, mosso: false }
+    : { tipo: 'inquadra', el, lc0: lc, x0: +q.x || 0, y0: +q.y || 0, mosso: false };
+  $('#scena').setPointerCapture(e.pointerId); e.preventDefault();
+  return true;
+}
+function muoviInquadra(e) {
+  const g = gesto, el = g.el, lc = locale(el, puntoPalco(e)), q = el.inquadra || {};
+  if (g.tipo === 'inquadra') el.inquadra = { ...q, s: q.s || 100, x: Math.round((g.x0 + (lc.x - g.lc0.x) / el.w * 100) * 10) / 10, y: Math.round((g.y0 + (lc.y - g.lc0.y) / el.h * 100) * 10) / 10 };
+  else el.inquadra = { ...q, x: q.x || 0, y: q.y || 0, s: Math.round(Math.max(10, Math.min(800, g.s0 * Math.hypot(lc.x - g.c.x, lc.y - g.c.y) / g.d0)) * 10) / 10 };
+  g.mosso = true;
+  aggiornaInquadraVivo(el);
+}
 function puntoPalco(e) {
   const p = $('#palcoEd'), r = $('#scena').getBoundingClientRect();
   return { x: (e.clientX - r.left - +p.dataset.ox) / k, y: (e.clientY - r.top - +p.dataset.oy) / k };
@@ -6266,6 +6353,7 @@ $('#scena').addEventListener('pointerdown', e => {
   }
   if (e.button !== 0) return;
   if (modo) { iniziaTratto(puntoPalco(e)); $('#scena').setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  if (inquadra && gestoInquadra(e)) return;
   const n = e.target.closest('.el'), h = e.target.closest('[data-maniglia]'), hm = e.target.closest('[data-scala-multi]');
   if (n && n.isContentEditable) return;
   if (inRiproduzione) pausa();
@@ -6302,6 +6390,7 @@ $('#scena').addEventListener('pointerdown', e => {
 $('#scena').addEventListener('pointermove', e => {
   if (tratto) return continuaTratto(puntoPalco(e));
   if (!gesto) return;
+  if (gesto.tipo === 'inquadra' || gesto.tipo === 'inquadraScala') return muoviInquadra(e);
   if (gesto.tipo === 'pan') { vista.px = gesto.px + e.clientX - gesto.x0; vista.py = gesto.py + e.clientY - gesto.y0; adattaPalco(); return; }
   if (gesto.tipo === 'riquadro') {
     const a = gesto.pt, b = puntoPalco(e), p = $('#palcoEd');
@@ -6399,6 +6488,7 @@ $('#scena').addEventListener('pointerup', () => {
   if (tratto) return finisciTratto();
   if (!gesto) return;
   if (gesto.tipo === 'pan') { gesto = null; return dopoVista(); }
+  if (gesto.tipo === 'inquadra' || gesto.tipo === 'inquadraScala') { const g = gesto; gesto = null; if (g.mosso) { chiudi(); disegnaTutto(); } return; }
   if (gesto.tipo === 'riquadro') {
     const g = gesto;
     gesto = null;
@@ -6421,7 +6511,8 @@ $('#scena').addEventListener('pointerup', () => {
 $('#scena').addEventListener('dblclick', e => {
   if (modo) return;
   const im = e.target.closest('.el.immagine');
-  if (im) { sel = im.dataset.id; multi = [sel]; return AZIONI.sostituisciImg(); }
+  const sottoI = document.elementFromPoint(e.clientX, e.clientY), imv = im || e.target.closest('.el.video') || (sottoI && sottoI.closest('#palcoEd .el.immagine, #palcoEd .el.video')) || (elSel() && ['immagine', 'video'].includes(elSel().tipo) && e.target.closest('#scena') && !(sottoI && sottoI.closest('.el')) && inquadra ? mappaNodi.get(sel) : null);
+  if (imv) { sel = imv.dataset.id; multi = [sel]; const el2 = slideCorr().elementi.find(x => x.id === sel); if (el2 && el2.tipo === 'immagine' && !el2.src) return AZIONI.sostituisciImg(); return inquadra === sel ? esciInquadra() : entraInquadra(sel); }
   // durante l'anteprima il testo è diviso in lettere o parole: il primo clic la ferma e ricompone il testo,
   // quindi il doppio clic arriva alla scena. Si cerca il testo sotto il puntatore, o quello selezionato.
   const sotto = document.elementFromPoint(e.clientX, e.clientY);
@@ -6587,6 +6678,7 @@ addEventListener('keydown', e => {
   if (foglio) { if (e.key === 'Escape' && !(foglio.id === 'esportaVideo' && statoVideo.lavoro) && !(foglio.id === 'esportaPdf' && statoPdf.lavoro)) { foglio.hidden = true; e.preventDefault(); } return; }
   if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); return apriComandi(); }
   if (mod && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); return impostaTemaUI(document.documentElement.dataset.ui === 'chiaro' ? 'scuro' : 'chiaro'); }
+  if (inquadra && (e.key === 'Escape' || e.key === 'Enter') && !isTyping(e.target)) { e.preventDefault(); return esciInquadra(); }
   if (e.key === 'Escape') {
     if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
     else if (modo) impostaModo(null);
@@ -6643,6 +6735,13 @@ addEventListener('keyup', e => { if (e.key === ' ' && spazioGiu) { spazioGiu = f
 addEventListener('blur', () => { spazioGiu = false; $('#scena').classList.remove('pan'); });
 $('#scena').addEventListener('wheel', e => {
   e.preventDefault();
+  if (inquadra && !(e.ctrlKey || e.metaKey) && elSel() && elSel().id === inquadra) {
+    const el = elSel(), q = el.inquadra || {}, s0 = q.s || 100, s1 = Math.max(10, Math.min(800, s0 * Math.exp(-e.deltaY * 0.004)));
+    clearTimeout(rotellaInq.t); if (!rotellaInq.aperta) { prepara(); rotellaInq.aperta = true; }
+    el.inquadra = { ...q, s: Math.round(s1 * 10) / 10 }; aggiornaInquadraVivo(el);
+    rotellaInq.t = setTimeout(() => { rotellaInq.aperta = false; chiudi(); disegnaTutto(); }, 350);
+    return;
+  }
   const r = $('#scena').getBoundingClientRect();
   if (e.ctrlKey || e.metaKey) zoomA(vista.zoom * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
   else { vista.px -= e.deltaX; vista.py -= e.deltaY; dopoVista(); }
