@@ -3289,7 +3289,12 @@ function adattaPalco() {
   if (!p) return;
   k = kAdatta() * vista.zoom;
   const x = (scena.clientWidth - LW() * k) / 2 + vista.px, y = oy0(k) + vista.py;
-  p.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + k + ')';
+  // ingrandimento con la proprietà CSS zoom e non con transform: scale. Con zoom il browser ridisegna testi e forme
+  // alla risoluzione dello zoom (con scale Safari allarga un'immagine già disegnata e tutto si sgrana).
+  // Le coordinate restano le stesse: posizione (x, y) nella scena e fattore k.
+  p.style.transform = 'none';
+  p.style.zoom = k;
+  p.style.left = x / k + 'px'; p.style.top = y / k + 'px';
   p.dataset.ox = x; p.dataset.oy = y;
   $('#zoomVal').textContent = Math.round(vista.zoom * 100) + '%';
   disegnaRighelli();
@@ -3303,9 +3308,7 @@ function ridipingiNitido() {
   ridipingiNitido.t = setTimeout(() => {
     const p = $('#palcoEd');
     if (!p || gesto || inRiproduzione) return;
-    p.style.display = 'none';
     void p.offsetWidth;
-    p.style.display = '';
   }, 220);
 }
 // zoom tenendo fermo il punto sotto il cursore (cx, cy in coordinate della scena)
