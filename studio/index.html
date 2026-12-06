@@ -1452,7 +1452,7 @@ const GLITCH_SLIDE = [0, 1, 2, 3, 4, 5, 6].map(j => ({
   filter: 'hue-rotate(' + Math.round(caso(j + 5) * 360) + 'deg) saturate(2.5)',
 })).concat([{ clipPath: 'inset(0 0 0 0)', transform: 'none', filter: 'none' }]);
 
-const RELATORE = '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Vista relatore</title><style>' +
+const RELATORE = '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>PowerShow Studio · anteprima</title><style>' +
   'body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#111;color:#eee;display:grid;grid-template-rows:auto 1fr auto;height:100vh}' +
   'header{display:flex;gap:24px;align-items:center;padding:14px 20px;background:#1b1b1f}#t{font:700 34px ui-monospace,monospace;color:#f2a516}' +
   '#n{font-size:20px}main{padding:20px 26px;overflow:auto;font-size:28px;line-height:1.45}#dopo{color:#999;font-size:18px;margin-top:24px}' +
@@ -2702,7 +2702,7 @@ function genera(perMostrare = false, dati = null) {
 function testaDocumento(titolo) {
   const gf = urlGoogle();
   return '<!DOCTYPE html>\n<html lang="it">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-    '<title>' + esc(titolo) + '</title>\n<meta name="generator" content="PowerShow (PRSW)">\n<link rel="stylesheet" href="' + FONT_URL + '">\n' + (gf ? '<link rel="stylesheet" href="' + esc(gf) + '">\n' : '');
+    '<title>PowerShow Studio · anteprima</title>\n<meta name="generator" content="PowerShow (PRSW)">\n<link rel="stylesheet" href="' + FONT_URL + '">\n' + (gf ? '<link rel="stylesheet" href="' + esc(gf) + '">\n' : '');
 }
 function documento(dati = null) {
   const g = genera(false, dati);
@@ -4277,6 +4277,8 @@ pn.addEventListener('click', e => {
   }
   const tf = e.target.closest('[data-togli-font]');
   if (tf) return cambia(() => { doc.fontCaricati.splice(+tf.dataset.togliFont, 1); });
+  const mt = e.target.closest('[data-mtutte]');
+  if (mt) return cambia(() => { for (const s2 of doc.slide) { if (mt.dataset.mtutte === '1') delete s2.senzaMaster; else s2.senzaMaster = true; } });
   const mz = e.target.closest('[data-musica]');
   if (mz) {
     const az = mz.dataset.musica;
@@ -4323,7 +4325,8 @@ pn.addEventListener('input', e => {
   if (t.id === 'formatoSel') cambiaFormato(t.value);
   if (t.dataset.docn) doc[t.dataset.docn] = Math.max(0, numero(t.value));
   if (t.dataset.musvol != null && doc.musica) doc.musica.volume = numero(t.value);
-  if (t.dataset.mst && doc.master) doc.master[t.dataset.mst] = t.dataset.mst === 'da' ? Math.max(1, Math.round(numero(t.value))) : Math.round(numero(t.value));
+  if (t.dataset.mst && doc.master) doc.master[t.dataset.mst] = Math.round(numero(t.value));
+  if (t.dataset.mslide != null) { const s2 = doc.slide[+t.dataset.mslide]; if (s2) { if (t.checked) delete s2.senzaMaster; else s2.senzaMaster = true; } }
   if (t.dataset.a && el) {
     el.anim = { ...el.anim };
     const ch = t.dataset.a;
@@ -7982,7 +7985,7 @@ function elementiResi(s) {
   const m = doc.master;
   if (!m || !m.elementi || !m.elementi.length || s === m || s.senzaMaster || (doc.studio && doc.studio !== 'slide')) return s.elementi;
   const i = doc.slide.indexOf(s);
-  if (i < 0 || i < Math.max(1, +m.da || 1) - 1) return s.elementi;   // il master parte dalla slide «da»
+  if (i < 0) return s.elementi;
   aggiornaConnettori(m);
   // numerazione: la prima slide vale «inizio» (1 di solito, 0 se la copertina non si conta); {tot} è il numero dell'ultima
   const ini = m.inizio == null ? 1 : +m.inizio, N = doc.slide.length, sost = t => String(t).replace(/\{n\}/g, i + ini).replace(/\{tot\}/g, N - 1 + ini).replace(/\{titolo\}/g, doc.titolo || '');
@@ -7996,12 +7999,14 @@ function modificaMaster(v = !inMaster) {
   avviso(v ? 'Master: quello che metti qui compare in tutte le slide' : 'Master chiuso');
 }
 function pannelloMaster() {
-  const da = Math.max(1, +doc.master.da || 1), ini = doc.master.inizio == null ? 1 : +doc.master.inizio;
-  const n = doc.slide.filter((s, i) => !s.senzaMaster && i >= da - 1).length;
+  const ini = doc.master.inizio == null ? 1 : +doc.master.inizio;
+  const n = doc.slide.filter(s => !s.senzaMaster).length;
+  const titoloSlide = s2 => { const t = s2.elementi.find(e => e.tipo === 'testo' && testoPiano(e.testo).trim()); return t ? testoPiano(t.testo).split('\n')[0].slice(0, 28) : ''; };
   return sezione('Master', '<p class="nota" style="margin:0 0 8px">Gli elementi del master compaiono sotto il contenuto di ogni slide (' + n + ' su ' + doc.slide.length + '). Sotto vedi in trasparenza la slide ' + (cur + 1) + ', solo come riferimento.</p>' +
-    '<div class="quattro"><label class="campo"><span class="et">Dalla slide</span><input type="number" data-mst="da" value="' + da + '" min="1" max="' + doc.slide.length + '" step="1"></label>' +
-    '<label class="campo"><span class="et">La prima slide è la n.</span><input type="number" data-mst="inizio" value="' + ini + '" min="0" step="1"></label></div>' +
-    '<p class="nota">«Dalla slide 2» lascia libera la copertina. «La prima slide è la n. 0» fa partire il conteggio da 0: la copertina è la 0, la seconda slide è la 1.</p>' +
+    '<div class="riga" style="margin-top:4px"><span>Slide con il master</span><span class="pulsanti"><button class="mini" data-mtutte="1">Tutte</button><button class="mini" data-mtutte="0">Nessuna</button></span></div>' +
+    '<div class="lista-master" role="group" aria-label="Slide che mostrano il master">' + doc.slide.map((s2, i) => '<label style="display:flex;gap:8px;align-items:center;margin:3px 0"><input type="checkbox" data-mslide="' + i + '"' + (s2.senzaMaster ? '' : ' checked') + '><span>' + (i + 1) + (titoloSlide(s2) ? ' · <span style="color:var(--ui-debole)">' + esc(titoloSlide(s2)) + '</span>' : '') + '</span></label>').join('') + '</div>' +
+    '<div class="quattro" style="margin-top:8px"><label class="campo"><span class="et">La prima slide è la n.</span><input type="number" data-mst="inizio" value="' + ini + '" min="0" step="1"></label></div>' +
+    '<p class="nota">Il numero di pagina conta tutte le slide, anche quelle senza master: con «0» la copertina è la 0 e la seconda slide è la 1.</p>' +
     '<p class="nota">Nei testi puoi scrivere <b>{n}</b> (numero della slide), <b>{tot}</b> (numero dell\'ultima slide) e <b>{titolo}</b> (titolo della presentazione).</p>' +
     '<div class="pulsanti"><button data-az="testoMaster">+ Numero di pagina</button><button class="blu" data-az="fineMaster">Fine</button></div>' +
     '<p class="nota">Per togliere il master da una slide: seleziona la slide, pannello Formato → «Mostra il master».</p>');
