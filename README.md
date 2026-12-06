@@ -80,6 +80,7 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.5 qui sopra r
 - **Contorno e ombra del testo**: contorno di qualsiasi colore, anche «solo contorno» (lettere vuote); ombre morbida, netta, lunga (scia) e rilievo 3D, con colore, lunghezza e direzione.
 - **Sfumature più ricche** per testi, forme e sfondi: lineare, radiale (con centro), conica e mesh a macchie, con un terzo colore in mezzo.
 - **Sfondo statico della slide**: sfumatura, motivo (puntini, righe, diagonali, quadretti, scacchi) con colore, passo e intensità, grana da pellicola e vignettatura.
+- Correzione (da verificare sul Mac): con lo zoom forte il palco poteva restare sgranato; quando lo zoom si ferma ora viene ridisegnato alla risoluzione giusta.
 - **Testo che si ingrandisce in proporzione**: trascinando un angolo del riquadro il testo (e le formule) crescono insieme, con contorno e ombra; trascinando un lato cambia solo la larghezza e il testo va a capo, come in Canva. Con ⌥ l'angolo cambia solo il riquadro.
 - **Scalare un gruppo in proporzione**: con più elementi selezionati (o un gruppo) compaiono le maniglie agli angoli; trascinandole crescono insieme posizioni, misure, testi, angoli, bordi, contorni e ombre (⌥ dal centro).
 - **Palette modificabile dal pannello della slide** (Formato › Slide › Palette): clic su uno dei sei colori del tema per cambiarlo; cambiano tutti gli elementi che lo usano, sia con il nome del colore sia scritto a mano con lo stesso valore (es. #e32400), in tutte le slide, nel master e negli altri studi. ⌘Z annulla anche i colori del tema.

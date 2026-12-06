@@ -3293,6 +3293,20 @@ function adattaPalco() {
   p.dataset.ox = x; p.dataset.oy = y;
   $('#zoomVal').textContent = Math.round(vista.zoom * 100) + '%';
   disegnaRighelli();
+  ridipingiNitido();
+}
+/* Con lo zoom il palco è ingrandito con transform: scale. Mentre lo zoom cambia, il browser tiene il palco come immagine
+   alla vecchia risoluzione e, se nel frattempo non si ridisegna, testi e forme restano sgranati anche da fermi.
+   Quando lo zoom si ferma, si fa ridisegnare il palco alla risoluzione attuale. */
+function ridipingiNitido() {
+  clearTimeout(ridipingiNitido.t);
+  ridipingiNitido.t = setTimeout(() => {
+    const p = $('#palcoEd');
+    if (!p || gesto || inRiproduzione) return;
+    p.style.display = 'none';
+    void p.offsetWidth;
+    p.style.display = '';
+  }, 220);
 }
 // zoom tenendo fermo il punto sotto il cursore (cx, cy in coordinate della scena)
 function zoomA(z, cx, cy) {
