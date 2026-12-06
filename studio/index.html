@@ -432,6 +432,13 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 .liv span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .liv button { padding: 1px 6px; font-size: 11px; background: none; }
 .liv.spento span { opacity: .45; text-decoration: line-through; }
+.liv.gr { grid-template-columns: auto 1fr auto auto auto auto; padding-left: 2px; font-weight: 600; background: color-mix(in srgb, var(--ui-campo) 70%, var(--ui-accento) 8%); }
+.liv.gr .apri { padding: 1px 4px; font-size: 12px; width: 20px; }
+.liv.figlio { margin-left: 18px; }
+.liv input { width: 100%; font: inherit; padding: 1px 4px; }
+.testa-isp input.nome-isp { width: 100%; font: 600 13px var(--ui-font); padding: 4px 6px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: inherit; }
+.testa-isp input.nome-isp:hover { border-color: var(--ui-linea); }
+.testa-isp input.nome-isp:focus { border-color: var(--ui-primario); background: var(--ui-campo); }
 .aiuto-ed { position: fixed; z-index: 60; left: 50%; top: 50%; translate: -50% -50%; max-height: 80vh; overflow: auto; padding: 18px 22px; border-radius: 12px; background: var(--ui-pannello); border: 1px solid var(--ui-linea); box-shadow: 0 30px 80px rgb(0 0 0 / .6); }
 .aiuto-ed[hidden] { display: none; }
 .aiuto-ed table { border-collapse: collapse; }
@@ -3265,7 +3272,7 @@ function prepara() {
   storia.avanti = [];
   storia.aperta = true;
 }
-function chiudi() { sincronizzaGruppo(); storia.aperta = false; salvaPresto(); }
+function chiudi() { sincronizzaGruppo(); for (const s2 of doc.slide || []) compattaGruppi(s2); storia.aperta = false; salvaPresto(); }
 function cambia(fn) { prepara(); fn(); chiudi(); disegnaTutto(); }
 function annulla() { if (!storia.indietro.length) return; storia.avanti.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.indietro.pop()); }
 function ripeti() { if (!storia.avanti.length) return; storia.indietro.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.avanti.pop()); }
@@ -3897,13 +3904,17 @@ function disegnaPannello() {
     filtro = t => sottoFormato === 'disponi' ? SEZ_DISPONI.includes(t) : sottoFormato === 'testo' ? SEZ_TESTO.includes(t) : !SEZ_DISPONI.includes(t) && !SEZ_TESTO.includes(t);
   } else if (inMaster) { h = pannelloMaster(); filtro = () => true; testa = 'Master delle slide'; } else { h = (studio() === 'sito' ? pannelloFascia() : '') + pannelloSlide(slideCorr()); filtro = t => !SEZ_ANIMA_SLIDE.includes(t); testa = studio() === 'sito' ? 'Pagina «' + arch().sito.pagine[arch().sito.pag].nome + '»' : nomeT() + ' ' + (cur + 1); }
   const scroll = pn.scrollTop;
-  pn.innerHTML = '<div class="testa-isp">' + esc(testa) + '</div>' + h;
+  let testaH = esc(testa);
+  if (el && !isMulti() && ispettore !== 'documento') testaH = '<input class="nome-isp" data-nome value="' + esc(el.nome || '') + '" placeholder="' + esc(nomeEl({ ...el, nome: '' })) + '" title="Nome dell\'elemento (anche per Magic Move): clic per cambiarlo" aria-label="Nome dell\'elemento">';
+  else if (gruppoIntero() && ispettore !== 'documento') { const g = elsSel()[0].gruppo; testaH = '<input class="nome-isp" data-nome-gruppo="' + esc(g) + '" value="' + esc(nomeGruppo(slideCorr(), g)) + '" title="Nome del gruppo: clic per cambiarlo" aria-label="Nome del gruppo"><span class="nota" style="margin:0 0 0 6px">' + elsSel().length + ' elementi</span>'; }
+  pn.innerHTML = '<div class="testa-isp">' + testaH + '</div>' + h;
   if (filtro) pn.querySelectorAll('.sezione').forEach(x => { if (!filtro(x.dataset.sez || '')) x.remove(); });
   pn.scrollTop = scroll;
   if (pn.querySelector('#curvaEd')) disegnaCurva();
   if (pn.querySelector('#mappa')) disegnaMappa();
 }
 function nomeEl(el) {
+  if (el.nome) return el.nome;
   const n = { testo: 'Testo', forma: FORME[el.forma || 'rett'] || 'Forma', immagine: el.emoji ? 'Emoji ' + el.emoji : 'Immagine', tracciato: el.icona ? 'Icona' : 'Disegno', formula: 'Formula', connettore: 'Freccia', video: 'Video', audio: 'Audio', incorpora: 'Contenuto incorporato', grafico: 'Grafico', tabella: 'Tabella' }[el.tipo] || el.tipo;
   return n + (el.tipo === 'testo' ? ' · ' + testoPiano(el.testo).split('\n')[0].slice(0, 24) : '');
 }
@@ -4112,7 +4123,7 @@ function pannelloAnima(el) {
     (hv.tipo && hv.tipo !== 'nessuno' ? '<div class="riga"><span>Intensità <span class="valore">' + Math.round((hv.intensita == null ? 1 : hv.intensita) * 100) + '%</span></span><input type="range" data-hov="intensita" min="0.3" max="2.5" step="0.1" value="' + (hv.intensita == null ? 1 : hv.intensita) + '"></div>' +
       riga('Durata ms', '<input type="number" data-hov="durata" value="' + (hv.durata || 250) + '" step="50" min="50">') : '') +
     '<p class="nota">Funziona in tutti gli studi: si vede in ▶ Riproduci e nei file esportati. Sul telefono non c\'è il mouse, quindi non appare.</p>');
-  h += sezione('Magic Move', riga('Nome', '<input data-nome value="' + esc(el.id) + '">') +
+  h += sezione('Magic Move', riga('Nome', '<input data-nome value="' + esc(el.nome || el.id) + '">') +
     '<p class="nota">Lo stesso nome nella slide successiva + transizione Magic Move = l\'elemento si trasforma tra le due slide. Il modo più semplice: duplica la slide e modifica la copia.</p>');
   return h;
 }
@@ -4141,13 +4152,28 @@ function pannelloSlide(s) {
     riga('Sfalsa ms', '<input type="number" id="corSfalsa" value="140" step="20" min="0">') +
     riga('Entrata', '<select id="corEntrata">' + opzioni({ '': 'Lascia quelle attuali', ...NOMI_PRESET }, '') + '</select>') +
     '<div class="pulsanti"><button data-az="coreografia">Applica coreografia</button></div>');
-  h += sezione('Livelli', '<div class="livelli">' + [...s.elementi].reverse().map(e => {
-    const nome = e.tipo === 'testo' ? (e.testo || '').slice(0, 26) : ({ forma: FORME[e.forma || 'rett'], immagine: '🖼 Immagine', tracciato: '✎ Tracciato', video: '🎬 Video', audio: '🔊 ' + (e.nome || 'Audio'), incorpora: '🌐 Incorporato', grafico: '📊 Grafico', tabella: '▦ Tabella' }[e.tipo] || e.tipo);
-    return '<div class="liv' + (e.nascosto ? ' spento' : '') + (e.id === sel ? ' sel' : '') + '" data-liv="sel" data-id="' + esc(e.id) + '"><span title="' + esc(e.id) + '">' + esc(nome) + '</span>' +
+  const rigaLiv = (e, figlio) => {
+    const nome = e.nome || (e.tipo === 'testo' ? (e.testo || '').slice(0, 26) : ({ forma: FORME[e.forma || 'rett'], immagine: e.emoji ? e.emoji + ' Emoji' : '🖼 Immagine', tracciato: '✎ Tracciato', video: '🎬 Video', audio: '🔊 Audio', incorpora: '🌐 Incorporato', grafico: '📊 Grafico', tabella: '▦ Tabella' }[e.tipo] || e.tipo));
+    return '<div class="liv' + (figlio ? ' figlio' : '') + (e.nascosto ? ' spento' : '') + (ids().includes(e.id) ? ' sel' : '') + '" data-liv="sel" data-id="' + esc(e.id) + '"><span data-rin-el="' + esc(e.id) + '" title="Doppio clic per rinominare">' + esc(nome) + '</span>' +
       '<button data-liv="vis" data-id="' + esc(e.id) + '" title="' + (e.nascosto ? 'Mostra' : 'Nascondi (non viene esportato)') + '">' + (e.nascosto ? '◌' : '👁') + '</button>' +
       '<button data-liv="lock" data-id="' + esc(e.id) + '" title="Blocca / sblocca">' + (e.bloccato ? '🔒' : '🔓') + '</button>' +
       '<button data-liv="su" data-id="' + esc(e.id) + '" title="Più in alto">↑</button><button data-liv="giu" data-id="' + esc(e.id) + '" title="Più in basso">↓</button></div>';
-  }).join('') + '</div>' + (s.elementi.length ? '' : '<p class="nota">Nessun elemento in questa slide.</p>'));
+  };
+  const rov = [...s.elementi].reverse(), righe = [];
+  for (let i = 0; i < rov.length;) {
+    const e = rov[i];
+    if (!e.gruppo) { righe.push(rigaLiv(e)); i++; continue; }
+    let j = i; while (j < rov.length && rov[j].gruppo === e.gruppo) j++;
+    const mem = rov.slice(i, j), g = e.gruppo, chiuso = gruppiChiusi.has(g), tuttiSel = mem.every(m => ids().includes(m.id)), nasc = mem.every(m => m.nascosto), blocc = mem.every(m => m.bloccato);
+    righe.push('<div class="liv gr' + (nasc ? ' spento' : '') + (tuttiSel ? ' sel' : '') + '" data-liv="gsel" data-g="' + esc(g) + '"><button class="apri" data-liv="gapri" data-g="' + esc(g) + '" aria-expanded="' + !chiuso + '" title="' + (chiuso ? 'Apri' : 'Chiudi') + ' il gruppo">' + (chiuso ? '▸' : '▾') + '</button>' +
+      '<span data-rin-g="' + esc(g) + '" title="Doppio clic per rinominare">' + esc(nomeGruppo(s, g)) + ' <span style="font-weight:400;color:var(--ui-debole)">· ' + mem.length + '</span></span>' +
+      '<button data-liv="gvis" data-g="' + esc(g) + '" title="' + (nasc ? 'Mostra il gruppo' : 'Nascondi il gruppo') + '">' + (nasc ? '◌' : '👁') + '</button>' +
+      '<button data-liv="glock" data-g="' + esc(g) + '" title="Blocca / sblocca il gruppo">' + (blocc ? '🔒' : '🔓') + '</button>' +
+      '<button data-liv="gsu" data-g="' + esc(g) + '" title="Gruppo più in alto">↑</button><button data-liv="ggiu" data-g="' + esc(g) + '" title="Gruppo più in basso">↓</button></div>');
+    if (!chiuso) for (const m of mem) righe.push(rigaLiv(m, true));
+    i = j;
+  }
+  h += sezione('Livelli', '<div class="livelli">' + righe.join('') + '</div>' + (s.elementi.length ? '<p class="nota">Doppio clic su un nome per rinominarlo. I gruppi restano uniti: ↑ ↓ li spostano interi.</p>' : '<p class="nota">Nessun elemento in questa slide.</p>'));
   h += sezione('Note del relatore', '<textarea data-note placeholder="Cosa dire su questa slide">' + esc(s.note || '') + '</textarea>');
   h += '<div class="sezione"><div class="pulsanti"><button data-az="provaSlide">▶ Prova la slide</button><button data-az="duplicaSlide">Duplica</button><button data-az="eliminaSlide">Elimina</button>' +
     (doc.tela ? '' : '<button data-az="tuttiTransizione">Transizione a tutte</button>') + '</div></div>';
@@ -4325,6 +4351,25 @@ function disponi(tipo) {
 }
 
 const pn = $('#pannello');
+const gruppiChiusi = new Set();
+pn.addEventListener('dblclick', e => {
+  const sp = e.target.closest('[data-rin-el], [data-rin-g]');
+  if (!sp) return;
+  e.preventDefault(); clearTimeout(gruppiChiusi.t);
+  const g = sp.dataset.rinG, el = g ? null : slideCorr().elementi.find(x => x.id === sp.dataset.rinEl);
+  const inp = document.createElement('input');
+  inp.value = g ? nomeGruppo(slideCorr(), g) : (el && (el.nome || sp.textContent)) || '';
+  sp.replaceWith(inp); inp.focus(); inp.select();
+  let fatto = false;
+  const fine = ok => {
+    if (fatto) return; fatto = true;
+    if (!ok) return disegnaPannello();
+    if (g) { const v = inp.value.trim(); return cambia(() => { const s2 = slideCorr(); s2.nomiGruppi = { ...(s2.nomiGruppi || {}) }; if (v) s2.nomiGruppi[g] = v; else delete s2.nomiGruppi[g]; }); }
+    if (el) rinomina(inp.value, el); else disegnaPannello();
+  };
+  inp.addEventListener('keydown', k => { if (k.key === 'Enter') { k.preventDefault(); fine(true); } if (k.key === 'Escape') { k.preventDefault(); k.stopPropagation(); fine(false); } });
+  inp.addEventListener('blur', () => fine(true));
+});
 pn.addEventListener('click', e => {
   const ch = e.target.closest('[data-chiudi]');
   if (ch) {
@@ -4361,16 +4406,26 @@ pn.addEventListener('click', e => {
     else elSel()[c.dataset.col] = c.dataset.v;
   });
   const lv = e.target.closest('[data-liv]');
+  if (lv && lv.dataset.g) {
+    const g = lv.dataset.g, s2 = slideCorr(), mem = s2.elementi.filter(x => x.gruppo === g), az = lv.dataset.liv;
+    if (!mem.length) return;
+    if (az === 'gapri') { if (gruppiChiusi.has(g)) gruppiChiusi.delete(g); else gruppiChiusi.add(g); return disegnaPannello(); }
+    if (az === 'gsel') { clearTimeout(gruppiChiusi.t); gruppiChiusi.t = setTimeout(() => { multi = mem.map(x => x.id); sel = multi[multi.length - 1]; disegnaTutto(); }, 260); return; }   // attende un eventuale doppio clic (rinomina)
+    return cambia(() => {
+      if (az === 'gvis') { const v = !mem.every(x => x.nascosto); for (const x of mem) x.nascosto = v; }
+      if (az === 'glock') { const v = !mem.every(x => x.bloccato); for (const x of mem) x.bloccato = v; }
+      if (az === 'gsu' || az === 'ggiu') spostaLivelli(s2, new Set(mem.map(x => x.id)), az === 'gsu' ? 1 : -1);
+    });
+  }
   if (lv) {
     const a = slideCorr().elementi, i = a.findIndex(x => x.id === lv.dataset.id), el = a[i];
     if (!el) return;
     const az = lv.dataset.liv;
-    if (az === 'sel') { seleziona(el.id, { aggiungi: e.shiftKey, singolo: true }); if (!isMulti()) schedaPannello = 'stile'; return disegnaTutto(); }
+    if (az === 'sel') { const sh = e.shiftKey; clearTimeout(gruppiChiusi.t); gruppiChiusi.t = setTimeout(() => { seleziona(el.id, { aggiungi: sh, singolo: true }); if (!isMulti()) schedaPannello = 'stile'; disegnaTutto(); }, 260); return; }
     return cambia(() => {
       if (az === 'vis') el.nascosto = !el.nascosto;
       if (az === 'lock') el.bloccato = !el.bloccato;
-      if (az === 'su' && i < a.length - 1) a.splice(i + 1, 0, a.splice(i, 1)[0]);
-      if (az === 'giu' && i > 0) a.splice(i - 1, 0, a.splice(i, 1)[0]);
+      if (az === 'su' || az === 'giu') spostaLivelli(slideCorr(), new Set([el.id]), az === 'su' ? 1 : -1);
     });
   }
   const tf = e.target.closest('[data-togli-font]');
@@ -4496,18 +4551,58 @@ pn.addEventListener('change', e => {
   if (t.dataset.multi === 'entrata') { if (t.value) { cambia(() => { for (const x of elsSel()) x.anim = { durata: 800, ...x.anim, entrata: t.value }; }); AZIONI.provaMulti(); } return; }
   if (t.id && t.id.startsWith('cor')) return;
   if (t.hasAttribute('data-nome')) return rinomina(t.value);
+  if (t.dataset.nomeGruppo) { const g = t.dataset.nomeGruppo, v = t.value.trim(); return cambia(() => { const s2 = slideCorr(); s2.nomiGruppi = { ...(s2.nomiGruppi || {}) }; if (v) s2.nomiGruppi[g] = v; else delete s2.nomiGruppi[g]; }); }
   chiudi();
   disegnaTutto();
   if (t.dataset.a && t.dataset.a !== 'audio' || t.dataset.loop || t.dataset.perc || t.dataset.molla) provaElemento(elSel());
 });
 // aggiornamento leggero mentre si scrive nei campi
 function aggiornaElemento() { disegnaPalco(); disegnaBasso(); }
-function rinomina(nome) {
-  nome = nome.trim().replace(/[^\w-]/g, '-');
-  const el = elSel();
-  if (!nome || nome === el.id) return disegnaPannello();
-  if (slideCorr().elementi.some(e => e.id === nome)) { avviso('In questa slide c\'è già un elemento con quel nome'); return disegnaPannello(); }
-  cambia(() => { el.id = nome; sel = nome; });
+// il nome si vede nei livelli e nel pannello; da lui deriva l'identificativo usato da Magic Move e dal codice
+function idDaNome(t) { return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, ''); }
+function rinomina(nome, el = elSel()) {
+  if (!el) return;
+  const testo = nome.trim(), vecchio = el.id;
+  if (!testo) { if (el.nome) cambia(() => { delete el.nome; }); else disegnaPannello(); return; }
+  const id = idDaNome(testo) || vecchio;
+  if (id !== vecchio && slideCorr().elementi.some(e => e.id === id)) { avviso('In questa slide c\'è già un elemento con il nome «' + testo + '»'); return disegnaPannello(); }
+  if (testo === el.nome && id === vecchio) return;
+  cambia(() => {
+    el.nome = testo;
+    if (id === vecchio) return;
+    el.id = id;
+    for (const e of slideCorr().elementi) { if (e.da === vecchio) e.da = id; if (e.a === vecchio) e.a = id; }   // frecce collegate
+    multi = multi.map(x => x === vecchio ? id : x); if (sel === vecchio) sel = id;
+  });
+}
+function nomeGruppo(s, g) {
+  if (s.nomiGruppi && s.nomiGruppi[g]) return s.nomiGruppi[g];
+  const ordine = [...new Set(s.elementi.filter(e => e.gruppo).map(e => e.gruppo))];
+  return 'Gruppo ' + (ordine.indexOf(g) + 1);
+}
+// i membri di un gruppo stanno sempre vicini nei livelli, all'altezza del membro più in alto
+function compattaGruppi(s) {
+  const a = s.elementi, ultimo = new Map();
+  a.forEach((e, i) => { if (e.gruppo) ultimo.set(e.gruppo, i); });
+  if (!ultimo.size) return;
+  const out = [];
+  a.forEach((e, i) => { if (!e.gruppo) out.push(e); else if (ultimo.get(e.gruppo) === i) out.push(...a.filter(x => x.gruppo === e.gruppo)); });
+  if (out.some((e, i) => e !== a[i])) s.elementi = out;
+}
+// sposta di un livello: un gruppo si muove tutto insieme; un membro scelto da solo si muove dentro il suo gruppo
+function spostaLivelli(sl, scelti, dir) {
+  const a = sl.elementi, pres = a.filter(e => scelti.has(e.id));
+  if (!pres.length) return;
+  const g = pres[0].gruppo;
+  if (g && pres.every(e => e.gruppo === g) && pres.length < a.filter(e => e.gruppo === g).length) {
+    for (const el of dir > 0 ? [...pres].reverse() : pres) { const i = a.indexOf(el), j = i + dir; if (a[j] && a[j].gruppo === g && !scelti.has(a[j].id)) a.splice(j, 0, a.splice(i, 1)[0]); }
+    return;
+  }
+  const bl = [];
+  for (const e of a) { const u = bl[bl.length - 1]; if (e.gruppo && u && u[0].gruppo === e.gruppo) u.push(e); else bl.push([e]); }
+  const preso = b => b.some(e => scelti.has(e.id)), idx = bl.map((_, k) => k);
+  for (const k of dir > 0 ? idx.reverse() : idx) { const j = k + dir; if (preso(bl[k]) && j >= 0 && j < bl.length && !preso(bl[j])) [bl[k], bl[j]] = [bl[j], bl[k]]; }
+  sl.elementi = bl.flat();
 }
 
 /* ---------------------------------------------------------------- pannello in basso: timeline e codice */
@@ -5945,14 +6040,15 @@ const PROP_STILE = ['neon', 'coloreNeon', 'arrot', 'latiCurva', 'colore', 'fondo
 function ordine(dove) {
   cambia(() => {
     const a = slideCorr().elementi, sel2 = new Set(ids()), presi = a.filter(e => sel2.has(e.id)), resto = a.filter(e => !sel2.has(e.id));
-    if (dove === 'primo') slideCorr().elementi = [...resto, ...presi];
-    if (dove === 'fondo') slideCorr().elementi = [...presi, ...resto];
-    if (dove === 'avanti' || dove === 'dietro') {
-      for (const el of (dove === 'avanti' ? [...presi].reverse() : presi)) {
-        const i = a.indexOf(el), j = dove === 'avanti' ? i + 1 : i - 1;
-        if (j >= 0 && j < a.length && !sel2.has(a[j].id)) a.splice(j, 0, a.splice(i, 1)[0]);
-      }
+    const g = presi[0] && presi[0].gruppo, dentro = g && presi.every(e => e.gruppo === g) && presi.length < a.filter(e => e.gruppo === g).length;
+    if (dentro && (dove === 'primo' || dove === 'fondo')) {   // un membro da solo: in cima o in fondo al suo gruppo
+      const mem = a.filter(e => e.gruppo === g), altri = mem.filter(e => !sel2.has(e.id)), nuovo = dove === 'primo' ? [...altri, ...presi] : [...presi, ...altri], i0 = a.indexOf(mem[0]);
+      a.splice(i0, mem.length, ...nuovo); return;
     }
+    const tutti = new Set(a.filter(e => sel2.has(e.id) || (e.gruppo && presi.some(p => p.gruppo === e.gruppo))).map(e => e.id));
+    if (dove === 'primo') slideCorr().elementi = [...a.filter(e => !tutti.has(e.id)), ...a.filter(e => tutti.has(e.id))];
+    if (dove === 'fondo') slideCorr().elementi = [...a.filter(e => tutti.has(e.id)), ...a.filter(e => !tutti.has(e.id))];
+    if (dove === 'avanti' || dove === 'dietro') spostaLivelli(slideCorr(), sel2, dove === 'avanti' ? 1 : -1);
   });
 }
 function apriMenuCtx(x, y, voci) {
@@ -6240,7 +6336,7 @@ const AZIONI = {
   zoomPiu: () => zoomA(vista.zoom * 1.25),
   zoomMeno: () => zoomA(vista.zoom / 1.25),
   zoomAdatta: () => { vista.zoom = 1; vista.px = 0; vista.py = 0; dopoVista(); },
-  raggruppa: () => { if (!isMulti()) return avviso('Seleziona almeno due elementi (⇧ clic o riquadro)'); const g = nuovoId('g'); cambia(() => { for (const x of elsSel()) x.gruppo = g; }); avviso('Raggruppati: un clic seleziona tutto il gruppo, ⌘ clic un elemento solo'); },
+  raggruppa: () => { if (!isMulti()) return avviso('Seleziona almeno due elementi (⇧ clic o riquadro)'); const g = nuovoId('g'); cambia(() => { for (const x of elsSel()) x.gruppo = g; const s2 = slideCorr(), n = new Set(s2.elementi.filter(e => e.gruppo).map(e => e.gruppo)).size; s2.nomiGruppi = { ...(s2.nomiGruppi || {}), [g]: 'Gruppo ' + n }; }); avviso('Raggruppati: un clic seleziona tutto il gruppo, ⌘ clic un elemento solo'); },
   animaGruppo: () => { if (!gruppoIntero()) return; prepara(); sincronizzaGruppo(true); chiudi(); disegnaTutto(); AZIONI.provaMulti(); },
   separa: () => { if (!elsSel().some(x => x.gruppo)) return; cambia(() => { for (const x of elsSel()) { delete x.gruppo; if (x.anim) delete x.anim.gruppo; } }); avviso('Gruppo separato'); },
   eliminaMulti: () => eliminaSel(),
