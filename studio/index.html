@@ -1067,6 +1067,7 @@ function testiDi(el) {
 }
 // spezza il testo in lettere o parole senza perdere grassetti, colori ed elenchi
 function dividi(el, modo) {
+  if (el.querySelector(':scope > svg.tc')) return [el];   // il testo curvo si anima tutto insieme
   if (modo === 'righe') { const r = [...el.querySelectorAll('.rg')]; return r.length ? r : [el]; }
   if (el.dataset.diviso === modo) return [...el.querySelectorAll('.pz')];
   ricomponi(el);
@@ -1946,6 +1947,7 @@ const CSS_ELEMENTI = [
   '.el.incorpora .ph, .el.video .ph { display: grid; place-items: center; width: 100%; height: 100%; background: #0008; color: #fff; font: 600 28px system-ui, sans-serif; text-align: center; padding: 20px; }',
   '.el.audio { display: flex; align-items: center; justify-content: center; gap: .4em; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font: 600 22px system-ui, sans-serif; overflow: hidden; }',
   '.el.grafico .gr { display: flex; width: 100%; height: 100%; gap: .6em; }',
+  '.el.testo > svg.tc { display: block; overflow: visible; } .el.testo > svg.tc text { font: inherit; letter-spacing: inherit; text-transform: inherit; }',
   '.el.prsw-ritmo { scale: calc(1 + var(--prsw-battito, 0) * var(--ritmo, .06)); }',
   '.gr-torta { align-items: center; gap: 1em; }',
   '.gr-torta svg { height: 100%; aspect-ratio: 1; flex: none; max-width: 58%; overflow: visible; }',
@@ -2030,6 +2032,44 @@ const SFONDI = { nessuno: 'Nessuno', plasma: 'Plasma (shader)', nebbia: 'Nebbia 
 function inlineMd(s) {
   return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)([^*]+?)\*(?!\*)/g, '$1<i>$2</i>')
     .replace(/==(.+?)==/g, '<mark>$1</mark>').replace(/\[\[(.+?)\]\]/g, '<span class="acc">$1</span>');
+}
+const curvo = el => !!(el && el.tipo === 'testo' && el.curva && el.curva.tipo && el.curva.tipo !== 'nessuna');
+let contaCurve = 0;
+function contenutoTesto(el) { return curvo(el) ? svgTestoCurvo(el) : htmlTesto(el.testo); }
+function percorsoCurva(el) {
+  const c = el.curva, w = el.w, h = el.h;
+  if (c.tipo === 'arco') {
+    const p = (c.piega == null ? 50 : c.piega) / 100, base = p >= 0 ? h * .82 : h * .3, picco = base - p * h * 1.3;
+    return { d: 'M0 ' + base.toFixed(1) + ' Q' + (w / 2) + ' ' + picco.toFixed(1) + ' ' + w + ' ' + base.toFixed(1), via: 50 };
+  }
+  if (c.tipo === 'cerchio') {
+    const pad = c.dentro ? 0 : el.dim * .15, rx = Math.max(10, w / 2 - pad), ry = Math.max(10, h / 2 - pad), cx = w / 2, cy = h / 2;
+    const giro = 'A' + rx + ' ' + ry + ' 0 1 1 ' + (cx + rx) + ' ' + cy + ' A' + rx + ' ' + ry + ' 0 1 1 ' + (cx - rx) + ' ' + cy;
+    return { d: 'M' + (cx - rx) + ' ' + cy + ' ' + giro + ' ' + giro + ' ' + giro, via: 100 / 3 + 100 / 12, chiuso: true };   // tre giri: il testo sta nel giro di mezzo e può scorrere senza tagliarsi
+  }
+  if (c.tipo === 'onda') {
+    const n = Math.max(1, Math.round(c.onde || 2)), A = (c.ampiezza == null ? 30 : c.ampiezza) / 100 * h / 2, cy = h / 2, mezza = w / n / 2;
+    let d = 'M0 ' + cy;
+    for (let i = 0; i < n * 2; i++) { const y = (cy + (i % 2 ? 1.33 * A : -1.33 * A)).toFixed(1); d += ' C' + (mezza * i + mezza / 3).toFixed(1) + ' ' + y + ' ' + (mezza * i + 2 * mezza / 3).toFixed(1) + ' ' + y + ' ' + (mezza * (i + 1)).toFixed(1) + ' ' + cy; }   // curve cubiche: l'onda resta morbida dove cambia verso
+    return { d, via: 50 };
+  }
+  if (c.tipo === 'tracciato' && c.d) return { d: c.d, via: 50, scala: [w / ((c.vb || [w])[0] || w), h / ((c.vb || [0, h])[1] || h)] };
+  return { d: 'M0 ' + h / 2 + ' L' + w + ' ' + h / 2, via: 50 };
+}
+function svgTestoCurvo(el) {
+  const c = el.curva, id = 'tc' + (++contaCurve), q = percorsoCurva(el), via = q.via + (+c.partenza || 0) * (q.chiuso ? 1 / 3 : 1);
+  const sf = el.sfumatura && el.sfumatura.on ? el.sfumatura : null, ct = el.contorno && +el.contorno.spessore > 0 ? el.contorno : null;
+  let defs = '<path id="' + id + '" d="' + q.d + '"' + (q.scala ? ' transform="scale(' + q.scala[0].toFixed(4) + ' ' + q.scala[1].toFixed(4) + ')"' : '') + ' fill="none"/>', riemp = ct && ct.solo ? 'none' : 'currentColor';
+  if (sf && !(ct && ct.solo)) {
+    const a = ((sf.angolo == null ? 135 : sf.angolo) - 90) * Math.PI / 180, x = Math.cos(a) / 2, y = Math.sin(a) / 2, st = [sf.a || 'accento', ...(sf.c ? [sf.c] : []), sf.b || 'accento2'];
+    const stop = st.map((k, i) => '<stop offset="' + (i / (st.length - 1)) + '" stop-color="' + colore(k) + '"/>').join('');
+    defs += sf.tipo === 'radiale' ? '<radialGradient id="' + id + 'g">' + stop + '</radialGradient>' : '<linearGradient id="' + id + 'g" x1="' + (.5 - x) + '" y1="' + (.5 - y) + '" x2="' + (.5 + x) + '" y2="' + (.5 + y) + '">' + stop + '</linearGradient>';
+    riemp = 'url(#' + id + 'g)';
+  }
+  const tratto = ct ? ' stroke="' + colore(ct.colore || 'accento') + '" stroke-width="' + ct.spessore + '" paint-order="stroke" stroke-linejoin="round"' : '';
+  const scorre = +c.scorre > 0 ? '<animate attributeName="startOffset" from="' + (q.chiuso ? via : -60) + '%" to="' + (q.chiuso ? via + 100 / 3 : 110) + '%" dur="' + c.scorre + 's" repeatCount="indefinite"/>' : '';
+  return '<svg class="tc" viewBox="0 0 ' + el.w + ' ' + el.h + '" width="100%" height="100%" overflow="visible" role="img" aria-label="' + esc(testoPiano(el.testo)) + '"><defs>' + defs + '</defs>' +
+    '<text fill="' + riemp + '"' + tratto + '><textPath href="#' + id + '" startOffset="' + via + '%" text-anchor="middle"' + (c.dentro ? ' dominant-baseline="hanging"' : '') + '>' + esc(testoPiano(el.testo).replace(/\n+/g, ' ')) + scorre + '</textPath></text></svg>';
 }
 function htmlTesto(t) {
   return String(t || '').split('\n').map(r => {
@@ -2380,13 +2420,33 @@ function avviso(t) {
 function suggerisci(t) { const s = $('#suggerimento'); s.textContent = t || ''; s.hidden = !t; }
 
 /* ---------------------------------------------------------------- dal modello agli stili e agli attributi */
+function cssSfumatura(sf) {
+  const A = colore(sf.a || 'accento'), B = colore(sf.b || 'accento2'), C = sf.c ? colore(sf.c) : null, lista = [A, ...(C ? [C] : []), B].join(', '), ang = sf.angolo == null ? 135 : sf.angolo;
+  if (sf.tipo === 'radiale') return 'radial-gradient(circle at ' + (sf.cx == null ? 50 : sf.cx) + '% ' + (sf.cy == null ? 50 : sf.cy) + '%, ' + lista + ')';
+  if (sf.tipo === 'conica') return 'conic-gradient(from ' + ang + 'deg at ' + (sf.cx == null ? 50 : sf.cx) + '% ' + (sf.cy == null ? 50 : sf.cy) + '%, ' + lista + ', ' + A + ')';
+  if (sf.tipo === 'mesh') return 'radial-gradient(at 12% 18%, ' + A + ' 0, transparent 58%), radial-gradient(at 88% 25%, ' + B + ' 0, transparent 55%), radial-gradient(at 45% 95%, ' + (C || A) + ' 0, transparent 60%), radial-gradient(at 70% 70%, ' + B + ' 0, transparent 50%), linear-gradient(' + ang + 'deg, ' + A + ', ' + B + ')';
+  return 'linear-gradient(' + ang + 'deg, ' + lista + ')';
+}
+// ombre del testo: morbida, netta, lunga (scia piena) e 3D (spessore a strati)
+function ombreTesto(o) {
+  const L = Math.max(1, +o.lunghezza || 20), a = (o.angolo == null ? 45 : o.angolo) * Math.PI / 180, dx = Math.cos(a), dy = Math.sin(a), c = colore(o.colore || 'accento');
+  if (o.tipo === 'morbida') return ['0 ' + (L / 3).toFixed(1) + 'px ' + L + 'px color-mix(in srgb, ' + c + ' 55%, transparent)'];
+  if (o.tipo === 'netta') return [(dx * L / 3).toFixed(1) + 'px ' + (dy * L / 3).toFixed(1) + 'px 0 ' + c];
+  const n = Math.min(80, Math.round(o.tipo === '3d' ? L / 2 : L)), out = [];
+  for (let i = 1; i <= n; i++) {
+    const t = o.tipo === '3d' ? i : i, col = o.tipo === '3d' ? 'color-mix(in srgb, ' + c + ' ' + Math.round(100 - i / n * 45) + '%, #000)' : c;
+    out.push((dx * t).toFixed(1) + 'px ' + (dy * t).toFixed(1) + 'px 0 ' + col);
+  }
+  if (o.tipo === '3d') out.push((dx * n * 1.4).toFixed(1) + 'px ' + (dy * n * 1.4).toFixed(1) + 'px ' + n + 'px rgb(0 0 0 / .35)');
+  return out;
+}
 function cssProps(el) {
   const p = [['left', el.x + 'px'], ['top', el.y + 'px'], ['width', el.w + 'px'], ['height', el.h + 'px']];
   if (el.rot) p.push(['rotate', el.rot + 'deg']);
   if (el.z) { const f = (el.z * -0.06).toFixed(2); p.push(['translate', 'calc(var(--mx, 0) * ' + f + 'px) calc(var(--my, 0) * ' + f + 'px) ' + el.z + 'px']); }
   if (el.opacita != null && el.opacita < 1) p.push(['opacity', el.opacita]);
   const sf = el.sfumatura && el.sfumatura.on ? el.sfumatura : null;
-  const grad = sf ? (sf.tipo === 'radiale' ? 'radial-gradient(circle, ' : 'linear-gradient(' + (sf.angolo == null ? 135 : sf.angolo) + 'deg, ') + colore(sf.a || 'accento') + ', ' + colore(sf.b || 'accento2') + ')' : null;
+  const grad = sf ? cssSfumatura(sf) : null;
   const ff = el.font && el.font.startsWith('f:') ? famiglia(el.font.slice(2)) : 'var(--f-' + (el.font || 'corpo') + ')';
   if (el.tipo === 'testo') {
     p.push(['font-family', ff], ['font-size', el.dim + 'px'], ['font-weight', el.peso || 400],
@@ -2420,6 +2480,18 @@ function cssProps(el) {
   }
   if (el.ombra) p.push(['box-shadow', '0 30px 70px rgb(0 0 0 / .35)']);
   if (el.neon > 0) p.push(...cssNeon(el));
+  if (el.tipo === 'testo') {
+    const ct = el.contorno && +el.contorno.spessore > 0 ? el.contorno : null;
+    if (ct) {
+      p.push(['-webkit-text-stroke', ct.spessore + 'px ' + colore(ct.colore || 'accento')], ['paint-order', 'stroke fill']);
+      if (ct.solo) { const k = p.findIndex(q => q[0] === 'color'); if (k >= 0) p[k] = ['color', 'transparent']; }
+    }
+    if (el.ombraT && el.ombraT.tipo && el.ombraT.tipo !== 'nessuna') {
+      const k = p.findIndex(q => q[0] === 'text-shadow'), lista = ombreTesto(el.ombraT).join(', ');
+      if (k >= 0) p[k] = ['text-shadow', p[k][1] + ', ' + lista]; else p.push(['text-shadow', lista]);
+    }
+    if (curvo(el)) p.push(['overflow', 'visible']);
+  }
   if (el.fusione && el.fusione !== 'normal') p.push(['mix-blend-mode', el.fusione]);
   for (const c of stileExtraCoppie(el.stileExtra)) p.push(c);
   return p;
@@ -2434,7 +2506,7 @@ function coloreNeonBase(el) {
 function cssNeon(el) {
   const c = colore(coloreNeonBase(el)), k = Math.max(0, Math.min(100, +el.neon || 0)) / 50;
   const m = pct => 'color-mix(in srgb, ' + c + ' ' + pct + '%, transparent)', r = v => Math.max(1, Math.round(v * k)) + 'px';
-  if (el.tipo === 'testo' || el.tipo === 'formula')
+  if ((el.tipo === 'testo' && !curvo(el)) || el.tipo === 'formula')
     return [['text-shadow', '0 0 ' + r(3) + ' ' + m(95) + ', 0 0 ' + r(10) + ' ' + m(80) + ', 0 0 ' + r(24) + ' ' + m(60) + ', 0 0 ' + r(54) + ' ' + m(38)]];
   if (el.tipo === 'forma' || el.tipo === 'immagine' || el.tipo === 'video')
     return [['box-shadow', '0 0 ' + r(5) + ' ' + m(95) + ', 0 0 ' + r(18) + ' ' + m(70) + ', 0 0 ' + r(46) + ' ' + m(42) + ', inset 0 0 ' + r(12) + ' ' + m(50)]];
@@ -2499,7 +2571,7 @@ function nodoEl(el, opz) {
   d.className = 'el ' + el.tipo + (el.nascosto ? ' nascosto' : '') + (el.tipo === 'tabella' && el.zebra !== false ? ' zebra' : '');
   for (const [k, v] of Object.entries(attrsEl(el))) d.dataset[k] = v;
   for (const [k, v] of cssProps(el)) d.style.setProperty(k, v);
-  if (el.tipo === 'testo') d.innerHTML = htmlTesto(el.testo);
+  if (el.tipo === 'testo') d.innerHTML = contenutoTesto(el);
   if (el.tipo === 'tabella') d.innerHTML = htmlTabella(el);
   if (el.tipo === 'immagine') {
     if (!el.src) d.innerHTML = '<div class="ph">🖼 Trascina qui una foto<br>o doppio clic</div>';
@@ -2511,12 +2583,33 @@ function nodoEl(el, opz) {
   return d;
 }
 function varsTema(t) { return [...TOKEN.map(k => ['--' + k, t[k]]), ['--f-titoli', t.titoli], ['--f-corpo', t.corpo]]; }
+function sfondoStatico(s) {
+  const img = [], dim = [];
+  if (s.vignetta > 0) { img.push('radial-gradient(ellipse at center, transparent 45%, rgb(0 0 0 / ' + (s.vignetta / 100 * .85).toFixed(2) + ') 100%)'); dim.push('100% 100%'); }
+  const m = s.motivo;
+  if (m && m.tipo && m.tipo !== 'nessuno') {
+    const c = 'color-mix(in srgb, ' + colore(m.colore || 'testo') + ' ' + Math.round((m.opacita == null ? 15 : m.opacita)) + '%, transparent)', S = Math.max(8, +m.scala || 40), sp = Math.max(1, S / 28).toFixed(1);
+    if (m.tipo === 'puntini') { img.push('radial-gradient(' + c + ' ' + (S / 9).toFixed(1) + 'px, transparent ' + (S / 9 + 1).toFixed(1) + 'px)'); dim.push(S + 'px ' + S + 'px'); }
+    if (m.tipo === 'righe') { img.push('repeating-linear-gradient(0deg, ' + c + ' 0 ' + sp + 'px, transparent ' + sp + 'px ' + S + 'px)'); dim.push('auto'); }
+    if (m.tipo === 'diagonali') { img.push('repeating-linear-gradient(45deg, ' + c + ' 0 ' + sp + 'px, transparent ' + sp + 'px ' + (S / 1.4).toFixed(1) + 'px)'); dim.push('auto'); }
+    if (m.tipo === 'quadretti') { img.push('linear-gradient(' + c + ' ' + sp + 'px, transparent ' + sp + 'px)', 'linear-gradient(90deg, ' + c + ' ' + sp + 'px, transparent ' + sp + 'px)'); dim.push(S + 'px ' + S + 'px', S + 'px ' + S + 'px'); }
+    if (m.tipo === 'scacchi') { img.push('conic-gradient(' + c + ' 25%, transparent 0 50%, ' + c + ' 0 75%, transparent 0)'); dim.push(S + 'px ' + S + 'px'); }
+  }
+  if (s.grana > 0) {
+    const sv = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 ' + (s.grana / 100 * .55).toFixed(2) + ' 0"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg>';
+    img.push('url("data:image/svg+xml,' + encodeURIComponent(sv) + '")'); dim.push('240px 240px');
+  }
+  if (s.sfumatura && s.sfumatura.on) { const g = cssSfumatura(s.sfumatura); for (const x of g.split(/,\s*(?=(?:linear|radial|conic)-gradient)/)) { img.push(x); dim.push('100% 100%'); } }
+  return img.length ? { img: img.join(', '), dim: dim.join(', ') } : null;
+}
 function nodoPalco(slide, opz) {
   const p = document.createElement('div');
   p.className = 'palco';
   p.style.width = LW() + 'px'; p.style.height = LH() + 'px';
   for (const [k, v] of varsTema(tema())) p.style.setProperty(k, v);
   p.style.backgroundColor = colore(slide.sfondo || 'sfondo');
+  const sst = sfondoStatico(slide);
+  if (sst) { p.style.backgroundImage = sst.img; p.style.backgroundSize = sst.dim; }
   const sfa = htmlSfondo(slide);
   if (sfa) p.insertAdjacentHTML('afterbegin', sfa);
   for (const el of elementiResi(slide)) {
@@ -2571,7 +2664,8 @@ function genera(perMostrare = false, dati = null) {
     css.push('/* slide ' + (i + 1) + ' */');
     const sel = '#' + s.id;
     const c = s.camera || {};
-    css.push(sel + ' { background-color: ' + colore(s.sfondo || 'sfondo') + ';' +
+    const sst = sfondoStatico(s);
+    css.push(sel + ' { background-color: ' + colore(s.sfondo || 'sfondo') + ';' + (sst ? ' background-image: ' + sst.img + '; background-size: ' + sst.dim + ';' : '') +
       (doc.tela ? ' left: ' + ((c.x || 0) - LW() / 2) + 'px; top: ' + ((c.y || 0) - LH() / 2) + 'px; transform: rotate(' + (c.rot || 0) + 'deg) scale(' + (c.scala || 1) + ');' : '') + ' }');
     const tr = s.transizione || {};
     html.push('  <section class="slide" id="' + s.id + '" data-transizione="' + (tr.tipo || 'dissolvenza') + '" data-durata="' + (tr.durata || 700) + '"' +
@@ -2589,7 +2683,7 @@ function genera(perMostrare = false, dati = null) {
       css.push(...cssHoverFiglio(s, el));
       const attr = Object.entries(attrsEl(el)).map(([k, v]) => ' data-' + kebab(k) + '="' + esc(v) + '"').join('');
       let dentro = '';
-      if (el.tipo === 'testo') dentro = htmlTesto(el.testo);
+      if (el.tipo === 'testo') dentro = contenutoTesto(el);
       if (el.tipo === 'tabella') dentro = htmlTabella(el);
       if (el.tipo === 'tracciato' || el.tipo === 'connettore') dentro = svgTracciato(el);
       if (el.tipo === 'formula') dentro = htmlFormula(el, false);
@@ -3018,6 +3112,39 @@ const vista = { zoom: 1, px: 0, py: 0 };
 const ids = () => multi.length > 1 ? multi : (sel ? [sel] : []);
 const isMulti = () => multi.length > 1;
 const elsSel = () => ids().map(i => slideCorr().elementi.find(e => e.id === i)).filter(Boolean);
+/* scala proporzionale di più elementi (o di un gruppo): posizioni, misure, testi, bordi, angoli, spessori e ombre
+   crescono insieme rispetto all'angolo opposto (con ⌥ rispetto al centro) */
+function scalaMulti(e) {
+  const g = gesto, pt = puntoPalco(e), { x0, y0, x1, y1 } = g.bb, W = x1 - x0, H = y1 - y0;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, centro = e.altKey;
+  const ax = centro ? cx : (g.dir.includes('w') ? x1 : x0), ay = centro ? cy : (g.dir.includes('n') ? y1 : y0);
+  const px = g.dir.includes('w') ? x0 : x1, py = g.dir.includes('n') ? y0 : y1;
+  const d0 = Math.hypot(px - ax, py - ay), d1 = Math.hypot(pt.x - ax, pt.y - ay);
+  if (!g.mosso && Math.abs(d1 - d0) * k < 3) return;
+  if (!g.mosso) { prepara(); g.mosso = true; }
+  // proiezione sulla diagonale, così la scala è la stessa in larghezza e in altezza
+  const ux = (px - ax) / (d0 || 1), uy = (py - ay) / (d0 || 1), s = Math.max(.05, ((pt.x - ax) * ux + (pt.y - ay) * uy) / (d0 || 1));
+  const tondo = v => Math.round(v * 100) / 100;
+  for (const { el, st } of g.inizio) {
+    el.x = Math.round(ax + (st.x - ax) * s); el.y = Math.round(ay + (st.y - ay) * s);
+    el.w = Math.max(4, Math.round(st.w * s)); el.h = Math.max(4, Math.round(st.h * s));
+    if (st.dim) el.dim = tondo(st.dim * s);
+    for (const q of ['raggio', 'bordo', 'spessore']) if (st[q]) el[q] = tondo(st[q] * s);
+    if (st.contorno && st.contorno.spessore) el.contorno = { ...st.contorno, spessore: tondo(st.contorno.spessore * s) };
+    if (st.ombraT && st.ombraT.lunghezza) el.ombraT = { ...st.ombraT, lunghezza: tondo(st.ombraT.lunghezza * s) };
+  }
+  mostraGuide({}, { x: Math.min(...g.inizio.map(q => q.el.x)), y: Math.min(...g.inizio.map(q => q.el.y)), w: W * s, h: H * s, etichetta: 'Scala ' + Math.round(s * 100) + '% · ' + Math.round(W * s) + ' × ' + Math.round(H * s) });
+  for (const { el } of g.inizio) {
+    const n = mappaNodi.get(el.id);
+    if (!n) continue;
+    n.removeAttribute('style');
+    for (const [p, v] of cssProps(el)) n.style.setProperty(p, v);
+    if (el.tipo === 'testo' && curvo(el)) n.innerHTML = contenutoTesto(el);
+    if (el.tipo === 'tracciato' || el.tipo === 'connettore') n.innerHTML = svgTracciato(el);
+  }
+  connettoriLive();
+  disegnaSelezione();
+}
 function membri(el) { return el.gruppo ? slideCorr().elementi.filter(e => e.gruppo === el.gruppo).map(e => e.id) : [el.id]; }
 function normalizzaSel() {
   const esiste = i => slideCorr().elementi.some(e => e.id === i);
@@ -3217,7 +3344,7 @@ function disegnaRighelli() {
 function disegnaSelezione() {
   const p = $('#palcoEd');
   if (!p) return;
-  p.querySelectorAll('.selezione, .percorso-vis, .bbox-multi').forEach(n => n.remove());
+  p.querySelectorAll('.selezione, .percorso-vis, .bbox-multi, .maniglia-multi').forEach(n => n.remove());
   normalizzaSel();
   const el = elSel(), mb = $('#minibarra');
   if (!el) { mb.hidden = true; disegnaRighelli(); return; }
@@ -3236,6 +3363,13 @@ function disegnaSelezione() {
     const pad = 8 / k;
     Object.assign(bb.style, { left: x0 - pad + 'px', top: y0 - pad + 'px', width: x1 - x0 + 2 * pad + 'px', height: y1 - y0 + 2 * pad + 'px', borderWidth: 1 / k + 'px' });
     p.append(bb);
+    for (const dir of ['nw', 'ne', 'sw', 'se']) {   // maniglie per scalare tutto in proporzione
+      const m = document.createElement('div'), lato = 12 / k;
+      m.className = 'maniglia maniglia-multi ' + dir; m.dataset.scalaMulti = dir; m.title = 'Scala tutto in proporzione (⌥ dal centro)';
+      Object.assign(m.style, { width: lato + 'px', height: lato + 'px', borderWidth: 1.5 / k + 'px', borderRadius: 2 / k + 'px', padding: 0, position: 'absolute', zIndex: 8, cursor: dir === 'nw' || dir === 'se' ? 'nwse-resize' : 'nesw-resize',
+        left: (dir.includes('w') ? x0 - pad : x1 + pad) - lato / 2 + 'px', top: (dir.includes('n') ? y0 - pad : y1 + pad) - lato / 2 + 'px' });
+      p.append(m);
+    }
     disegnaRighelli();
     return;
   }
@@ -3519,6 +3653,15 @@ $('#lista').addEventListener('dragend', () => { trascinata = null; document.quer
 function opzioni(o, v) { return Object.entries(o).map(([k2, n]) => '<option value="' + esc(k2) + '"' + (k2 === v ? ' selected' : '') + '>' + n + '</option>').join(''); }
 /* palette del tema modificabile dal pannello: cambiando un colore cambia ogni elemento che lo usa,
    sia con il nome del colore (accento, testo…) sia scritto a mano con lo stesso valore (#e32400) */
+function controlliSfondoStatico(s) {
+  const sf = s.sfumatura || {}, m = s.motivo || {};
+  const range = (q, et, min, max, v, u) => '<div class="riga"><span>' + et + ' <span class="valore" data-u="' + u + '">' + v + u + '</span></span><input type="range" data-k="sl.' + q + '" min="' + min + '" max="' + max + '" value="' + v + '"></div>';
+  return '<label style="display:flex;gap:8px;margin:6px 0 8px"><input type="checkbox" data-k="sl.sfumatura.on"' + (sf.on ? ' checked' : '') + '> Sfondo sfumato</label>' +
+    (sf.on ? controlliSfumatura(sf, 'sl.sfumatura.', 'data-k') : '') +
+    riga('Motivo', '<select data-k="sl.motivo.tipo">' + opzioni({ nessuno: 'Nessuno', puntini: 'Puntini', righe: 'Righe', diagonali: 'Diagonali', quadretti: 'Quadretti', scacchi: 'Scacchi' }, m.tipo || 'nessuno') + '</select>') +
+    (m.tipo && m.tipo !== 'nessuno' ? riga('Col. motivo', campoColore('sl.motivo.colore', m.colore || 'testo')) + range('motivo.scala', 'Passo', 8, 160, m.scala || 40, ' px') + range('motivo.opacita', 'Intensità', 2, 100, m.opacita == null ? 15 : m.opacita, '%') : '') +
+    range('grana', 'Grana (effetto pellicola)', 0, 100, s.grana || 0, '%') + range('vignetta', 'Vignettatura', 0, 100, s.vignetta || 0, '%');
+}
 function rigaPalette() {
   const t = tema();
   return riga('Palette', '<div class="colori palette" role="group" aria-label="Colori della palette del tema">' +
@@ -3555,6 +3698,13 @@ function cambiaPalette(k, nuovo) {
   });
   avviso(NOMI_TOKEN[k] + ' cambiato' + (n ? ': aggiornati anche ' + n + ' colori scritti a mano con lo stesso valore' : '') + ' (⌘Z per tornare indietro)');
 }
+// scrive un valore annidato: «motivo.tipo» → oggetto.motivo.tipo
+function impostaPercorso(o, perc, v) {
+  const p = perc.split('.'); let q = o;
+  for (let i = 0; i < p.length - 1; i++) q = q[p[i]] = { ...(q[p[i]] || {}) };
+  q[p[p.length - 1]] = v;
+}
+function impostaSlide(perc, v) { impostaPercorso(slideCorr(), perc, v); }
 function campoColore(chiave, val, conNessuno = false) {
   return '<div class="colori">' + (conNessuno ? '<button class="sw' + (val === 'nessuno' || !val ? ' on' : '') + '" data-col="' + chiave + '" data-v="nessuno" title="Nessuno" style="background:repeating-linear-gradient(45deg,#555 0 3px,#222 3px 6px)"></button>' : '') +
     TOKEN.map(t => '<button class="sw' + (val === t ? ' on' : '') + '" data-col="' + chiave + '" data-v="' + t + '" title="' + NOMI_TOKEN[t] + '" style="background:' + tema()[t] + '"></button>').join('') +
@@ -3609,7 +3759,7 @@ function allineaMulti(t) {
   });
 }
 let ispettore = 'formato', sottoFormato = 'stile', ultimaScheda = 'stile';
-const SEZ_DISPONI = ['Posizione e misure', 'Larghezza dello schermo'], SEZ_TESTO = ['Testo'], SEZ_ANIMA_SLIDE = ['Transizione d\'ingresso', 'Posizione sulla tela', 'Coreografia'];
+const SEZ_DISPONI = ['Posizione e misure', 'Larghezza dello schermo'], SEZ_TESTO = ['Testo', 'Testo curvo', 'Contorno e ombra'], SEZ_ANIMA_SLIDE = ['Transizione d\'ingresso', 'Posizione sulla tela', 'Coreografia'];
 function scegliIspettore(v) {
   ispettore = v;
   schedaPannello = v === 'anima' ? 'anima' : v === 'documento' ? 'pres' : (elSel() ? 'stile' : 'slide');
@@ -3668,6 +3818,7 @@ function pannelloStile(el) {
           .map(([v, d, n]) => '<button data-allinea="' + v + '" class="' + ((el.allinea || 'left') === v ? 'on' : '') + '" title="' + n + '" aria-label="' + n + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="' + d + '"/></svg></button>').join('') + '</span></div>' +
       riga('Colore', campoColore('colore', el.colore || 'testo')) + riga('Evidenzia', campoColore('fondo', el.fondo || 'nessuno', true)));
     h += sezioneSfumatura(el);
+    h += sezioneTestoExtra(el);
   } else if (el.tipo === 'forma') {
     h += sezione('Forma', riga('Tipo', '<select data-k="forma">' + opzioni(FORME, el.forma || 'rett') + '</select>') +
       riga('Riempimento', campoColore('fondo', el.fondo || 'accento', true)) +
@@ -3758,12 +3909,41 @@ function scelteFontEl() {
   for (const n of nomiFont()) o['f:' + n] = n;
   return o;
 }
+function sezioneTestoExtra(el) {
+  const c = el.curva || {}, ct = el.contorno || {}, o = el.ombraT || {};
+  const range = (q, et, min, max, v, u, step = 1) => '<div class="riga"><span>' + et + ' <span class="valore" data-u="' + u + '">' + v + u + '</span></span><input type="range" data-k="tx.' + q + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + v + '"></div>';
+  const tracciati = slideCorr().elementi.filter(x => x.tipo === 'tracciato' || x.tipo === 'connettore');
+  let h = sezione('Testo curvo', riga('Forma', '<select data-k="tx.curva.tipo">' + opzioni({ nessuna: 'Dritto', arco: 'Arco', cerchio: 'Cerchio o ellisse', onda: 'Onda', tracciato: 'Su un tracciato' }, c.tipo || 'nessuna') + '</select>') +
+    (c.tipo === 'arco' ? range('curva.piega', 'Piega', -100, 100, c.piega == null ? 50 : c.piega, '') : '') +
+    (c.tipo === 'onda' ? range('curva.ampiezza', 'Ampiezza', 0, 100, c.ampiezza == null ? 30 : c.ampiezza, '%') + range('curva.onde', 'Onde', 1, 6, c.onde || 2, '') : '') +
+    (c.tipo === 'cerchio' ? '<label style="display:flex;gap:8px;margin:4px 0 8px"><input type="checkbox" data-k="tx.curva.dentro"' + (c.dentro ? ' checked' : '') + '> Lettere verso l\'interno</label>' : '') +
+    (c.tipo === 'tracciato' ? (tracciati.length ? riga('Tracciato', '<select data-curva-da>' + '<option value="">Scegli…</option>' + tracciati.map(x => '<option value="' + x.id + '">' + esc(x.nome || x.icona || x.id) + '</option>').join('') + '</select>') +
+      '<p class="nota">Il testo prende la forma e la posizione del tracciato scelto (disegnalo con ✎ Penna o usa un\'icona); poi puoi nascondere il tracciato.</p>' : '<p class="nota">Disegna prima un tracciato con ✎ Penna in questa ' + nomeT().toLowerCase() + '.</p>') : '') +
+    (c.tipo && c.tipo !== 'nessuna' ? range('curva.partenza', 'Sposta lungo la curva', -50, 50, +c.partenza || 0, '%') + range('curva.scorre', 'Scorre (secondi per giro, 0 = fermo)', 0, 30, +c.scorre || 0, ' s') +
+      '<p class="nota">Con la curva il testo si anima tutto insieme (le entrate a lettere o parole valgono per il testo dritto).</p>' : ''));
+  h += sezione('Contorno e ombra', range('contorno.spessore', 'Contorno', 0, 20, +ct.spessore || 0, ' px') +
+    (+ct.spessore > 0 ? riga('Col. contorno', campoColore('tx.contorno.colore', ct.colore || 'accento')) + '<label style="display:flex;gap:8px;margin:4px 0 8px"><input type="checkbox" data-k="tx.contorno.solo"' + (ct.solo ? ' checked' : '') + '> Solo contorno (lettere vuote)</label>' : '') +
+    riga('Ombra', '<select data-k="tx.ombraT.tipo">' + opzioni({ nessuna: 'Nessuna', morbida: 'Morbida', netta: 'Netta', lunga: 'Lunga (scia)', '3d': 'Rilievo 3D' }, o.tipo || 'nessuna') + '</select>') +
+    (o.tipo && o.tipo !== 'nessuna' ? riga('Col. ombra', campoColore('tx.ombraT.colore', o.colore || 'accento')) + range('ombraT.lunghezza', 'Lunghezza', 2, 120, o.lunghezza || 20, ' px') +
+      (o.tipo === 'morbida' ? '' : range('ombraT.angolo', 'Direzione', 0, 360, o.angolo == null ? 45 : o.angolo, '°')) : ''));
+  return h;
+}
 function sezioneSfumatura(el) {
   const s = el.sfumatura || {};
   return sezione('Sfumatura', '<label style="display:flex;gap:8px;color:var(--ui-debole);margin-bottom:8px"><input type="checkbox" data-sf="on"' + (s.on ? ' checked' : '') + '> Usa una sfumatura' + (el.tipo === 'testo' ? ' nelle lettere' : '') + '</label>' +
-    (s.on ? riga('Da', campoColore('sf_a', s.a || 'accento')) + riga('A', campoColore('sf_b', s.b || 'accento2')) +
-      riga('Tipo', '<select data-sf="tipo">' + opzioni({ lineare: 'Lineare', radiale: 'Radiale' }, s.tipo || 'lineare') + '</select>') +
-      (s.tipo === 'radiale' ? '' : '<div class="riga"><span>Angolo <span class="valore">' + (s.angolo == null ? 135 : s.angolo) + '°</span></span><input type="range" data-sf="angolo" min="0" max="360" value="' + (s.angolo == null ? 135 : s.angolo) + '"></div>') : ''));
+    (s.on ? controlliSfumatura(s, 'sf_', 'data-sf') : ''));
+}
+// controlli comuni della sfumatura (elementi: prefisso sf_ / data-sf; slide: prefisso sl.sfumatura.)
+function controlliSfumatura(s, pre, attr) {
+  const k = q => attr === 'data-sf' ? 'data-sf="' + q + '"' : 'data-k="' + pre + q + '"';
+  const range = (q, et, min, max, v, u) => '<div class="riga"><span>' + et + ' <span class="valore">' + v + u + '</span></span><input type="range" ' + k(q) + ' min="' + min + '" max="' + max + '" value="' + v + '"></div>';
+  return riga('Tipo', '<select ' + k('tipo') + '>' + opzioni({ lineare: 'Lineare', radiale: 'Radiale', conica: 'Conica', mesh: 'Mesh (macchie)' }, s.tipo || 'lineare') + '</select>') +
+    riga('Da', campoColore(pre + 'a', s.a || 'accento')) +
+    (s.c ? riga('In mezzo', campoColore(pre + 'c', s.c) + ' <button class="mini" ' + k('noC') + ' title="Togli il colore di mezzo">✕</button>') : '') +
+    riga('A', campoColore(pre + 'b', s.b || 'accento2')) +
+    (s.c ? '' : '<div class="pulsanti" style="margin:2px 0 8px"><button ' + k('siC') + '>+ Colore in mezzo</button></div>') +
+    (s.tipo === 'radiale' || s.tipo === 'conica' ? range('cx', 'Centro X', 0, 100, s.cx == null ? 50 : s.cx, '%') + range('cy', 'Centro Y', 0, 100, s.cy == null ? 50 : s.cy, '%') : '') +
+    (s.tipo === 'radiale' ? '' : range('angolo', 'Angolo', 0, 360, s.angolo == null ? 135 : s.angolo, '°'));
 }
 
 function pannelloAnima(el) {
@@ -3827,7 +4007,7 @@ function fgCampo(i, chiave, val, etichetta, extra = '') {
 function pannelloSlide(s) {
   const tr = s.transizione || {}, c = s.camera || {};
   const fa = s.fondoAnim || {};
-  let h = sezione(studio() === 'sito' ? 'Sfondo della pagina' : nomeT() + ' ' + (cur + 1), riga('Sfondo', campoColore('sfondoSlide', s.sfondo || 'sfondo')) + rigaPalette() +
+  let h = sezione(studio() === 'sito' ? 'Sfondo della pagina' : nomeT() + ' ' + (cur + 1), riga('Sfondo', campoColore('sfondoSlide', s.sfondo || 'sfondo')) + rigaPalette() + controlliSfondoStatico(s) +
     (studio() === 'slide' && doc.master && doc.master.elementi.length ? '<label style="display:flex;gap:8px;align-items:center;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-slm' + (s.senzaMaster ? '' : ' checked') + '> Mostra il master</label>' : '') +
     (studio() === 'movimento' ? riga('Durata s', '<input type="number" data-comp="durata" value="' + (s.durata || 6000) / 1000 + '" step="0.5" min="0.5">') : '') +
     riga('Animato', '<select data-fa="tipo">' + opzioni(SFONDI, fa.tipo || 'nessuno') + '</select>') +
@@ -4050,11 +4230,18 @@ pn.addEventListener('click', e => {
   if (al) return allineaMulti(al.dataset.al);
   const sc = e.target.closest('[data-scheda]');
   if (sc) { schedaPannello = sc.dataset.scheda; return disegnaPannello(); }
+  const mc = e.target.closest('button[data-sf="siC"], button[data-sf="noC"], button[data-k="sl.sfumatura.siC"], button[data-k="sl.sfumatura.noC"]');
+  if (mc) return cambia(() => {
+    const o = mc.dataset.sf ? (elSel().sfumatura = { ...elSel().sfumatura }) : (slideCorr().sfumatura = { a: 'accento', b: 'accento2', ...slideCorr().sfumatura });
+    if (/siC$/.test(mc.dataset.sf || mc.dataset.k)) o.c = 'testo'; else delete o.c;
+  });
   const c = e.target.closest('[data-col]');
   if (c) return cambia(() => {
-    if (c.dataset.col === 'sfondoSlide') slideCorr().sfondo = c.dataset.v;
-    if (c.dataset.col === 'sfondoFascia') fasce()[fasciaSel].sfondo = c.dataset.v;
+    if (c.dataset.col.startsWith('sl.')) impostaSlide(c.dataset.col.slice(3), c.dataset.v);
+    else if (c.dataset.col === 'sfondoSlide') slideCorr().sfondo = c.dataset.v;
+    else if (c.dataset.col === 'sfondoFascia') fasce()[fasciaSel].sfondo = c.dataset.v;
     else if (c.dataset.col.startsWith('sf_')) elSel().sfumatura = { ...elSel().sfumatura, [c.dataset.col.slice(3)]: c.dataset.v };
+    else if (c.dataset.col.startsWith('tx.')) impostaPercorso(elSel(), c.dataset.col.slice(3), c.dataset.v);
     else elSel()[c.dataset.col] = c.dataset.v;
   });
   const lv = e.target.closest('[data-liv]');
@@ -4098,7 +4285,9 @@ pn.addEventListener('input', e => {
   const numero = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
   if (t.dataset.k) {
     const v = t.type === 'checkbox' ? t.checked : (t.type === 'number' || t.type === 'range') ? numero(t.value) : t.value;
-    if (t.dataset.k === 'sfondoSlide') slideCorr().sfondo = v;
+    if (t.dataset.k.startsWith('sl.')) { impostaSlide(t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
+    else if (t.dataset.k.startsWith('tx.') && el) { impostaPercorso(el, t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
+    else if (t.dataset.k === 'sfondoSlide') slideCorr().sfondo = v;
     else if (t.dataset.k === 'sfondoFascia') fasce()[fasciaSel].sfondo = v;
     else if (el && t.dataset.k.startsWith('sf_')) el.sfumatura = { ...el.sfumatura, [t.dataset.k.slice(3)]: v };
     else if (el) el[t.dataset.k] = v;
@@ -4106,7 +4295,7 @@ pn.addEventListener('input', e => {
   if (t.dataset.sf && el) {
     const s = el.sfumatura = { a: 'accento', b: 'accento2', angolo: 135, tipo: 'lineare', ...el.sfumatura };
     if (t.dataset.sf === 'on') s.on = t.checked;
-    else if (t.dataset.sf === 'angolo') { s.angolo = numero(t.value); t.previousElementSibling.querySelector('.valore').textContent = t.value + '°'; }
+    else if (['angolo', 'cx', 'cy'].includes(t.dataset.sf)) { s[t.dataset.sf] = numero(t.value); t.previousElementSibling.querySelector('.valore').textContent = t.value + (t.dataset.sf === 'angolo' ? '°' : '%'); }
     else s[t.dataset.sf] = t.value;
   }
   if (t.dataset.usc && el) {
@@ -4177,6 +4366,10 @@ pn.addEventListener('input', e => {
   if (t.dataset.a === 'audio') t.previousElementSibling.querySelector('.valore').textContent = t.value;
 });
 pn.addEventListener('change', e => {
+  if (e.target.hasAttribute('data-curva-da') && e.target.value) {
+    const el = elSel(), tr = slideCorr().elementi.find(x => x.id === e.target.value);
+    if (el && tr) return cambia(() => { el.curva = { ...el.curva, tipo: 'tracciato', d: tr.d, vb: tr.vb || [tr.w, tr.h] }; Object.assign(el, { x: tr.x, y: tr.y, w: tr.w, h: tr.h, rot: tr.rot || 0 }); });
+  }
   if (e.target.dataset.palette) return cambiaPalette(e.target.dataset.palette, e.target.value);
   const t = e.target;
   if (t.dataset.multi === 'entrata') { if (t.value) { cambia(() => { for (const x of elsSel()) x.anim = { durata: 800, ...x.anim, entrata: t.value }; }); AZIONI.provaMulti(); } return; }
@@ -6051,10 +6244,15 @@ $('#scena').addEventListener('pointerdown', e => {
   }
   if (e.button !== 0) return;
   if (modo) { iniziaTratto(puntoPalco(e)); $('#scena').setPointerCapture(e.pointerId); e.preventDefault(); return; }
-  const n = e.target.closest('.el'), h = e.target.closest('[data-maniglia]');
+  const n = e.target.closest('.el'), h = e.target.closest('[data-maniglia]'), hm = e.target.closest('[data-scala-multi]');
   if (n && n.isContentEditable) return;
   if (inRiproduzione) pausa();
   const pt = puntoPalco(e);
+  if (hm && isMulti()) {
+    const els = elsSel(), x0 = Math.min(...els.map(q => q.x)), y0 = Math.min(...els.map(q => q.y)), x1 = Math.max(...els.map(q => q.x + q.w)), y1 = Math.max(...els.map(q => q.y + q.h));
+    gesto = { tipo: 'scalaMulti', dir: hm.dataset.scalaMulti, pt, bb: { x0, y0, x1, y1 }, mosso: false, inizio: els.map(q => ({ el: q, st: JSON.parse(JSON.stringify(q)) })) };
+    $('#scena').setPointerCapture(e.pointerId); e.preventDefault(); return;
+  }
   if (h && !isMulti()) {
     const el = elSel();
     gesto = { tipo: h.dataset.maniglia, pt, el, inizio: { ...el }, mosso: false };
@@ -6093,6 +6291,7 @@ $('#scena').addEventListener('pointermove', e => {
     gesto.mosso = (x1 - x0) * k > 3 || (y1 - y0) * k > 3;
     return;
   }
+  if (gesto.tipo === 'scalaMulti') return scalaMulti(e);
   const pt = puntoPalco(e), g = gesto, el = g.el, i = g.inizio;
   const dx = pt.x - g.pt.x, dy = pt.y - g.pt.y;
   if (!g.mosso && Math.hypot(dx, dy) * k < 3) return;
@@ -6341,7 +6540,7 @@ function mostraGuide(ag, misura) {
     if (q.asse === 'x') { linea(q.a, q.al - s / 2, q.g, s); linea(q.a, q.al - 6 / k, s, 12 / k); linea(q.a + q.g - s, q.al - 6 / k, s, 12 / k); etichetta(Math.round(q.g), q.a + q.g / 2, q.al + 8 / k); }
     else { linea(q.al - s / 2, q.a, s, q.g); linea(q.al - 6 / k, q.a, 12 / k, s); linea(q.al - 6 / k, q.a + q.g - s, 12 / k, s); etichetta(Math.round(q.g), q.al + 10 / k, q.a + q.g / 2); }
   }
-  if (misura) etichetta(Math.round(misura.w) + ' × ' + Math.round(misura.h) + (misura.uguali && misura.uguali.length ? ' · stessa ' + misura.uguali.join(' e ') : ''), misura.x + misura.w / 2, misura.y + misura.h + 14 / k);
+  if (misura) etichetta(misura.etichetta ? misura.etichetta : Math.round(misura.w) + ' × ' + Math.round(misura.h) + (misura.uguali && misura.uguali.length ? ' · stessa ' + misura.uguali.join(' e ') : ''), misura.x + misura.w / 2, misura.y + misura.h + 14 / k);
 }
 /* ---------------------------------------------------------------- tastiera */
 addEventListener('keydown', e => {
