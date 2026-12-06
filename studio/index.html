@@ -1186,6 +1186,35 @@ function leggi(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return 
 // Avvia tutte le animazioni di un elemento: entrata, fotogrammi chiave,
 // percorso, loop. Restituisce le Animation (per la timeline dell'editor)
 // e il momento in cui finisce l'entrata.
+// gruppo animato come un elemento solo: ogni membro riceve la stessa animazione, ma calcolata attorno
+// al centro del gruppo (trasformazioni) e sul riquadro del gruppo (maschere). data-gr = "x,y,larghezza,altezza"
+// del riquadro del gruppo, misurati dall'angolo del membro.
+function identitaT(t) {
+  return t.replace(/([a-zA-Z0-9]+)\(([^)]*)\)/g, (m, f, a) => /^translate/.test(f) ? f + '(' + a.split(',').map(() => '0px').join(',') + ')' : /^scale/.test(f) ? f + '(' + a.split(',').map(() => '1').join(',') + ')' : /^(rotate|skew)/.test(f) ? f + '(' + a.split(',').map(() => '0deg').join(',') + ')' : m);
+}
+function kfGruppo(el, kfs) {
+  const g = (el.dataset.gr || '').split(',').map(Number);
+  if (g.length < 4 || g.some(v => !Number.isFinite(v)) || !Array.isArray(kfs)) return kfs;
+  const [gx, gy, W, H] = g, w = el.offsetWidth, h = el.offsetHeight;
+  const ax = +(gx + W / 2 - w / 2).toFixed(2), ay = +(gy + H / 2 - h / 2).toFixed(2), rot = parseFloat(getComputedStyle(el).rotate) || 0;
+  const pre = (rot ? 'rotate(' + -rot + 'deg) ' : '') + 'translate(' + ax + 'px, ' + ay + 'px) ', post = ' translate(' + -ax + 'px, ' + -ay + 'px)' + (rot ? ' rotate(' + rot + 'deg)' : '');
+  const conT = kfs.find(k => k.transform && k.transform !== 'none');
+  const id = conT ? identitaT(conT.transform) : '';
+  const len = (v, L) => /%$/.test(v) ? parseFloat(v) / 100 * L : parseFloat(v) || 0;
+  const clip = c => c.replace(/inset\(([^)]*)\)/, (m, a) => {
+    const p = a.trim().split(/\s+/), t = p[0], r = p[1] || t, b = p[2] || t, l = p[3] || r;
+    return 'inset(' + [gy + len(t, H), w - (gx + W - len(r, W)), h - (gy + H - len(b, H)), gx + len(l, W)].map(v => v.toFixed(1) + 'px').join(' ') + ')';
+  }).replace(/circle\(([^)]*)\)/, (m, a) => {
+    const [r, c] = a.split(' at '), [cx, cy] = (c || '50% 50%').trim().split(/\s+/);
+    return 'circle(' + len(r.trim(), Math.hypot(W, H) / Math.SQRT2).toFixed(1) + 'px at ' + (gx + len(cx, W)).toFixed(1) + 'px ' + (gy + len(cy || cx, H)).toFixed(1) + 'px)';
+  }).replace(/polygon\(([^)]*)\)/, (m, a) => 'polygon(' + a.split(',').map(q => { const [x, y] = q.trim().split(/\s+/); return (gx + len(x, W)).toFixed(1) + 'px ' + (gy + len(y, H)).toFixed(1) + 'px'; }).join(', ') + ')');
+  return kfs.map(k => {
+    const o = { ...k };
+    if (conT) o.transform = pre + (k.transform && k.transform !== 'none' ? k.transform : id) + post;
+    if (k.clipPath) o.clipPath = clip(k.clipPath);
+    return o;
+  });
+}
 function animaElemento(el, opz) {
   const statico = opz && opz.statico;
   const d = el.dataset, anims = [];
@@ -1194,7 +1223,8 @@ function animaElemento(el, opz) {
   const dur = +d.durata || 800, rit = +d.ritardo || 0, eas = easing(d.curva);
   const nome = d.entrata, modo = d.testo;
   let fineIngresso = rit;
-  const p = (target, kf, o) => { try { anims.push(target.animate(kf, o)); } catch (e) { /* proprietà non supportata */ } };
+  const gr = !!d.gr;
+  const p = (target, kf, o) => { try { anims.push(target.animate(gr && target === el ? kfGruppo(el, kf) : kf, o)); } catch (e) { /* proprietà non supportata */ } };
 
   if (opz && opz.senzaIngresso) {
     fineIngresso = 0;
@@ -1230,11 +1260,12 @@ function animaElemento(el, opz) {
     fineIngresso = rit + dur;
   } else if (nome === 'gravita') {
     // fisica: cade dall'alto con la gravità, rimbalza e si assesta; a lettere, parole o righe ogni pezzo cade per conto suo
-    const pezzi = modo === 'lettere' || modo === 'parole' || modo === 'righe' ? dividi(el, modo) : [el];
+    const pezzi = !gr && (modo === 'lettere' || modo === 'parole' || modo === 'righe') ? dividi(el, modo) : [el];
     const sf = +d.sfalsa || (modo === 'lettere' ? 45 : modo === 'parole' ? 120 : 260), o = ordina(pezzi.length, d.ordine);
     pezzi.forEach((t, i) => {
-      const alto = el.offsetTop + (t === el ? 0 : t.offsetTop) + t.offsetHeight + 60;
-      p(t, kfCaduta(alto, t.offsetHeight, (+d.seme || 0) + i * 7.3 + el.offsetLeft), { duration: dur, delay: rit + o[i] * sf, easing: 'linear', fill: 'backwards' });
+      const gg = gr ? d.gr.split(',').map(Number) : null;
+      const alto = gg ? el.offsetTop + gg[1] + gg[3] + 60 : el.offsetTop + (t === el ? 0 : t.offsetTop) + t.offsetHeight + 60;
+      p(t, kfCaduta(alto, gg ? gg[3] : t.offsetHeight, gg ? (+d.seme || 0) : (+d.seme || 0) + i * 7.3 + el.offsetLeft), { duration: dur, delay: rit + o[i] * sf, easing: 'linear', fill: 'backwards' });
     });
     fineIngresso = rit + dur + Math.max(0, ...o) * sf;
   } else if (nome === 'disegna') {
@@ -1455,7 +1486,7 @@ function esci(el) {
     a.finished.then(() => { el.style.visibility = 'hidden'; }, () => {});
     return;
   }
-  const a = el.animate(kf, { duration: +d.esceDur || 600, easing: easing(d.esceCurva || 'accelera'), direction: 'reverse', fill: 'forwards' });
+  const a = el.animate(d.gr ? kfGruppo(el, kf) : kf, { duration: +d.esceDur || 600, easing: easing(d.esceCurva || 'accelera'), direction: 'reverse', fill: 'forwards' });
   el._uscita = a;
   a.finished.then(() => { el.style.visibility = 'hidden'; }, () => {});
 }
@@ -2538,9 +2569,20 @@ function curvaStr(c) {
   if (c.tipo === 'personalizzata') return 'cb:' + (c.cb || [.2, .8, .2, 1]).join(',');
   return c.tipo;
 }
+// riquadro di tutti i membri del gruppo di un elemento (coordinate della slide)
+function scatolaGruppo(el) {
+  const sl = [slideCorr && slideCorr(), ...(doc.slide || []), doc.master].filter(Boolean).find(x => (x.elementi || []).includes(el));
+  if (!sl) return null;
+  const m = sl.elementi.filter(e => e.gruppo === el.gruppo);
+  if (m.length < 2) return null;
+  const x0 = Math.min(...m.map(e => e.x)), y0 = Math.min(...m.map(e => e.y)), x1 = Math.max(...m.map(e => e.x + e.w)), y1 = Math.max(...m.map(e => e.y + e.h));
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
 function attrsEl(el) {
   const a = el.anim || {}, o = { id: el.id };
-  const modo = el.tipo === 'testo' && a.testo && a.testo !== 'intero' ? a.testo : null;
+  const sg = a.gruppo && el.gruppo ? scatolaGruppo(el) : null;
+  const modo = !sg && el.tipo === 'testo' && a.testo && a.testo !== 'intero' ? a.testo : null;
+  if (sg) o.gr = [sg.x - el.x, sg.y - el.y, sg.w, sg.h].map(v => Math.round(v * 10) / 10).join(',');
   const conIngresso = a.entrata && a.entrata !== 'nessuna';
   if (conIngresso) o.entrata = a.entrata;
   if (conIngresso || modo) {
@@ -3131,6 +3173,23 @@ let multi = [], spazioGiu = false;
 const vista = { zoom: 1, px: 0, py: 0 };
 const ids = () => multi.length > 1 ? multi : (sel ? [sel] : []);
 const isMulti = () => multi.length > 1;
+// selezionato un gruppo intero (e nient'altro)
+function gruppoIntero() {
+  if (!isMulti()) return false;
+  const els = elsSel(), g = els[0] && els[0].gruppo;
+  return !!g && els.every(e => e.gruppo === g) && slideCorr().elementi.filter(e => e.gruppo === g).length === els.length;
+}
+// le modifiche all'animazione del gruppo valgono per tutti i membri
+const statoAnimGruppo = { id: null, s: null };
+function sincronizzaGruppo(forza) {
+  if (!gruppoIntero() || (!forza && ispettore !== 'anima')) return;
+  const L = elSel() || elsSel()[0], s = JSON.stringify(L.anim || {});
+  if (!forza && statoAnimGruppo.id === L.id && statoAnimGruppo.s === s) return;
+  if (!forza && statoAnimGruppo.id !== L.id) return;
+  const an = JSON.parse(s); an.gruppo = true;
+  for (const e of elsSel()) e.anim = JSON.parse(JSON.stringify(an));
+  statoAnimGruppo.s = JSON.stringify(L.anim);
+}
 const elsSel = () => ids().map(i => slideCorr().elementi.find(e => e.id === i)).filter(Boolean);
 /* scala proporzionale di più elementi (o di un gruppo): posizioni, misure, testi, bordi, angoli, spessori e ombre
    crescono insieme rispetto all'angolo opposto (con ⌥ rispetto al centro) */
@@ -3206,7 +3265,7 @@ function prepara() {
   storia.avanti = [];
   storia.aperta = true;
 }
-function chiudi() { storia.aperta = false; salvaPresto(); }
+function chiudi() { sincronizzaGruppo(); storia.aperta = false; salvaPresto(); }
 function cambia(fn) { prepara(); fn(); chiudi(); disegnaTutto(); }
 function annulla() { if (!storia.indietro.length) return; storia.avanti.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.indietro.pop()); }
 function ripeti() { if (!storia.avanti.length) return; storia.indietro.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.avanti.pop()); }
@@ -3609,6 +3668,7 @@ function stop() { inRiproduzione = false; $('#btPlay').textContent = '▶'; vaiA
 // prova "vera" (con decodifica e contatore) di un elemento o della slide
 function provaElemento(el) {
   if (!el) return;
+  if (gruppoIntero() && elsSel().includes(el)) return AZIONI.provaMulti();
   if (inRiproduzione) pausa();
   testina = 0; fermaAnteprima(); aggiornaTestina();
   const n = mappaNodi.get(el.id);
@@ -3777,9 +3837,10 @@ function pannelloMulti() {
       '<div class="pulsanti" style="margin-top:6px"><button data-al="dO"' + (els.length < 3 ? ' disabled' : '') + '>Distribuisci ↔</button><button data-al="dV"' + (els.length < 3 ? ' disabled' : '') + '>Distribuisci ↕</button></div>' +
       '<div class="pulsanti" style="margin-top:6px"><button data-al="lw">Stessa larghezza</button><button data-al="lh">Stessa altezza</button></div>' +
       '<p class="nota">Il riferimento è l\'ultimo elemento cliccato per le misure, il riquadro di tutti per gli allineamenti.</p>') +
-    sezione('Animazione per tutti', riga('Entrata', '<select data-multi="entrata">' + opzioni({ '': '— scegli —', ...NOMI_PRESET }, '') + '</select>') +
+    (gruppoIntero() ? sezione('Animazione', '<p class="nota" style="margin:0 0 8px">È un gruppo: si anima come un elemento solo dalla scheda Anima.</p><div class="pulsanti"><button data-isp-vai="anima">Vai ad Anima</button></div>') : '') +
+    (gruppoIntero() ? '' : sezione('Animazione per tutti', riga('Entrata', '<select data-multi="entrata">' + opzioni({ '': '— scegli —', ...NOMI_PRESET }, '') + '</select>') +
       riga('Sfalsa ms', '<input type="number" id="multiSfalsa" value="' + sfalsaMulti + '" step="20" min="0">') +
-      '<div class="pulsanti"><button data-az="coreoMulti">Ritardi in sequenza</button><button data-az="provaMulti">▶ Prova</button></div>') +
+      '<div class="pulsanti"><button data-az="coreoMulti">Ritardi in sequenza</button><button data-az="provaMulti">▶ Prova</button></div>')) +
     '<div class="sezione"><div class="pulsanti"><button data-az="duplicaEl">Duplica</button><button data-az="eliminaMulti">Elimina</button></div></div>';
 }
 function allineaMulti(t) {
@@ -3814,6 +3875,14 @@ function disegnaPannello() {
   document.querySelectorAll('[data-isp]').forEach(b => { b.classList.toggle('on', b.dataset.isp === ispettore); b.setAttribute('aria-selected', b.dataset.isp === ispettore); });
   let h = '', filtro = null, testa = '';
   if (ispettore === 'documento') { h = pannelloPresentazione(); testa = 'Documento'; }
+  else if (ispettore === 'anima' && gruppoIntero()) {
+    const L = elSel() || elsSel()[0], els = elsSel(), uguali = els.every(e => JSON.stringify({ ...(e.anim || {}), gruppo: 0 }) === JSON.stringify({ ...(L.anim || {}), gruppo: 0 }));
+    const unito = uguali && els.every(e => e.anim && e.anim.gruppo);
+    statoAnimGruppo.id = L.id; statoAnimGruppo.s = JSON.stringify(L.anim || {});
+    testa = 'Gruppo · ' + els.length + ' elementi';
+    h = sezione('Gruppo', unito ? '<p class="nota" style="margin:0">Il gruppo si anima come un elemento solo: entrata, uscita, animazioni continue, fotogrammi e percorso valgono per tutto il gruppo, attorno al suo centro.</p>'
+      : '<p class="nota" style="margin:0 0 8px">' + (uguali ? 'Ora ogni elemento si anima per conto suo.' : 'Ora ogni elemento ha la sua animazione.') + ' Se cambi un valore qui sotto, il gruppo si anima come un elemento solo e le animazioni dei singoli vengono sostituite da questa (⌘Z annulla).</p><div class="pulsanti"><button data-az="animaGruppo">Anima come un elemento solo</button></div>') + pannelloAnima(L);
+  }
   else if (isMulti()) { h = pannelloMulti(); testa = elsSel().length + ' elementi'; }
   else if (ispettore === 'anima') {
     if (el) { h = pannelloAnima(el); testa = nomeEl(el); }
@@ -6172,7 +6241,8 @@ const AZIONI = {
   zoomMeno: () => zoomA(vista.zoom / 1.25),
   zoomAdatta: () => { vista.zoom = 1; vista.px = 0; vista.py = 0; dopoVista(); },
   raggruppa: () => { if (!isMulti()) return avviso('Seleziona almeno due elementi (⇧ clic o riquadro)'); const g = nuovoId('g'); cambia(() => { for (const x of elsSel()) x.gruppo = g; }); avviso('Raggruppati: un clic seleziona tutto il gruppo, ⌘ clic un elemento solo'); },
-  separa: () => { if (!elsSel().some(x => x.gruppo)) return; cambia(() => { for (const x of elsSel()) delete x.gruppo; }); avviso('Gruppo separato'); },
+  animaGruppo: () => { if (!gruppoIntero()) return; prepara(); sincronizzaGruppo(true); chiudi(); disegnaTutto(); AZIONI.provaMulti(); },
+  separa: () => { if (!elsSel().some(x => x.gruppo)) return; cambia(() => { for (const x of elsSel()) { delete x.gruppo; if (x.anim) delete x.anim.gruppo; } }); avviso('Gruppo separato'); },
   eliminaMulti: () => eliminaSel(),
   coreoMulti: () => { const sf = sfalsaMulti = Math.max(0, Math.round(+($('#multiSfalsa') || { value: sfalsaMulti }).value || 0)), els = [...elsSel()].sort((a, b) => (a.y + a.h / 2) * 10 + a.x / 1000 - ((b.y + b.h / 2) * 10 + b.x / 1000)); cambia(() => { els.forEach((x, i) => { x.anim = { durata: 800, entrata: 'sale', ...x.anim, ritardo: Math.round(i * sf) }; }); }); AZIONI.provaMulti(); },
   provaMulti: () => { const sid = new Set(ids()); if (inRiproduzione) pausa(); testina = 0; fermaAnteprima(); for (const x of slideCorr().elementi) if (sid.has(x.id)) animaElemento(mappaNodi.get(x.id)); clearTimeout(provaElemento.t); provaElemento.t = setTimeout(() => { fermaAnteprima(); disegnaPalco(); }, durataTimeline() + 1500); },
@@ -6228,6 +6298,8 @@ function duplicaEl() {
   aggiungi({ ...clona(el), id: null, x: el.x + 40, y: el.y + 40 });
 }
 document.addEventListener('click', e => {
+  const ispv = e.target.closest('[data-isp-vai]');
+  if (ispv) return scegliIspettore(ispv.dataset.ispVai);
   const isp = e.target.closest('[data-isp]');
   if (isp) { $('#area').classList.remove('senza-pannello'); return scegliIspettore(isp.dataset.isp); }
   const tu = e.target.closest('[data-tema-ui]');
