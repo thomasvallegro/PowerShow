@@ -4,7 +4,7 @@ Editor web di presentazioni animate, nato per andare oltre Keynote: ogni element
 
 ### ▶ [Apri PowerShow Studio](https://thomasvallegro.github.io/PowerShow/studio/)
 
-All'avvio scegli **Continua** (il progetto salvato nel browser), **Crea nuovo** (presentazione, sito o animazione) oppure **Crea da modello** (la guida a tutte le funzioni e sette modelli da modificare).
+All'avvio scegli **Continua** (il progetto salvato nel browser), **Crea nuovo** (presentazione, sito o animazione) oppure **Crea da modello** (la guida a tutte le funzioni e quattordici modelli da modificare).
 
 La versione stabile 0.5.5 resta all'indirizzo principale del sito finché lo Studio non la sostituisce.
 
@@ -71,11 +71,13 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.5 qui sopra r
 - **Grafici a torta, ciambella e linee**, oltre a colonne e barre, tutti con l'entrata «Cresce».
 - **168 icone** (Inserisci › Icona, con ricerca in italiano) che si colorano come le forme e con l'entrata «Si disegna» vengono tracciate.
 - **Frecce tra due elementi** (selezionane due → Inserisci › Freccia tra due): dritte, curve o a gomito, seguono gli elementi quando li sposti.
-- **Sette modelli** (all'avvio → Crea da modello, oppure File → Nuovo o da modello…): assemblea d'istituto, Magic Move a fondo, testo che racconta, lezione interattiva e quiz, dati che si muovono, profondità, immagini e sfondi. Ogni slide dice in basso come è fatta, e **Assemblea da 2 ore** (scaletta di 120 minuti con orari, regole, tre punti, pausa, interventi, votazione, decisioni, barra del tempo che cresce).
+- **Quattordici modelli** (all'avvio → Crea da modello, oppure File → Nuovo o da modello…): assemblea d'istituto, Magic Move a fondo, testo che racconta, lezione interattiva e quiz, dati che si muovono, profondità, immagini e sfondi. Ogni slide dice in basso come è fatta, e **Assemblea da 2 ore** (scaletta di 120 minuti con orari, regole, tre punti, pausa, interventi, votazione, decisioni, barra del tempo che cresce).
 - Correzione: un testo con sfumatura e animazione «Onda» non spariva più.
 - **Pillola con curvatura regolabile** (da angoli vivi a estremi semicircolari) e lati curvi a scelta: entrambi, solo a sinistra, solo a destra.
 - **Riproduci in una nuova finestra**, anche per l'anteprima del sito; il doppio clic sui testi animati a lettere o parole apre la modifica.
 - **PDF come cattura delle slide** (Esporta → Esporta PDF…): ogni pagina è l'immagine della slide come appare in presentazione, con sfondo, effetti, grafici, foto e contatori al valore finale. Una pagina per slide (stato dopo tutti i clic) oppure una per ogni clic; qualità normale o alta (2×). Prima la stampa del browser perdeva sfondi, grafici e immagini. Due motori: **Fedele** (predefinito, foto dello schermo durante la presentazione, chiede il permesso una volta) e **Rapido** (senza permessi).
+- **Sette stili di impaginazione** come temi e modelli pronti (Crea da modello → «Stile · …»): **Collage** (blu elettrico e nero su carta, foto ritagliate, segni a pennarello), **Cromato** (argento su grigio scuro, sfondo shader), **Esports** (viola e azzurro neon), **Portfolio** (bianco, foto in bianco e nero, un pallino rosso), **Editoriale rosso**, **Rivista** (blu notte e crema), **Oliva**. Ogni modello ha sette slide: copertina, indice, sezione, tre punti, numeri, citazione, chiusura. I caratteri dei temi (Anton, Bebas Neue, Unbounded, Archivo Black) si caricano da soli.
+- PDF Rapido e video: i caratteri di Google ora vengono incorporati anche quando la cattura da sola non ci riesce.
 - **Pacchetto offline** (Esporta → Pacchetto offline): un solo file .html con dentro i caratteri di Google Fonts usati (solo alfabeti latini) e le immagini prese dal web, per proiettare anche senza internet.
 - **Trasformazione delle forme** con Magic Move: icone e tracciati con lo stesso nome si rimodellano punto per punto, le forme passano da un contorno all'altro (cerchio → stella, rombo → freccia).
 - **Fisica**: entrata «Gravità» (cade, rimbalza schiacciandosi e si assesta, anche lettera per lettera) e uscita «Cade via».

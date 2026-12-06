@@ -1885,6 +1885,23 @@ const TEMI = {
   neon: { nome: 'Neon assemblea', sfondo: '#06070d', superficie: '#111528', testo: '#eef6ff', debole: '#7d8aa3', accento: '#e4ff3a', accento2: '#3ee6ff',
     titoli: "'Space Grotesk', system-ui, sans-serif", corpo: "'Inter', system-ui, sans-serif" },
 };
+// temi ispirati a stili di impaginazione: titoli compressi o larghi, due colori e un neutro; «google» = caratteri caricati da soli
+Object.assign(TEMI, {
+  collage: { nome: 'Collage', sfondo: '#e8e4d8', superficie: '#ffffff', testo: '#0e0e12', debole: '#5e5a52', accento: '#1f3cff', accento2: '#0e0e12',
+    titoli: "'Anton', Impact, sans-serif", corpo: "'Inter', system-ui, sans-serif", google: ['Anton'] },
+  cromato: { nome: 'Cromato', sfondo: '#18191c', superficie: '#25272c', testo: '#f2f3f5', debole: '#8b8f98', accento: '#d9dde4', accento2: '#7f8cff',
+    titoli: "'Space Grotesk', system-ui, sans-serif", corpo: "'Inter', system-ui, sans-serif" },
+  esports: { nome: 'Esports', sfondo: '#0b0720', superficie: '#191236', testo: '#f4f1ff', debole: '#9a8fc4', accento: '#a34bff', accento2: '#3ad7ff',
+    titoli: "'Unbounded', system-ui, sans-serif", corpo: "'Inter', system-ui, sans-serif", google: ['Unbounded'] },
+  portfolio: { nome: 'Portfolio', sfondo: '#f7f7f4', superficie: '#ebebe7', testo: '#111111', debole: '#7a7a76', accento: '#e8473b', accento2: '#111111',
+    titoli: "'Bebas Neue', Impact, sans-serif", corpo: "'Inter', system-ui, sans-serif", google: ['Bebas Neue'] },
+  editoriale: { nome: 'Editoriale rosso', sfondo: '#f4e1cf', superficie: '#ead0b8', testo: '#2a1210', debole: '#7c5a4f', accento: '#a3221b', accento2: '#2a1210',
+    titoli: "'Anton', Impact, sans-serif", corpo: "'Inter', system-ui, sans-serif", google: ['Anton'] },
+  rivista: { nome: 'Rivista', sfondo: '#ebe5d4', superficie: '#1f2f4f', testo: '#1b2440', debole: '#6b6f7c', accento: '#1f2f4f', accento2: '#c8553d',
+    titoli: "'Archivo Black', system-ui, sans-serif", corpo: "'Inter', system-ui, sans-serif", google: ['Archivo Black'] },
+  oliva: { nome: 'Oliva', sfondo: '#36382d', superficie: '#e6e0cd', testo: '#efe9d8', debole: '#a9a58f', accento: '#e6e0cd', accento2: '#c9b27c',
+    titoli: "'Bebas Neue', Impact, sans-serif", corpo: "'Inter', system-ui, sans-serif", google: ['Bebas Neue'] },
+});
 Object.assign(TEMI, {
   minimal: { nome: 'Minimal', sfondo: '#ffffff', superficie: '#f1f1f3', testo: '#111114', debole: '#6b6b73', accento: '#2b59ff', accento2: '#ff5a36',
     titoli: "'Inter', system-ui, sans-serif", corpo: "'Inter', system-ui, sans-serif" },
@@ -2195,7 +2212,11 @@ const aDati = blob => new Promise(ok => { const r = new FileReader(); r.onload =
 /* Pacchetto offline: i caratteri di Google Fonts e le immagini prese dal web finiscono dentro il file come dati,
    così la presentazione si vede uguale anche se la rete della scuola non va. Si tengono solo le famiglie usate
    e gli alfabeti latini, per non appesantire il file. */
-async function pacchettoOffline(html) {
+// i caratteri Google della pagina come @font-face con i dati dentro: servono alla cattura, che da sola non li prende tutti
+async function caratteriIncorporati(html) {
+  try { const r = await pacchettoOffline(html, true); const m = r.html.match(/<style>\/\* caratteri incorporati[^]*?<\/style>/); return m ? m[0].replace(/<\/?style>/g, '') : ''; } catch (e) { return ''; }
+}
+async function pacchettoOffline(html, soloCaratteri) {
   const scarica64 = async url => { const r = await fetch(url, { mode: 'cors' }); if (!r.ok) throw new Error(r.status); return aDati(await r.blob()); };
   let css = '', font = 0, immagini = 0;
   const mancanti = [];
@@ -2223,6 +2244,7 @@ async function pacchettoOffline(html) {
     giaFatte.set(url, d);
     return d;
   };
+  if (soloCaratteri) return { html, font, immagini, mancanti };
   for (const m of [...html.matchAll(/<(?:img|video|audio|source)\b[^>]*?\ssrc="(https?:\/\/[^"]+)"/g)]) { const d = await incorpora(m[1].replace(/&amp;/g, '&')); if (d) html = html.split(m[1]).join(d); }
   for (const m of [...html.matchAll(/url\(["']?(https?:\/\/[^"')]+)["']?\)/g)]) { if (/fonts\.gstatic/.test(m[1])) continue; const d = await incorpora(m[1]); if (d) html = html.split(m[1]).join(d); }
   if (/<iframe\b[^>]*src="https?:/.test(html)) mancanti.push('video incorporati (YouTube e simili)');
@@ -2254,7 +2276,7 @@ function scelteFont() {
   return o;
 }
 function urlGoogle() {
-  const g = doc.googleFont || [];
+  const g = [...new Set([...(doc.googleFont || []), ...((TEMI[doc.tema] || {}).google || [])])];
   return g.length ? 'https://fonts.googleapis.com/css2?' + g.map(n => 'family=' + encodeURIComponent(n).replace(/%20/g, '+')).join('&') + '&display=swap' : '';
 }
 function cssFontFace(dati) {
@@ -2262,7 +2284,7 @@ function cssFontFace(dati) {
 }
 let ultimiFont = '';
 function aggiornaFontEditor() {
-  const firma = JSON.stringify([doc.googleFont, doc.fontCaricati, doc.cssExtra]);
+  const firma = JSON.stringify([doc.googleFont, doc.fontCaricati, doc.cssExtra, doc.tema]);
   if (firma === ultimiFont) return;
   ultimiFont = firma;
   const st = document.getElementById('fontUtente') || document.head.appendChild(Object.assign(document.createElement('style'), { id: 'fontUtente' }));
@@ -4973,6 +4995,7 @@ async function videoFotogrammi(opz) {
     let e = 0, palco = d.getElementById('palco');
     risolviColoriSvg(d);
     try { opzImg.fontEmbedCSS = await H.getFontEmbedCSS(palco); } catch (err) { /* senza font incorporati */ }
+    opzImg.fontEmbedCSS = (opzImg.fontEmbedCSS || '') + await caratteriIncorporati(html);
     for (let f = 0; f < totale; f++) {
       if (annullato()) throw new Error('annullato');
       if (errore) throw errore;
@@ -5161,6 +5184,7 @@ async function pdfFotogrammi(opz) {
     const opzImg = { width: LW(), height: LH(), canvasWidth: LW() * scala, canvasHeight: LH() * scala, pixelRatio: 1, cacheBust: false,
       filter: n => !(n.classList && n.classList.contains('slide') && !n.classList.contains('attiva') && !n.classList.contains('uscente')) };
     try { opzImg.fontEmbedCSS = await H.getFontEmbedCSS(palco); } catch (err) { /* senza font incorporati */ }
+    opzImg.fontEmbedCSS = (opzImg.fontEmbedCSS || '') + await caratteriIncorporati(html);
     // il tempo finto avanza a passi di 50 ms, così contatori e animazioni a fotogrammi arrivano in fondo
     let T = 0;
     const scorri = async ms => { const fine = T + ms; while (T < fine) { T = Math.min(fine, T + 50); w.__orologio.avanza(T); } await attendi(0); };
@@ -7392,6 +7416,115 @@ const DEMO = (() => {
   }
 
   /* 6 · profondità, immagini e sfondi ----------------------------------- */
+  /* 8 · modelli di stile: sette impaginazioni pronte, stesse sette slide in stili diversi --------------- */
+  const RITRATTO = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9d4c7"/><stop offset="1" stop-color="#8f897c"/></linearGradient></defs>' +
+    '<rect width="600" height="800" fill="url(#g)"/><circle cx="300" cy="300" r="120" fill="#3b3833"/><path d="M90 800 C110 560 200 470 300 470 S490 560 510 800Z" fill="#2a2824"/><rect x="0" y="0" width="600" height="800" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="40"/></svg>');
+  function scarabocchio(seme) {   // segno a pennarello per lo stile Collage
+    let d = 'M10 60', x = 10;
+    for (let i = 0; i < 9; i++) { const r = (n => (Math.sin(seme * 99 + n * 7.7) + 1) / 2); x += 22 + r(i) * 18; d += ' C' + (x - 30) + ' ' + (r(i + 1) * 110) + ' ' + (x + 20) + ' ' + (r(i + 2) * 110) + ' ' + x + ' ' + (30 + r(i + 3) * 60); }
+    return d;
+  }
+  function modelloStile(c) {
+    const IC = n => { const x = ICONE.find(q => q[0] === n); return x ? x[3] : ''; };
+    const ico = (id, n, x, y, L, o = {}) => ({ id, tipo: 'tracciato', icona: n, d: IC(n), vb: [24, 24], x, y, w: L, h: L, colore: c.colIcona || 'accento', spessore: 1.8, riempimento: 'nessuno', ...(c.neon ? { neon: 45 } : {}), ...o });
+    const mm = { tipo: 'molla', k: 160, c: 15 };
+    const TIT = (id, testo, x, y, w, h, dim, o = {}) => T(id, testo, x, y, w, h, dim, { peso: c.pesoTit || 400, font: 'titoli', interlinea: c.interTit || .95, maiuscolo: c.maiuscolo !== false,
+      ...(c.sfumatura ? { sfumatura: { on: true, a: 'testo', b: 'debole', angolo: 100, tipo: 'lineare' } } : {}), ...(c.neon ? { neon: 35, coloreNeon: 'accento' } : {}), ...o });
+    const carta = (id, x, y, w, h, o = {}) => F(id, 'rett', x, y, w, h, c.carta || 'superficie', { raggio: c.raggio != null ? c.raggio : 24, ...(c.bordo ? { bordo: c.bordo, coloreBordo: c.coloreBordo || 'accento' } : {}), ...(c.neon ? { neon: 22 } : {}), ...o });
+    const foto = (id, src, x, y, w, h, o = {}) => ({ id, tipo: 'immagine', src, alt: 'Foto di esempio', x, y, w, h, adatta: 'cover', filtro: c.filtro || 'nessuno', duoA: 'accento', duoB: 'accento2', raggio: c.raggioFoto != null ? c.raggioFoto : (c.raggio || 0), ...o });
+    const entra = (rit = 0, o = {}) => ({ entrata: c.entrata || 'sale', durata: 800, ritardo: rit, curva: mm, ...o });
+    const deco = n => (c.deco ? c.deco(n) : []);
+    const fondo = c.fondoAnim ? { fondoAnim: c.fondoAnim } : {};
+    const sl = [];
+    // 1 · copertina
+    sl.push(S('cop', 'dissolvenza', [
+      ...deco('cop'),
+      foto('f', c.fotoCop || RITRATTO, 1180, 120, 620, 840, { anim: { entrata: c.entrataFoto || 'maschera', durata: 1100, ritardo: 200, curva: { tipo: 'dolce' } } }),
+      TIT('tit', c.titoloCop || 'Titolo della\npresentazione', 110, 300, 1060, 460, c.dimCop || 170, { anim: entra(400, { testo: c.testoTit || 'parole', sfalsa: 110 }) }),
+      T('sot', '[Sottotitolo · autore · data]', 110, 800, 1000, 60, 36, { colore: 'debole', anim: { entrata: 'dissolvenza', durata: 800, ritardo: 1300 } }),
+    ], { ...fondo, note: 'Copertina dello stile ' + c.nome + '. Doppio clic sulla foto per sostituirla.' }));
+    // 2 · indice
+    const voci = ['Introduzione', 'Il problema', 'La nostra idea', 'I numeri', 'Il gruppo', 'Prossimi passi'];
+    sl.push(S('ind', c.transizione || { tipo: 'magic', durata: 1000 }, [
+      ...deco('ind'),
+      TIT('tit', 'Indice', 110, 90, 900, 170, c.dimTit || 150, { anim: entra(0, { testo: 'lettere', sfalsa: 40 }) }),
+      ...voci.flatMap((v, i) => { const x = 110 + (i % 3) * 580, y = 330 + Math.floor(i / 3) * 330; return [
+        carta('ic' + i, x, y, 540, 290, { anim: entra(150 + i * 110) }),
+        T('in' + i, '0' + (i + 1), x + 40, y + 30, 200, 110, 96, { font: 'titoli', peso: c.pesoTit || 400, colore: c.colNumCarta || c.colNum || 'accento', ...(c.neon ? { neon: 40 } : {}), anim: entra(250 + i * 110) }),
+        T('iv' + i, v, x + 40, y + 170, 460, 70, 44, { peso: 700, colore: c.colTestoCarta || 'testo', maiuscolo: !!c.maiuscoloVoci, anim: entra(320 + i * 110) }),
+      ]; }),
+    ], { ...fondo }));
+    // 3 · sezione
+    sl.push(S('sez', c.transizione || { tipo: 'magic', durata: 1000 }, [
+      ...deco('sez'),
+      foto('f', c.fotoSez || FOTO, 0, 0, 900, 1080, { raggio: 0 }),
+      T('num', '01', 990, 160, 600, 260, 260, { font: 'titoli', peso: c.pesoTit || 400, colore: c.colNum || 'accento', ...(c.neon ? { neon: 50 } : {}), anim: entra(300, { testo: 'lettere', sfalsa: 120 }) }),
+      TIT('tit', 'Titolo della sezione', 990, 450, 840, 300, c.dimTit || 130, { anim: entra(600, { testo: 'parole', sfalsa: 90 }) }),
+      T('txt', '[Una o due righe che spiegano di cosa parla questa parte.]', 990, 800, 800, 120, 34, { colore: 'debole', interlinea: 1.45, anim: { entrata: 'dissolvenza', durata: 800, ritardo: 1200 } }),
+    ], { ...fondo, note: 'La foto della copertina si allarga e diventa metà slide (Magic Move: stesso nome «f»).' }));
+    // 4 · tre punti
+    sl.push(S('tre', c.transizione || { tipo: 'magic', durata: 1000 }, [
+      ...deco('tre'),
+      TIT('tit', 'Tre punti chiave', 110, 90, 1700, 170, c.dimTit || 130, { anim: entra(0, { testo: 'parole', sfalsa: 90 }) }),
+      ...[['lightbulb', 'L\'idea'], ['users', 'Chi coinvolge'], ['flag', 'L\'obiettivo']].flatMap(([n, t], j) => { const x = 110 + j * 580; return [
+        carta('c' + j, x, 330, 540, 600, { anim: entra(0, { passo: j + 1 }) }),
+        ico('i' + j, n, x + 44, 380, 96, { anim: { entrata: 'disegna', durata: 1100, ritardo: 250, passo: j + 1 } }),
+        T('t' + j, t, x + 44, 520, 460, 80, 52, { colore: c.colTestoCarta || 'testo', font: 'titoli', peso: c.pesoTit || 400, maiuscolo: c.maiuscolo !== false, anim: { entrata: 'dissolvenza', durata: 800, ritardo: 350, passo: j + 1, testo: c.testoSchede || 'parole', sfalsa: 60 } }),
+        T('d' + j, '[Due o tre righe di spiegazione.]', x + 44, 620, 460, 220, 32, { colore: c.colTestoCarta || 'debole', opacita: c.colTestoCarta ? .8 : 1, interlinea: 1.45, anim: { entrata: 'dissolvenza', durata: 700, ritardo: 550, passo: j + 1 } }),
+      ]; }),
+    ], { ...fondo, note: 'Un clic per ogni scheda.' }));
+    // 5 · numeri
+    sl.push(S('num', c.transizione || { tipo: 'magic', durata: 1000 }, [
+      ...deco('num'),
+      TIT('tit', 'In numeri', 110, 90, 1700, 170, c.dimTit || 130, { anim: entra(0, { testo: 'lettere', sfalsa: 40 }) }),
+      ...[['76', 'mila persone raggiunte'], ['1250', 'studenti coinvolti'], ['32', 'classi']].flatMap(([v, l], j) => { const x = 110 + j * 580; return [
+        T('n' + j, v, x, 380, 560, 280, c.dimNum || 200, { font: 'titoli', peso: c.pesoTit || 400, colore: c.colNum || 'accento', ...(c.neon ? { neon: 45 } : {}), anim: { entrata: 'dissolvenza', durata: 1800, ritardo: 300 + j * 250, testo: 'contatore' } }),
+        F('l' + j, 'rett', x, 680, 540, 6, c.colLinea || 'accento', { ...(c.neon ? { neon: 50 } : {}), anim: { entrata: 'allunga', durata: 900, ritardo: 500 + j * 250 } }),
+        T('nl' + j, l, x, 710, 540, 60, 40, { peso: 600, anim: entra(700 + j * 250) }),
+      ]; }),
+    ], { ...fondo, note: 'Scrivi i numeri veri: i contatori salgono fino al valore.' }));
+    // 6 · foto e citazione
+    sl.push(S('cit', c.transizione || { tipo: 'magic', durata: 1000 }, [
+      ...deco('cit'),
+      foto('f', c.fotoCop || RITRATTO, 110, 110, 640, 860, { anim: { entrata: 'dissolvenza', durata: 600 } }),
+      T('q', '«[Una frase da ricordare, detta da qualcuno del gruppo.]»', 850, 260, 960, 420, 76, { font: 'titoli', peso: c.pesoTit || 400, interlinea: 1.08, maiuscolo: !!c.maiuscoloCit, ...(c.sfumatura ? { sfumatura: { on: true, a: 'testo', b: 'debole', angolo: 100, tipo: 'lineare' } } : {}), anim: entra(300, { testo: 'parole', sfalsa: 70 }) }),
+      T('chi', '— [Nome Cognome], [ruolo]', 850, 760, 960, 60, 38, { colore: c.colNum || 'accento', peso: 700, anim: { entrata: 'macchina', durata: 1000, ritardo: 1500 } }),
+    ], { ...fondo }));
+    // 7 · chiusura
+    sl.push(S('fine', c.transizione || { tipo: 'magic', durata: 1000 }, [
+      ...deco('fine'),
+      TIT('tit', 'Grazie', 110, 300, 1700, 330, c.dimCop || 260, { allinea: 'center', anim: entra(0, { testo: 'lettere', ordine: 'centro', sfalsa: 60 }) }),
+      T('cont', '[email] · [sito] · [social]', 110, 700, 1700, 60, 40, { allinea: 'center', colore: 'debole', anim: { entrata: 'dissolvenza', durata: 800, ritardo: 900 } }),
+    ], { ...fondo }));
+    return doc('Modello · ' + c.nome, c.tema, sl);
+  }
+  const STILI = {
+    collage: { nome: 'Collage', tema: 'collage', filtro: 'contrasto', raggio: 0, colNum: 'accento', carta: 'superficie', bordo: 3, coloreBordo: 'accento2', dimCop: 160, entrata: 'sale', entrataFoto: 'tagli',
+      descr: 'Foto ritagliate in bianco e nero, blu elettrico e nero su carta, titoli enormi e stretti, segni a pennarello.',
+      deco: n => [
+        F('blu', 'rett', n === 'cop' ? 1110 : 1500, n === 'cop' ? 640 : 60, n === 'cop' ? 760 : 320, n === 'cop' ? 360 : 140, 'accento', { anim: { entrata: 'sinistra', durata: 700, ritardo: 600 } }),
+        { id: 'pen', tipo: 'tracciato', d: scarabocchio(n.length), vb: [300, 120], x: n === 'cop' ? 1200 : 1520, y: n === 'cop' ? 80 : 70, w: 360, h: 140, colore: 'accento2', spessore: 4, riempimento: 'nessuno', anim: { entrata: 'disegna', durata: 1600, ritardo: 900 } },
+        F('barra', 'rett', 0, 1000, 1920, 80, 'accento2', { anim: { entrata: 'allunga', durata: 800 } }),
+      ] },
+    cromato: { nome: 'Cromato', tema: 'cromato', filtro: 'bn', raggio: 36, raggioFoto: 48, bordo: 1, coloreBordo: 'debole', sfumatura: true, maiuscolo: false, pesoTit: 700, interTit: 1, dimCop: 130, dimTit: 110,
+      fondoAnim: { tipo: 'liquido', vel: .4, int: .35 }, colNum: 'accento', testoTit: 'lettere', entrata: 'sfocatura', testoSchede: 'decodifica',
+      descr: 'Metallo e grigio scuro: titoli con sfumatura argento, riquadri arrotondati, foto in bianco e nero, sfondo shader liquido tenue.' },
+    esports: { nome: 'Esports', tema: 'esports', filtro: 'duotono', raggio: 20, bordo: 2, neon: true, dimCop: 100, dimTit: 90, pesoTit: 700, interTit: 1.05,
+      fondoAnim: { tipo: 'plasma', vel: .4, int: .35 }, colNum: 'accento2', entrata: 'zoom', testoTit: 'lettere', testoSchede: 'decodifica', transizione: { tipo: 'magic', durata: 900 },
+      dimNum: 150, descr: 'Viola e azzurro neon su scuro, titoli larghi, riquadri con bordo luminoso, foto in duotono, sfondo shader al plasma.' },
+    portfolio: { nome: 'Portfolio', tema: 'portfolio', filtro: 'bn', raggio: 0, carta: 'superficie', dimCop: 240, dimTit: 160, colNum: 'accento2', colLinea: 'accento2', entrata: 'sale',
+      descr: 'Bianco e molto spazio, foto in bianco e nero, titoli stretti, un solo pallino rosso come accento.',
+      deco: n => [F('pallino', 'cerchio', n === 'cop' ? 1080 : n === 'sez' ? 1700 : 1730, n === 'cop' ? 200 : 110, 90, 90, 'accento', { anim: { entrata: 'zoom', durata: 800, ritardo: 900, curva: { tipo: 'elastica' } } })] },
+    editoriale: { nome: 'Editoriale rosso', tema: 'editoriale', filtro: 'bn', raggio: 0, carta: 'accento', colNum: 'accento', colNumCarta: 'sfondo', colTestoCarta: 'sfondo', dimCop: 170, dimTit: 150, colIcona: 'superficie', entrata: 'sale',
+      descr: 'Rosso mattone e crema come una rivista: blocchi pieni, titoli enormi e compressi, foto piccole in bianco e nero.',
+      deco: n => n === 'cop' ? [F('blocco', 'rett', 0, 0, 90, 1080, 'accento', { anim: { entrata: 'allunga', durata: 900 } })] : [F('riga', 'rett', 110, 280, 1700, 6, 'accento', { anim: { entrata: 'allunga', durata: 900 } })] },
+    rivista: { nome: 'Rivista', tema: 'rivista', filtro: 'seppia', raggio: 0, carta: 'superficie', colNum: 'accento', colNumCarta: 'accento2', colTestoCarta: 'sfondo', pesoTit: 400, dimCop: 130, dimNum: 170, dimTit: 120, colIcona: 'accento2', entrata: 'dissolvenza',
+      descr: 'Blu notte e crema in stile rivista retrò: griglia a colonne, titoli pesanti, riquadri blu, foto seppia.',
+      deco: n => [F('testata', 'rett', 0, 0, 1920, 40, 'accento', {}), T('rif', '[Nome rivista] · [numero] · [anno]', 110, 4, 1700, 32, 22, { colore: 'sfondo', peso: 700, spaziatura: .2, maiuscolo: true })] },
+    oliva: { nome: 'Oliva', tema: 'oliva', filtro: 'bn', raggio: 0, carta: 'superficie', colNum: 'accento2', colNumCarta: 'sfondo', colTestoCarta: 'sfondo', dimCop: 230, dimTit: 150, colIcona: 'sfondo', entrata: 'sale', maiuscoloVoci: true,
+      descr: 'Verde oliva scuro e crema: titoli alti e stretti, foto in bianco e nero, riquadri chiari con testo scuro.',
+      deco: () => [] },
+  };
   /* 7 · assemblea da 2 ore -------------------------------------------------- */
   function assemblea2h() {
     const IC = n => { const x = ICONE.find(q => q[0] === n); return x ? x[3] : ''; };
@@ -7539,6 +7672,7 @@ const DEMO = (() => {
     racconto: { nome: 'Testo che racconta', descr: 'Una storia fatta solo di parole: macchina da scrivere, parole dal centro, lettere che cadono, decodifica, contatore, righe.', crea: racconto },
     quiz: { nome: 'Lezione interattiva e quiz', descr: 'Un menu, una lezione a passi e un quiz con risposte giuste e sbagliate: si naviga con i pulsanti, in qualsiasi ordine.', crea: quiz },
     dati: { nome: 'Dati che si muovono', descr: 'Contatori, grafico con commento a clic, barre fatte a mano con le forme, classifica in tabella.', crea: dati },
+    ...Object.fromEntries(Object.entries(STILI).map(([k, c]) => ['stile-' + k, { nome: 'Stile · ' + c.nome, descr: c.descr + ' Sette slide: copertina, indice, sezione, tre punti, numeri, citazione, chiusura.', crea: () => modelloStile(c) }])),
     assemblea2h: { nome: 'Assemblea da 2 ore', descr: 'Una mattina intera: scaletta di 120 minuti con orari, regole, tre punti con apertura e schede, pausa, interventi, votazione con contatori, decisioni. Barra del tempo che cresce.', crea: assemblea2h },
     profondita: { nome: 'Profondità, immagini e sfondi', descr: 'Parallasse 3D col mouse, maschere e filtri sulle immagini, fusione dei colori e tutti gli otto sfondi animati.', crea: profondita },
   };
