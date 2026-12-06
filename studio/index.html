@@ -2043,7 +2043,7 @@ function percorsoCurva(el) {
     return { d: 'M0 ' + base.toFixed(1) + ' Q' + (w / 2) + ' ' + picco.toFixed(1) + ' ' + w + ' ' + base.toFixed(1), via: 50 };
   }
   if (c.tipo === 'cerchio') {
-    const pad = c.dentro ? 0 : el.dim * .15, rx = Math.max(10, w / 2 - pad), ry = Math.max(10, h / 2 - pad), cx = w / 2, cy = h / 2;
+    const pad = c.dentro ? 0 : el.dim * .15, rp = Math.max(10, Math.min(w, h) / 2 - pad), rx = c.perfetto ? rp : Math.max(10, w / 2 - pad), ry = c.perfetto ? rp : Math.max(10, h / 2 - pad), cx = w / 2, cy = h / 2;   // cerchio perfetto: stesso raggio, il più grande che entra nel riquadro
     const giro = 'A' + rx + ' ' + ry + ' 0 1 1 ' + (cx + rx) + ' ' + cy + ' A' + rx + ' ' + ry + ' 0 1 1 ' + (cx - rx) + ' ' + cy;
     return { d: 'M' + (cx - rx) + ' ' + cy + ' ' + giro + ' ' + giro + ' ' + giro, via: 100 / 3 + 100 / 12, chiuso: true };   // tre giri: il testo sta nel giro di mezzo e può scorrere senza tagliarsi
   }
@@ -3933,7 +3933,8 @@ function sezioneTestoExtra(el) {
   let h = sezione('Testo curvo', riga('Forma', '<select data-k="tx.curva.tipo">' + opzioni({ nessuna: 'Dritto', arco: 'Arco', cerchio: 'Cerchio o ellisse', onda: 'Onda', tracciato: 'Su un tracciato' }, c.tipo || 'nessuna') + '</select>') +
     (c.tipo === 'arco' ? range('curva.piega', 'Piega', -100, 100, c.piega == null ? 50 : c.piega, '') : '') +
     (c.tipo === 'onda' ? range('curva.ampiezza', 'Ampiezza', 0, 100, c.ampiezza == null ? 30 : c.ampiezza, '%') + range('curva.onde', 'Onde', 1, 6, c.onde || 2, '') : '') +
-    (c.tipo === 'cerchio' ? '<label style="display:flex;gap:8px;margin:4px 0 8px"><input type="checkbox" data-k="tx.curva.dentro"' + (c.dentro ? ' checked' : '') + '> Lettere verso l\'interno</label>' : '') +
+    (c.tipo === 'cerchio' ? '<label style="display:flex;gap:8px;margin:4px 0 4px"><input type="checkbox" data-k="tx.curva.perfetto"' + (c.perfetto ? ' checked' : '') + '> Cerchio perfetto (anche se il riquadro non è quadrato)</label>' +
+      '<label style="display:flex;gap:8px;margin:4px 0 8px"><input type="checkbox" data-k="tx.curva.dentro"' + (c.dentro ? ' checked' : '') + '> Lettere verso l\'interno</label>' : '') +
     (c.tipo === 'tracciato' ? (tracciati.length ? riga('Tracciato', '<select data-curva-da>' + '<option value="">Scegli…</option>' + tracciati.map(x => '<option value="' + x.id + '">' + esc(x.nome || x.icona || x.id) + '</option>').join('') + '</select>') +
       '<p class="nota">Il testo prende la forma e la posizione del tracciato scelto (disegnalo con ✎ Penna o usa un\'icona); poi puoi nascondere il tracciato.</p>' : '<p class="nota">Disegna prima un tracciato con ✎ Penna in questa ' + nomeT().toLowerCase() + '.</p>') : '') +
     (c.tipo && c.tipo !== 'nessuna' ? range('curva.partenza', 'Sposta lungo la curva', -50, 50, +c.partenza || 0, '%') + range('curva.scorre', 'Scorre (secondi per giro, 0 = fermo)', 0, 30, +c.scorre || 0, ' s') +
