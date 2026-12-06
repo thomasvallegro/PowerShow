@@ -3753,6 +3753,7 @@ function sezione(titolo, corpo) {
 }
 function riga(etichetta, campo) { return '<div class="riga"><span>' + etichetta + '</span>' + campo + '</div>'; }
 
+let sfalsaMulti = 120;   // ultimo valore di «Sfalsa ms», resta quando il pannello si ridisegna
 function pannelloMulti() {
   const els = elsSel(), raggr = els.every(e => e.gruppo && e.gruppo === els[0].gruppo);
   return sezione(els.length + ' elementi selezionati', '<p class="nota" style="margin:0 0 8px">⇧ clic aggiunge o toglie · trascina sul palco vuoto per un riquadro · ⌘A tutti</p>' +
@@ -3763,7 +3764,7 @@ function pannelloMulti() {
       '<div class="pulsanti" style="margin-top:6px"><button data-al="lw">Stessa larghezza</button><button data-al="lh">Stessa altezza</button></div>' +
       '<p class="nota">Il riferimento è l\'ultimo elemento cliccato per le misure, il riquadro di tutti per gli allineamenti.</p>') +
     sezione('Animazione per tutti', riga('Entrata', '<select data-multi="entrata">' + opzioni({ '': '— scegli —', ...NOMI_PRESET }, '') + '</select>') +
-      riga('Sfalsa ms', '<input type="number" id="multiSfalsa" value="120" step="20" min="0">') +
+      riga('Sfalsa ms', '<input type="number" id="multiSfalsa" value="' + sfalsaMulti + '" step="20" min="0">') +
       '<div class="pulsanti"><button data-az="coreoMulti">Ritardi in sequenza</button><button data-az="provaMulti">▶ Prova</button></div>') +
     '<div class="sezione"><div class="pulsanti"><button data-az="duplicaEl">Duplica</button><button data-az="eliminaMulti">Elimina</button></div></div>';
 }
@@ -4408,6 +4409,7 @@ pn.addEventListener('change', e => {
   }
   if (e.target.dataset.palette) return cambiaPalette(e.target.dataset.palette, e.target.value);
   const t = e.target;
+  if (t.id === 'multiSfalsa') { sfalsaMulti = Math.max(0, Math.round(+t.value || 0)); return AZIONI.coreoMulti(); }
   if (t.dataset.multi === 'entrata') { if (t.value) { cambia(() => { for (const x of elsSel()) x.anim = { durata: 800, ...x.anim, entrata: t.value }; }); AZIONI.provaMulti(); } return; }
   if (t.id && t.id.startsWith('cor')) return;
   if (t.hasAttribute('data-nome')) return rinomina(t.value);
@@ -6157,7 +6159,7 @@ const AZIONI = {
   raggruppa: () => { if (!isMulti()) return avviso('Seleziona almeno due elementi (⇧ clic o riquadro)'); const g = nuovoId('g'); cambia(() => { for (const x of elsSel()) x.gruppo = g; }); avviso('Raggruppati: un clic seleziona tutto il gruppo, ⌘ clic un elemento solo'); },
   separa: () => { if (!elsSel().some(x => x.gruppo)) return; cambia(() => { for (const x of elsSel()) delete x.gruppo; }); avviso('Gruppo separato'); },
   eliminaMulti: () => eliminaSel(),
-  coreoMulti: () => { const sf = +($('#multiSfalsa') || { value: 120 }).value || 0, els = [...elsSel()].sort((a, b) => (a.y + a.h / 2) * 10 + a.x / 1000 - ((b.y + b.h / 2) * 10 + b.x / 1000)); cambia(() => { els.forEach((x, i) => { x.anim = { durata: 800, entrata: 'sale', ...x.anim, ritardo: Math.round(i * sf) }; }); }); AZIONI.provaMulti(); },
+  coreoMulti: () => { const sf = sfalsaMulti = Math.max(0, Math.round(+($('#multiSfalsa') || { value: sfalsaMulti }).value || 0)), els = [...elsSel()].sort((a, b) => (a.y + a.h / 2) * 10 + a.x / 1000 - ((b.y + b.h / 2) * 10 + b.x / 1000)); cambia(() => { els.forEach((x, i) => { x.anim = { durata: 800, entrata: 'sale', ...x.anim, ritardo: Math.round(i * sf) }; }); }); AZIONI.provaMulti(); },
   provaMulti: () => { const sid = new Set(ids()); if (inRiproduzione) pausa(); testina = 0; fermaAnteprima(); for (const x of slideCorr().elementi) if (sid.has(x.id)) animaElemento(mappaNodi.get(x.id)); clearTimeout(provaElemento.t); provaElemento.t = setTimeout(() => { fermaAnteprima(); disegnaPalco(); }, durataTimeline() + 1500); },
   allSx: () => cambia(() => { elSel().x = 0; }),
   allDx: () => cambia(() => { const el = elSel(); el.x = LW() - el.w; }),
