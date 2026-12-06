@@ -114,6 +114,10 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .due input, .quattro input { width: 100%; }
 .quattro { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .colori { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.palette .pal { position: relative; width: 22px; height: 22px; border-radius: 7px; cursor: pointer; }
+.palette .pal span { position: absolute; inset: 0; border-radius: 7px; border: 2px solid var(--ui-linea); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); pointer-events: none; }
+.palette .pal input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.palette .pal:focus-within span { outline: 2px solid var(--ui-blu, #0a84ff); outline-offset: 2px; }
 .pulsanti { display: flex; flex-wrap: wrap; gap: 6px; }
 .nota { color: var(--ui-debole); font-size: 12px; margin: 6px 0 0; }
 textarea { width: 100%; min-height: 90px; resize: vertical; }
@@ -3050,18 +3054,19 @@ const elSel = () => (slideCorr() && slideCorr().elementi.find(e => e.id === sel)
 /* ---------------------------------------------------------------- annulla / ripeti */
 function prepara() {
   if (storia.aperta) return;
-  storia.indietro.push(JSON.stringify({ doc, cur, sel }));
+  storia.indietro.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] }));
   if (storia.indietro.length > 150) storia.indietro.shift();
   storia.avanti = [];
   storia.aperta = true;
 }
 function chiudi() { storia.aperta = false; salvaPresto(); }
 function cambia(fn) { prepara(); fn(); chiudi(); disegnaTutto(); }
-function annulla() { if (!storia.indietro.length) return; storia.avanti.push(JSON.stringify({ doc, cur, sel })); ripristina(storia.indietro.pop()); }
-function ripeti() { if (!storia.avanti.length) return; storia.indietro.push(JSON.stringify({ doc, cur, sel })); ripristina(storia.avanti.pop()); }
+function annulla() { if (!storia.indietro.length) return; storia.avanti.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.indietro.pop()); }
+function ripeti() { if (!storia.avanti.length) return; storia.indietro.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.avanti.pop()); }
 function ripristina(s) {
   const o = JSON.parse(s);
   doc = o.doc; cur = Math.min(o.cur, doc.slide.length - 1); sel = o.sel;
+  if (o.tema) TEMI[doc.tema] = o.tema;
   storia.aperta = false;
   salvaPresto(); disegnaTutto();
 }
@@ -3512,6 +3517,44 @@ $('#lista').addEventListener('dragend', () => { trascinata = null; document.quer
 
 /* ---------------------------------------------------------------- pannello destro */
 function opzioni(o, v) { return Object.entries(o).map(([k2, n]) => '<option value="' + esc(k2) + '"' + (k2 === v ? ' selected' : '') + '>' + n + '</option>').join(''); }
+/* palette del tema modificabile dal pannello: cambiando un colore cambia ogni elemento che lo usa,
+   sia con il nome del colore (accento, testo…) sia scritto a mano con lo stesso valore (#e32400) */
+function rigaPalette() {
+  const t = tema();
+  return riga('Palette', '<div class="colori palette" role="group" aria-label="Colori della palette del tema">' +
+    TOKEN.map(k => '<label class="pal" title="' + NOMI_TOKEN[k] + ' — clic per cambiarlo ovunque"><input type="color" data-palette="' + k + '" value="' + t[k] + '" aria-label="' + NOMI_TOKEN[k] + '"><span style="background:' + t[k] + '"></span></label>').join('') + '</div>') +
+    '<p class="nota" style="margin-top:-4px">Clic su un colore della palette per cambiarlo: cambiano tutti gli elementi che lo usano, in ogni ' + nomeT().toLowerCase() + '.</p>';
+}
+const esa6 = c => { const m = String(c || '').trim().toLowerCase().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/); if (!m) return null; return '#' + (m[1].length === 3 ? m[1].split('').map(x => x + x).join('') : m[1]); };
+function sostituisciColore(vecchio, nuovo) {
+  const v = esa6(vecchio);
+  if (!v) return 0;
+  const corto = v[1] === v[2] && v[3] === v[4] && v[5] === v[6] ? '#' + v[1] + v[3] + v[5] : null;
+  const re = new RegExp('(' + v + (corto ? '|' + corto : '') + ')(?![0-9a-f])', 'gi');
+  let n = 0;
+  const giro = o => {
+    if (Array.isArray(o)) return o.forEach((x, i) => { if (typeof x === 'string') { const y = x.replace(re, () => { n++; return nuovo; }); o[i] = y; } else if (x && typeof x === 'object') giro(x); });
+    for (const k of Object.keys(o)) {
+      if (['src', 'd', 'testo', 'note', 'tex', 'mathml', 'html', 'icona', 'nome', 'alt'].includes(k)) continue;
+      const x = o[k];
+      if (typeof x === 'string') o[k] = x.replace(re, () => { n++; return nuovo; });
+      else if (x && typeof x === 'object') giro(x);
+    }
+  };
+  for (const parte of [doc.slide, doc.master, doc.archivio]) if (parte) giro(parte);
+  if (typeof doc.cssExtra === 'string') doc.cssExtra = doc.cssExtra.replace(re, () => { n++; return nuovo; });
+  return n;
+}
+function cambiaPalette(k, nuovo) {
+  const vecchio = tema()[k];
+  if (!nuovo || esa6(vecchio) === esa6(nuovo)) return;
+  let n = 0;
+  cambia(() => {
+    TEMI[doc.tema] = { ...TEMI[doc.tema], [k]: nuovo };
+    n = sostituisciColore(vecchio, nuovo);
+  });
+  avviso(NOMI_TOKEN[k] + ' cambiato' + (n ? ': aggiornati anche ' + n + ' colori scritti a mano con lo stesso valore' : '') + ' (⌘Z per tornare indietro)');
+}
 function campoColore(chiave, val, conNessuno = false) {
   return '<div class="colori">' + (conNessuno ? '<button class="sw' + (val === 'nessuno' || !val ? ' on' : '') + '" data-col="' + chiave + '" data-v="nessuno" title="Nessuno" style="background:repeating-linear-gradient(45deg,#555 0 3px,#222 3px 6px)"></button>' : '') +
     TOKEN.map(t => '<button class="sw' + (val === t ? ' on' : '') + '" data-col="' + chiave + '" data-v="' + t + '" title="' + NOMI_TOKEN[t] + '" style="background:' + tema()[t] + '"></button>').join('') +
@@ -3784,7 +3827,7 @@ function fgCampo(i, chiave, val, etichetta, extra = '') {
 function pannelloSlide(s) {
   const tr = s.transizione || {}, c = s.camera || {};
   const fa = s.fondoAnim || {};
-  let h = sezione(studio() === 'sito' ? 'Sfondo della pagina' : nomeT() + ' ' + (cur + 1), riga('Sfondo', campoColore('sfondoSlide', s.sfondo || 'sfondo')) +
+  let h = sezione(studio() === 'sito' ? 'Sfondo della pagina' : nomeT() + ' ' + (cur + 1), riga('Sfondo', campoColore('sfondoSlide', s.sfondo || 'sfondo')) + rigaPalette() +
     (studio() === 'slide' && doc.master && doc.master.elementi.length ? '<label style="display:flex;gap:8px;align-items:center;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-slm' + (s.senzaMaster ? '' : ' checked') + '> Mostra il master</label>' : '') +
     (studio() === 'movimento' ? riga('Durata s', '<input type="number" data-comp="durata" value="' + (s.durata || 6000) / 1000 + '" step="0.5" min="0.5">') : '') +
     riga('Animato', '<select data-fa="tipo">' + opzioni(SFONDI, fa.tipo || 'nessuno') + '</select>') +
@@ -4047,6 +4090,7 @@ pn.addEventListener('click', e => {
   if (fgb && !e.target.closest('input,select')) { selFg = +fgb.dataset.fg; vaiA(elSel().anim.fotogrammi[selFg].t); disegnaPannello(); disegnaBasso(); }
 });
 pn.addEventListener('input', e => {
+  if (e.target.dataset.palette) { e.target.nextElementSibling.style.background = e.target.value; return; }
   const t = e.target, el = elSel();
   if (t.id && t.id.startsWith('cor')) return;
   if (t.dataset.multi || t.id === 'multiSfalsa' || t.id === 'gfNome') return;
@@ -4133,6 +4177,7 @@ pn.addEventListener('input', e => {
   if (t.dataset.a === 'audio') t.previousElementSibling.querySelector('.valore').textContent = t.value;
 });
 pn.addEventListener('change', e => {
+  if (e.target.dataset.palette) return cambiaPalette(e.target.dataset.palette, e.target.value);
   const t = e.target;
   if (t.dataset.multi === 'entrata') { if (t.value) { cambia(() => { for (const x of elsSel()) x.anim = { durata: 800, ...x.anim, entrata: t.value }; }); AZIONI.provaMulti(); } return; }
   if (t.id && t.id.startsWith('cor')) return;
