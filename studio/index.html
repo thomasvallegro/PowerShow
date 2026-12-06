@@ -4323,6 +4323,7 @@ pn.addEventListener('input', e => {
   if (t.id === 'formatoSel') cambiaFormato(t.value);
   if (t.dataset.docn) doc[t.dataset.docn] = Math.max(0, numero(t.value));
   if (t.dataset.musvol != null && doc.musica) doc.musica.volume = numero(t.value);
+  if (t.dataset.mst && doc.master) doc.master[t.dataset.mst] = t.dataset.mst === 'da' ? Math.max(1, Math.round(numero(t.value))) : Math.round(numero(t.value));
   if (t.dataset.a && el) {
     el.anim = { ...el.anim };
     const ch = t.dataset.a;
@@ -7981,9 +7982,10 @@ function elementiResi(s) {
   const m = doc.master;
   if (!m || !m.elementi || !m.elementi.length || s === m || s.senzaMaster || (doc.studio && doc.studio !== 'slide')) return s.elementi;
   const i = doc.slide.indexOf(s);
-  if (i < 0) return s.elementi;
+  if (i < 0 || i < Math.max(1, +m.da || 1) - 1) return s.elementi;   // il master parte dalla slide «da»
   aggiornaConnettori(m);
-  const N = doc.slide.length, sost = t => String(t).replace(/\{n\}/g, i + 1).replace(/\{tot\}/g, N).replace(/\{titolo\}/g, doc.titolo || '');
+  // numerazione: la prima slide vale «inizio» (1 di solito, 0 se la copertina non si conta); {tot} è il numero dell'ultima
+  const ini = m.inizio == null ? 1 : +m.inizio, N = doc.slide.length, sost = t => String(t).replace(/\{n\}/g, i + ini).replace(/\{tot\}/g, N - 1 + ini).replace(/\{titolo\}/g, doc.titolo || '');
   return [...m.elementi.map(e => ({ ...e, id: 'm-' + e.id, daMaster: true, ...(e.testo != null ? { testo: sost(e.testo) } : {}) })), ...s.elementi];
 }
 function modificaMaster(v = !inMaster) {
@@ -7994,9 +7996,13 @@ function modificaMaster(v = !inMaster) {
   avviso(v ? 'Master: quello che metti qui compare in tutte le slide' : 'Master chiuso');
 }
 function pannelloMaster() {
-  const n = doc.slide.filter(s => !s.senzaMaster).length;
+  const da = Math.max(1, +doc.master.da || 1), ini = doc.master.inizio == null ? 1 : +doc.master.inizio;
+  const n = doc.slide.filter((s, i) => !s.senzaMaster && i >= da - 1).length;
   return sezione('Master', '<p class="nota" style="margin:0 0 8px">Gli elementi del master compaiono sotto il contenuto di ogni slide (' + n + ' su ' + doc.slide.length + '). Sotto vedi in trasparenza la slide ' + (cur + 1) + ', solo come riferimento.</p>' +
-    '<p class="nota">Nei testi puoi scrivere <b>{n}</b> (numero della slide), <b>{tot}</b> (quante sono) e <b>{titolo}</b> (titolo della presentazione).</p>' +
+    '<div class="quattro"><label class="campo"><span class="et">Dalla slide</span><input type="number" data-mst="da" value="' + da + '" min="1" max="' + doc.slide.length + '" step="1"></label>' +
+    '<label class="campo"><span class="et">La prima slide è la n.</span><input type="number" data-mst="inizio" value="' + ini + '" min="0" step="1"></label></div>' +
+    '<p class="nota">«Dalla slide 2» lascia libera la copertina. «La prima slide è la n. 0» fa partire il conteggio da 0: la copertina è la 0, la seconda slide è la 1.</p>' +
+    '<p class="nota">Nei testi puoi scrivere <b>{n}</b> (numero della slide), <b>{tot}</b> (numero dell\'ultima slide) e <b>{titolo}</b> (titolo della presentazione).</p>' +
     '<div class="pulsanti"><button data-az="testoMaster">+ Numero di pagina</button><button class="blu" data-az="fineMaster">Fine</button></div>' +
     '<p class="nota">Per togliere il master da una slide: seleziona la slide, pannello Formato → «Mostra il master».</p>');
 }
