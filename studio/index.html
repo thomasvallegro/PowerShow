@@ -6346,7 +6346,8 @@ $('#scena').addEventListener('pointermove', e => {
     if (t.includes('s')) h = i.h + dy;
     if (t.includes('w')) { w = i.w - dx; x = i.x + dx; }
     if (t.includes('n')) { h = i.h - dy; y = i.y + dy; }
-    const prop = e.shiftKey || (el.tipo === 'immagine' && !e.altKey);
+    const scalaTesto = (el.tipo === 'testo' || el.tipo === 'formula') && t.length === 2 && !e.altKey;   // angoli: il testo cresce in proporzione; lati: cambia solo il riquadro
+    const prop = e.shiftKey || (el.tipo === 'immagine' && !e.altKey) || scalaTesto;
     if (prop) {
       const r = i.w / i.h;
       if (Math.abs(w - i.w) / i.w > Math.abs(h - i.h) / i.h) { const nh = w / r; if (t.includes('n')) y = i.y + i.h - nh; h = nh; }
@@ -6355,7 +6356,16 @@ $('#scena').addEventListener('pointermove', e => {
     let m = { guide: [], uguali: [] };
     if (!e.altKey && !el.rot) { m = agganciaMisure(x, y, w, h, t, el, prop); x = m.x; y = m.y; w = m.w; h = m.h; }
     el.x = Math.round(x); el.y = Math.round(y); el.w = Math.max(10, Math.round(w)); el.h = Math.max(4, Math.round(h));
-    mostraGuide({ guide: m.guide }, { x: el.x, y: el.y, w: el.w, h: el.h, uguali: m.uguali });
+    if (scalaTesto && i.dim) {
+      const f = el.w / i.w, tondo = v => Math.round(v * 100) / 100;
+      el.dim = tondo(i.dim * f);
+      if (i.contorno && i.contorno.spessore) el.contorno = { ...i.contorno, spessore: tondo(i.contorno.spessore * f) };
+      if (i.ombraT && i.ombraT.lunghezza) el.ombraT = { ...i.ombraT, lunghezza: tondo(i.ombraT.lunghezza * f) };
+      const nt = mappaNodi.get(el.id);
+      if (nt && curvo(el)) nt.innerHTML = contenutoTesto(el);
+      if (nt && el.tipo === 'formula') nt.innerHTML = htmlFormula(el, true);
+    }
+    mostraGuide({ guide: m.guide }, scalaTesto && i.dim ? { x: el.x, y: el.y, w: el.w, h: el.h, etichetta: 'Testo ' + Math.round(el.dim) + ' px · ' + Math.round(el.w / i.w * 100) + '%' } : { x: el.x, y: el.y, w: el.w, h: el.h, uguali: m.uguali });
   }
   const n = mappaNodi.get(el.id);
   n.removeAttribute('style');
