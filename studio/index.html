@@ -5293,7 +5293,9 @@ function importaCodice(html, css) {
    · «fotogrammi»: la presentazione gira in una cornice nascosta con un orologio finto;
      ogni fotogramma viene fermato, disegnato e codificato in H.264 (WebCodecs + mp4-muxer).
    · «registrazione»: la presentazione scorre davvero e il browser registra la scheda. */
-function passiSlide(s) { return Math.max(0, ...s.elementi.map(e => Math.max((e.anim && e.anim.passo) || 0, (e.anim && e.anim.uscita && e.anim.uscita.passo) || 0))); }
+// come Regista.passiDi: contano solo gli elementi esportati e le uscite che hanno davvero un effetto
+const uscitaVera = a => !!(a && a.uscita && a.uscita.passo && a.uscita.effetto && a.uscita.effetto !== 'nessuna');
+function passiSlide(s) { return Math.max(0, ...s.elementi.filter(e => !e.nascosto).map(e => Math.max((e.anim && e.anim.passo) || 0, uscitaVera(e.anim) ? e.anim.uscita.passo : 0))); }
 function fineEl(el) {
   const a = el.anim || {}, t = tempiDi(el);
   let f = t.fine;
@@ -5311,7 +5313,7 @@ function minimoSlide(s, i) {
     if (el.nascosto) continue;
     const a = el.anim || {}, p = a.passo || 0;
     if (p === 0) base = Math.max(base, fineEl(el)); else passi[p] = Math.max(passi[p], fineEl(el));
-    if (a.uscita && a.uscita.passo) passi[a.uscita.passo] = Math.max(passi[a.uscita.passo], a.uscita.durata || 600);
+    if (uscitaVera(a)) passi[a.uscita.passo] = Math.max(passi[a.uscita.passo], a.uscita.durata || 600);
   }
   return { tr, base, passi: passi.slice(1), minimo: Math.round(tr + base + passi.reduce((x, y) => x + y, 0) + 1500 + k * 600) };
 }
