@@ -1272,6 +1272,7 @@ function caricaPdf(radice) {
 }
 if (typeof document !== 'undefined') {
   addEventListener('DOMContentLoaded', () => caricaPdf(document));
+  addEventListener('pagehide', () => { try { const o = window.opener; if (o && document.querySelector('.slide')) o.postMessage({ presentazioneChiusa: true }, '*'); } catch (_) {} });
   // dopo un clic dentro un PDF i tasti tornano alla presentazione: le frecce cambiano ancora slide
   addEventListener('blur', () => setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'IFRAME' && a.closest('.el.pdf') && document.querySelector('.slide')) { a.blur(); window.focus(); } }, 0));
 }
@@ -5223,7 +5224,12 @@ function avviaInOnda() {
   $('#ondaAuto').checked = InOnda.auto;
   aggiornaBarraOnda();
 }
-function fermaInOnda() { InOnda.attivo = false; InOnda.inviato = null; $('#inOnda').hidden = true; }
+function fermaInOnda() { InOnda.attivo = false; InOnda.inviato = null; $('#inOnda').hidden = true; clearInterval(sorvegliaFinestra); }
+// controlla subito se la finestra della presentazione è stata chiusa (i timer delle schede in secondo piano rallentano)
+function controllaFinestra() { if (InOnda.attivo && (!finestra || finestra.closed)) { fermaInOnda(); if (!$('#presenta').hidden && $('#presenta').classList.contains('esterna')) esciPresentazione(); } }
+addEventListener('focus', controllaFinestra);
+document.addEventListener('visibilitychange', controllaFinestra);
+document.addEventListener('pointerdown', controllaFinestra, true);
 function modificheInAttesa() {
   if (!InOnda.attivo || !InOnda.inviato) return 0;
   const ora = sezioniDoc(), prima = InOnda.inviato;
@@ -5341,6 +5347,7 @@ addEventListener('message', e => {
   const m = e.data || {};
   if (m.esci) esciPresentazione();
   if (m.stato) { aggiornaRelatore(m.stato); if (InOnda.attivo) { InOnda.stato = m.stato; aggiornaBarraOnda(); } }
+  if (m.presentazioneChiusa && e.source === finestra) setTimeout(controllaFinestra, 300);   // se la finestra si è chiusa davvero (non solo ricaricata)
   if (m.pagina && studio() === 'sito' && !$('#presenta').hidden) {
     const i = arch().sito.pagine.findIndex(p => p.slug === m.pagina);
     if (i >= 0) { vaiPagina(i); $('#schermo').srcdoc = anteprimaSito(); }
