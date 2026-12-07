@@ -3481,6 +3481,7 @@ function disegnaTutto() {
 }
 
 function disegnaPalco() {
+  try { if (barraT.nodo && !barraT.nodo.isContentEditable) chiudiBarraTesto(); } catch (_) { /* barra non ancora pronta */ }
   const scena = $('#scena');
   scena.querySelector('.palco') && scena.querySelector('.palco').remove();
   anteprima = null;
@@ -6899,11 +6900,11 @@ function apriBarraTesto(n) {
   const b = document.createElement('div');
   b.id = 'barraTesto'; b.className = 'barra-testo'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Formato delle lettere selezionate');
   b.innerHTML = '<button data-bt="**" title="Grassetto (⌘B)"><b>B</b></button><button data-bt="*" title="Corsivo (⌘I)"><i>I</i></button><button data-bt="==" title="Evidenziato">▆</button><span class="sep"></span>' +
-    TOKEN.map(k => '<button class="sw" data-btc="' + k + '" title="Colore del tema: ' + k + '" aria-label="Colore ' + k + '" style="background:' + colore(k) + '"></button>').join('') +
+    TOKEN.map(k => '<button class="sw" data-btc="' + k + '" title="Colore del tema: ' + k + '" aria-label="Colore ' + k + '" style="background:' + valoreColore(k) + '"></button>').join('') +
     '<input type="color" id="btColore" value="' + barraT.colore + '" title="Un altro colore" aria-label="Scegli un altro colore"><button class="sw" data-btc="libero" title="Applica il colore scelto" aria-label="Applica il colore scelto" style="background:' + barraT.colore + '"></button>' +
     '<span class="sep"></span><button data-btc="via" title="Togli il colore dalle lettere selezionate">Togli colore</button>';
+  b.hidden = true;   // compare solo quando ci sono lettere selezionate
   document.body.append(b);
-  posizionaBarraTesto();
   b.addEventListener('mousedown', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });   // il clic non toglie la selezione dal testo
   b.addEventListener('click', e => {
     const x = e.target.closest('[data-bt], [data-btc]'); if (!x) return;
@@ -6921,12 +6922,30 @@ function posizionaBarraTesto() {
   b.style.left = Math.max(8, Math.min(innerWidth - b.offsetWidth - 8, r.left)) + 'px';
   b.style.top = (r.top - h - 10 > 50 ? r.top - h - 10 : Math.min(innerHeight - h - 8, r.bottom + 10)) + 'px';
 }
+// la barra si vede solo mentre il testo è in modifica e ci sono lettere selezionate (o si sta scegliendo un colore)
+function aggiornaBarraTesto() {
+  const b = $('#barraTesto'), n = barraT.nodo;
+  if (!b) return;
+  if (!n || !n.isConnected || !n.isContentEditable) return chiudiBarraTesto();
+  const sl = getSelection(), dentro = sl.rangeCount && !sl.isCollapsed && n.contains(sl.getRangeAt(0).commonAncestorContainer);
+  const vis = !!dentro || document.activeElement === $('#btColore');
+  if (vis && b.hidden) { b.hidden = false; posizionaBarraTesto(); }
+  else if (!vis) b.hidden = true;
+}
 function chiudiBarraTesto() { const b = $('#barraTesto'); if (b) b.remove(); barraT.nodo = null; barraT.range = null; }
 const togliColore = t => t.replace(/\{\{(#[0-9a-fA-F]{3,8}|[a-z0-9]+)\|/g, '').replace(/\}\}/g, '');
 document.addEventListener('selectionchange', () => {
   const n = barraT.nodo, sl = getSelection();
   if (n && sl.rangeCount && n.contains(sl.getRangeAt(0).commonAncestorContainer)) barraT.range = sl.getRangeAt(0).cloneRange();
+  aggiornaBarraTesto();
 });
+// un clic fuori dal testo in modifica la chiude, anche dove il palco non sposta il focus
+document.addEventListener('pointerdown', e => {
+  const n = barraT.nodo;
+  if (!n) return;
+  if (!n.isConnected || !n.isContentEditable) return chiudiBarraTesto();
+  if (!n.contains(e.target) && !e.target.closest('#barraTesto')) n.blur();
+}, true);
 // sostituisce le lettere selezionate con la loro versione formattata, riga per riga (la sintassi vale dentro una riga)
 function avvolgiTesto(f) {
   const n = barraT.nodo; if (!n) return;
@@ -6937,6 +6956,7 @@ function avvolgiTesto(f) {
   if (!t) return avviso('Seleziona prima le lettere da cambiare');
   const nuovo = t.split('\n').map(r => r.trim() ? f(r) : r).join('\n');
   if (!document.execCommand('insertText', false, nuovo)) { const rg = sl.getRangeAt(0); rg.deleteContents(); rg.insertNode(document.createTextNode(nuovo)); }
+  aggiornaBarraTesto();
 }
 addEventListener('resize', posizionaBarraTesto);
 $('#scena').addEventListener('scroll', posizionaBarraTesto, true);
