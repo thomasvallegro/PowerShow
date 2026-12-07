@@ -1250,17 +1250,21 @@ function kfGruppo(el, kfs) {
     return o;
   });
 }
+// Il visore PDF del browser disegna alla grandezza dell'iframe; la slide poi viene ingrandita o rimpicciolita
+// per stare nello schermo, e il PDF diventa sfocato. Qui l'iframe è grande quanto apparirà sullo schermo
+// (in Safari quanto i pixel veri dello schermo) e una scala opposta lo riporta alla misura della slide.
+function nitidezzaPdf(f) {
+  const safari = /^((?!chrome|chromium|crios|android).)*safari/i.test(navigator.userAgent);
+  const Z = Math.min(4, Math.max(0.25, (window.__scalaPalco || 1) * (safari ? (window.devicePixelRatio || 1) : 1)));
+  if (Math.abs(Z - 1) < 0.02) { f.style.width = f.style.height = f.style.transform = ''; return; }
+  Object.assign(f.style, { width: Z * 100 + '%', height: Z * 100 + '%', transform: 'scale(' + 1 / Z + ')', transformOrigin: '0 0' });
+}
 // PDF sfogliabile: l'iframe riceve un indirizzo blob (i PDF come dati non si aprono dentro un iframe in Chrome)
 function caricaPdf(radice) {
   for (const f of (radice || document).querySelectorAll('iframe[data-pdf]')) {
     if (f.dataset.caricato) continue;
     f.dataset.caricato = '1';
-    // Safari disegna il PDF alla grandezza dell'iframe e poi lo ingrandisce con la slide: viene sgranato.
-    // Lì l'iframe è grande Z volte e rimpicciolito di Z, così il PDF viene disegnato a risoluzione piena.
-    if (/^((?!chrome|chromium|crios|android).)*safari/i.test(navigator.userAgent) || f.dataset.nitido) {
-      const Z = Math.min(4, Math.max(2, Math.ceil((window.devicePixelRatio || 1) * Math.max(1, innerWidth / 1920))));
-      Object.assign(f.style, { width: Z * 100 + '%', height: Z * 100 + '%', transform: 'scale(' + 1 / Z + ')', transformOrigin: '0 0' });
-    }
+    nitidezzaPdf(f);
     const u = f.dataset.pdf, pg = '#page=' + (+f.dataset.pagina || 1) + '&view=FitH&navpanes=0';   // senza la colonna delle miniature
     if (!/^data:/.test(u)) { f.src = u + pg; continue; }
     fetch(u).then(r => r.blob()).then(b => { f.src = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })) + pg; }).catch(() => {});
@@ -1599,6 +1603,8 @@ class Regista {
   scala() {
     const k = Math.min(innerWidth / this.W, innerHeight / this.H);
     this.palco.style.transform = 'translate(' + (innerWidth - this.W * k) / 2 + 'px,' + (innerHeight - this.H * k) / 2 + 'px) scale(' + k + ')';
+    window.__scalaPalco = k;
+    for (const f of document.querySelectorAll('iframe[data-pdf]')) nitidezzaPdf(f);
   }
   passiDi(s) { return Math.max(0, ...[...s.querySelectorAll('.el')].map(e => Math.max(+e.dataset.passo || 0, +e.dataset.escePasso || 0))); }
 
@@ -5183,7 +5189,16 @@ function htmlDaPresentare() {
   if (st === 'movimento') { const c = doc.ciclo; doc.ciclo = true; try { return documento(); } finally { doc.ciclo = c; } }
   return documento();
 }
-function scriviFinestra(html) { finestra.document.open(); finestra.document.write(html); finestra.document.close(); }
+// la finestra apre la presentazione come pagina a sé (indirizzo blob): così ha il titolo della presentazione
+// e non quello dell'editor, anche in Safari. Se non si può, si scrive il documento come prima.
+function scriviFinestra(html) {
+  try {
+    try { finestra.deck = null; } catch (_) {}
+    const u = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    finestra.location.replace(u);
+    setTimeout(() => URL.revokeObjectURL(u), 120000);
+  } catch (e) { finestra.document.open(); finestra.document.write(html); finestra.document.close(); }
+}
 /* ---- modifiche dal vivo: con la presentazione in un'altra finestra l'editor resta usabile.
    Le modifiche si accumulano e vanno in onda con «Manda in onda» (o subito, se scelto); la proiezione resta alla slide
    e al clic a cui era arrivata. */
