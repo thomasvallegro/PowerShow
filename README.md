@@ -109,6 +109,14 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.5 qui sopra r
 - **Bagliore neon** (Formato › Stile › Effetti, oppure `⌥N` o ⌘K → «Bagliore neon»): luce a più strati dello stesso colore su testi, forme, immagini, icone, tracciati e grafici, con intensità e colore regolabili. Insieme all'animazione continua «Neon» o all'entrata «Insegna al neon» sembra un'insegna vera; una forma senza riempimento con il bordo diventa un tubo di luce.
 - Correzione: nel PDF e nel video comparivano senza colore le icone, i tracciati e le frecce.
 
+## PowerShow Studio beta
+
+### ▶ [Apri PowerShow Studio beta](https://thomasvallegro.github.io/PowerShow/studio-beta/)
+
+Copia separata per le funzioni grandi in sviluppo: lo Studio in /studio resta invariato fino a dopo le assemblee. La beta salva i progetti nel browser in un archivio suo («powershow-beta»), quindi non tocca quelli dello Studio; i file .json si aprono in tutte e due.
+
+- **Vetro liquido** (stile Apple «Liquid Glass») su forme e testi, in Slide, Sito e Movimento: Forma → «Vetro», oppure Formato › Stile › Effetti › Vetro liquido, oppure ⌘K. Tinta e sua intensità, sfocatura, rifrazione, saturazione del fondo, bordo di luce, riflesso diagonale, angoli (testi). La rifrazione (il fondo che si deforma verso i bordi, come in una lente) usa un filtro SVG dentro `backdrop-filter`, che funziona in Chrome ed Edge; Safari e Firefox mostrano il vetro sfocato con bordo e riflesso. Con il vetro la tavola si ingrandisce con `zoom` invece di `transform: scale`, perché sotto `scale` Chrome prendeva male lo sfondo dietro al vetro. Il PDF Rapido in Chrome lo disegna.
+
 ## Comandi
 
 | Editor | | Presentazione | |
