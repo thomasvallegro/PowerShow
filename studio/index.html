@@ -3378,9 +3378,19 @@ function adattaPalco() {
   // ingrandimento con la proprietà CSS zoom e non con transform: scale. Con zoom il browser ridisegna testi e forme
   // alla risoluzione dello zoom (con scale Safari allarga un'immagine già disegnata e tutto si sgrana).
   // Le coordinate restano le stesse: posizione (x, y) nella scena e fattore k.
-  p.style.transform = 'none';
-  p.style.zoom = k;
-  p.style.left = x / k + 'px'; p.style.top = y / k + 'px';
+  // Sotto il 100% si usa transform: scale. Con zoom il browser applicherebbe la dimensione minima dei caratteri
+  // (in Safari e Chrome i testi più piccoli di qualche pixel vengono ingranditi) e i testi diventerebbero più grandi
+  // del resto della slide. Rimpicciolire con scale non sgrana, quindi qui non serve zoom.
+  if (k > 1) {
+    p.style.transform = 'none';
+    p.style.zoom = k;
+    p.style.left = x / k + 'px'; p.style.top = y / k + 'px';
+  } else {
+    p.style.zoom = '';
+    p.style.transformOrigin = '0 0';
+    p.style.transform = 'scale(' + k + ')';
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+  }
   p.dataset.ox = x; p.dataset.oy = y;
   $('#zoomVal').textContent = Math.round(vista.zoom * 100) + '%';
   disegnaRighelli();
