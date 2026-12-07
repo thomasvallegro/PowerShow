@@ -310,6 +310,7 @@ input, select, textarea { background: var(--ui-campo); border-color: var(--ui-li
 .menu button { display: flex; align-items: center; gap: 6px; border-radius: 6px; }
 .in-onda { position: fixed; top: 64px; left: 50%; translate: -50% 0; z-index: 70; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: #1b1b1f; color: #fff; border: 1px solid #ff3b30; box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 13px; }
 .in-onda[hidden] { display: none; }
+#palcoEd a.lk { pointer-events: none; }
 .in-onda .punto { width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; animation: pulsaOnda 1.4s ease-in-out infinite; }
 @keyframes pulsaOnda { 50% { opacity: .3; } }
 .in-onda button { color: #fff; background: #ffffff1a; border: 0; border-radius: 7px; padding: 5px 9px; }
@@ -633,7 +634,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
       <div class="suggerimento" id="suggerimento" hidden></div>
       <canvas class="righello" id="righelloX"></canvas><canvas class="righello" id="righelloY"></canvas><div class="angolo-r"></div>
       <div class="zoomctl"><button data-az="zoomMeno" title="Riduci (⌘−)">−</button><span id="zoomVal">100%</span><button data-az="zoomPiu" title="Ingrandisci (⌘+)">+</button><button data-az="zoomAdatta" title="Adatta allo schermo (⌘0)">Adatta</button></div>
-      <div class="seg dispositivi" id="dispositivi" role="tablist" aria-label="Impaginazione" hidden><button data-disp="pc" title="Impaginazione per computer">▭ Computer</button><button data-disp="tel" title="Impaginazione per telefono (sotto 700 px)">▯ Telefono</button></div>
+      <div class="seg dispositivi" id="dispositivi" role="tablist" aria-label="Impaginazione" hidden><button data-disp="pc" title="Impaginazione per computer">▭ Computer</button><button data-disp="tab" title="Impaginazione per tablet (da 701 a 1180 px)">▢ Tablet</button><button data-disp="tel" title="Impaginazione per telefono (sotto 700 px)">▯ Telefono</button></div>
       <nav class="studi" id="studi" aria-label="Studi">
         <button data-studio="slide" style="--neon:#ffd60a" title="Studio Slide: presentazioni (⌥1)"><i></i>Slide</button>
         <button data-studio="sito" style="--neon:#3ad7ff" title="Studio Sito: pagine web animate da caricare sul tuo dominio (⌥2)"><i></i>Sito</button>
@@ -1935,6 +1936,8 @@ class Regista {
     else if (cosa === 'ripeti') { el.getAnimations({ subtree: true }).forEach(x => x.cancel()); if (el._ferma) el._ferma(); animaElemento(el); }
     else if (cosa === 'pulsa') el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 500, easing: EASE, composite: 'add' });
     else if (cosa === 'link' && /^https?:\/\//.test(v)) window.open(v, '_blank', 'noopener');
+    else if (cosa === 'email' && v) location.href = 'mailto:' + v;
+    else if (cosa === 'tel' && v) location.href = 'tel:' + v.replace(/[^\d+]/g, '');
   }
 
   parallasse() {
@@ -2078,6 +2081,8 @@ class Regista {
     });
     addEventListener('click', e => {
       if (this.disegnando || e.target.closest('#prsw-aiuto, #prsw-velo')) return;
+      const lk = e.target.closest('a.lk');
+      if (lk) { const d = lk.dataset.dest || ''; if (/^#\d+$/.test(d)) { e.preventDefault(); this.go(+d.slice(1) - 1); } else if (!/^(https?:|mailto:|tel:)/i.test(lk.getAttribute('href') || '')) e.preventDefault(); return; }
       const t = e.target.closest('.slide.attiva [data-clic]');
       if (t) { e.stopPropagation(); return this.azione(t); }
       if (!e.target.closest('a, button, video, audio, iframe')) this.next();
@@ -2150,7 +2155,7 @@ Object.assign(TEMI, {
 });
 const FORMATI = { '16:9': [1920, 1080, 'Panoramico 16:9'], '4:3': [1440, 1080, 'Classico 4:3'], '1:1': [1080, 1080, 'Quadrato 1:1'],
   '4:5': [1080, 1350, 'Verticale 4:5 (post Instagram)'], '9:16': [1080, 1920, 'Verticale 9:16 (storie, reel)'], 'A4': [1754, 1240, 'Foglio A4 orizzontale'],
-  sito: [1440, 900, 'Sezione di sito 1440 × 900'], tel: [390, 844, 'Telefono 390 × 844'] };
+  sito: [1440, 900, 'Sezione di sito 1440 × 900'], tab: [834, 1112, 'Tablet 834 × 1112'], tel: [390, 844, 'Telefono 390 × 844'] };
 const dimFormato = f => FORMATI[f] || FORMATI['16:9'];
 const LW = () => dimFormato(doc && doc.formato)[0];
 const LH = () => dimFormato(doc && doc.formato)[1];
@@ -2221,6 +2226,10 @@ const CSS_ELEMENTI = [
   '.el.testo b { font-weight: 800; }',
   '.el.testo mark { background: color-mix(in srgb, var(--accento) 35%, transparent); color: inherit; padding: 0 .12em; border-radius: .12em; }',
   '.el.testo .acc { color: var(--accento); }',
+  '.el a.lk { color: inherit; text-decoration: underline; text-decoration-thickness: .07em; text-underline-offset: .16em; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); transition: text-decoration-color .2s; }',
+  '.el a.lk:hover { text-decoration-color: var(--accento); }',
+  'a.el { text-decoration: none; color: inherit; cursor: pointer; }',
+  'h1.el, h2.el, h3.el, h4.el { margin: 0; font: inherit; }',
   '.el.tabella .tb { display: flex; flex-direction: column; width: 100%; height: 100%; gap: .18em; }',
   '.el.tabella .tbr { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--col, repeat(var(--nc), minmax(0, 1fr))); align-items: center; border-radius: .3em; }',
   '.el.tabella .tbr.tbh { background: var(--tbh); color: var(--tbht); font-weight: 700; }',
@@ -2262,8 +2271,19 @@ const FILTRI_CSS = { bn: 'grayscale(1)', seppia: 'sepia(.85)', vivido: 'saturate
 const SFONDI = { nessuno: 'Nessuno', plasma: 'Plasma (shader)', nebbia: 'Nebbia (shader)', liquido: 'Liquido neon (shader)', aurora: 'Aurora', gradiente: 'Sfumatura che scorre', particelle: 'Particelle', stelle: 'Cielo stellato', bolle: 'Bolle', griglia: 'Griglia neon (synthwave)', onde: 'Onde', raggi: 'Raggi che ruotano' };
 
 /* ---------------------------------------------------------------- testo formattato: **grassetto** *corsivo* ==evidenziato== [[accento]] e «- » per gli elenchi */
+/* [testo](destinazione): link veri. Destinazione = indirizzo web, email, telefono, #N (sezione N del sito o slide N), o il file di una pagina del sito */
+function hrefLink(d) {
+  d = String(d || '').trim();
+  if (/^(https?:|mailto:|tel:)/i.test(d)) return d;
+  if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(d)) return 'mailto:' + d;
+  if (/^\+?[\d\s().-]{6,}$/.test(d)) return 'tel:' + d.replace(/[^\d+]/g, '');
+  if (/^#\d+$/.test(d)) return '#sezione-' + d.slice(1);
+  if (/^www\./i.test(d)) return 'https://' + d;
+  const sl = d.replace(/\.html$/i, '').replace(/^\/+/, '');
+  return !sl || sl === 'index' ? 'index.html' : sl + '.html';
+}
 function inlineMd(s) {
-  return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)([^*]+?)\*(?!\*)/g, '$1<i>$2</i>')
+  return esc(s).replace(/\[([^\[\]]+?)\]\(([^()\s]+)\)/g, (m, t, d) => { const h = hrefLink(d.replace(/&amp;/g, '&')); return '<a class="lk" href="' + esc(h) + '" data-dest="' + d + '"' + (/^https?:/i.test(h) ? ' target="_blank" rel="noopener"' : '') + '>' + t + '</a>'; }).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)([^*]+?)\*(?!\*)/g, '$1<i>$2</i>')
     .replace(/==(.+?)==/g, '<mark>$1</mark>').replace(/\[\[(.+?)\]\]/g, '<span class="acc">$1</span>')
     .replace(/\{\{(#[0-9a-fA-F]{3,8}|[a-z0-9]+)\|(.+?)\}\}/g, (m, c, t) => '<span class="col" data-c="' + c + '" style="color:' + colore(c) + '">' + t + '</span>');   // {{colore|testo}}: lettere o parole di un altro colore
 }
@@ -2311,10 +2331,10 @@ function htmlTesto(t) {
     return m ? '<span class="rg li">' + inlineMd(m[1]) + '</span>' : '<span class="rg">' + (inlineMd(r) || '\u200b') + '</span>';
   }).join('');
 }
-function testoPiano(t) { return String(t || '').replace(/^\s*[-•]\s+/gm, '').replace(/\{\{(#[0-9a-fA-F]{3,8}|[a-z0-9]+)\|/g, '').replace(/\}\}/g, '').replace(/\*\*|==|\[\[|\]\]/g, '').replace(/\*/g, ''); }
+function testoPiano(t) { return String(t || '').replace(/\[([^\[\]]+?)\]\(([^()\s]+)\)/g, '$1').replace(/^\s*[-•]\s+/gm, '').replace(/\{\{(#[0-9a-fA-F]{3,8}|[a-z0-9]+)\|/g, '').replace(/\}\}/g, '').replace(/\*\*|==|\[\[|\]\]/g, '').replace(/\*/g, ''); }
 function mdDaHtml(n) {
   const conv = x => [...x.childNodes].map(c => c.nodeType === 3 ? c.data : !c.tagName ? '' : /^(B|STRONG)$/.test(c.tagName) ? '**' + conv(c) + '**'
-    : /^(I|EM)$/.test(c.tagName) ? '*' + conv(c) + '*' : c.tagName === 'MARK' ? '==' + conv(c) + '==' : c.classList.contains('acc') ? '[[' + conv(c) + ']]' : c.classList.contains('col') ? '{{' + c.dataset.c + '|' + conv(c) + '}}' : c.tagName === 'BR' ? '\n' : conv(c)).join('');
+    : /^(I|EM)$/.test(c.tagName) ? '*' + conv(c) + '*' : c.tagName === 'MARK' ? '==' + conv(c) + '==' : c.classList.contains('acc') ? '[[' + conv(c) + ']]' : c.classList.contains('lk') ? '[' + conv(c) + '](' + (c.dataset.dest || c.getAttribute('href') || '') + ')' : c.classList.contains('col') ? '{{' + c.dataset.c + '|' + conv(c) + '}}' : c.tagName === 'BR' ? '\n' : conv(c)).join('');
   const rg = n.querySelectorAll(':scope > .rg');
   if (!rg.length) return conv(n);
   return [...rg].map(r => (r.classList.contains('li') ? '- ' : '') + conv(r).replace(/\u200b/g, '')).join('\n');
@@ -2628,7 +2648,20 @@ const LOOPS = { nessuno: 'Nessuna', fluttua: 'Fluttua', pulsa: 'Pulsa', battito:
 const TRANSIZIONI = { nessuna: 'Nessuna', dissolvenza: 'Dissolvenza', scorrimento: 'Scorrimento', spinta: 'Spinta verticale', zoom: 'Zoom', attraverso: 'Zoom attraverso', tendina: 'Tendina', cerchio: 'Cerchio', veneziana: 'Veneziana',
   diagonale: 'Diagonale', tagli: 'Taglio', pagina: 'Pagina 3D', gira: 'Gira',
   sfocatura: 'Sfocatura', liquido: 'Liquido', glitch: 'Glitch', cubo: 'Cubo 3D', profondita: 'Profondità 3D', ribalta: 'Ribalta 3D', magic: 'Magic Move' };
-const AZIONI_CLIC = { nessuna: 'Nessuna', vai: 'Vai alla slide…', ripeti: 'Ripeti la sua animazione', pulsa: 'Pulsa', link: 'Apri un link…', pagina: 'Vai a una pagina del sito…' };
+const RUOLI = { auto: 'Automatico', h1: 'Titolo principale (H1)', h2: 'Titolo di sezione (H2)', h3: 'Sottotitolo (H3)', p: 'Paragrafo', nessuno: 'Decorativo (nascosto ai lettori)' };
+// ruolo dei testi nella pagina del sito: scelto a mano o automatico (il testo più grande in alto = h1, ≥ 56 px = h2, ≥ 34 px = h3)
+function ruoliPagina(s) {
+  const out = {}, testi = (s && s.elementi || []).filter(e => e.tipo === 'testo' && !e.nascosto);
+  const manuale = new Set(testi.filter(e => e.ruolo && e.ruolo !== 'auto').map(e => e.ruolo));
+  let h1 = null;
+  if (!manuale.has('h1')) { const cand = testi.filter(e => !e.ruolo || e.ruolo === 'auto').filter(e => e.y < 1400 && (e.dim || 0) >= 40); h1 = cand.sort((a, b) => (b.dim || 0) - (a.dim || 0) || a.y - b.y)[0] || null; }
+  for (const e of testi) {
+    if (e.ruolo && e.ruolo !== 'auto') { out[e.id] = e.ruolo; continue; }
+    out[e.id] = e === h1 ? 'h1' : (e.dim || 0) >= 56 ? 'h2' : (e.dim || 0) >= 34 && String(e.testo || '').length < 90 ? 'h3' : 'p';
+  }
+  return out;
+}
+const AZIONI_CLIC = { nessuna: 'Nessuna', vai: 'Vai alla slide…', ripeti: 'Ripeti la sua animazione', pulsa: 'Pulsa', link: 'Apri un link…', pagina: 'Vai a una pagina del sito…', email: 'Scrivi un\'email…', tel: 'Chiama un numero…' };
 
 /* ---------------------------------------------------------------- utilità */
 const $ = (s, r = document) => r.querySelector(s);
@@ -4231,7 +4264,34 @@ function sezione(titolo, corpo) {
 }
 function riga(etichetta, campo) { return '<div class="riga"><span>' + etichetta + '</span>' + campo + '</div>'; }
 
-let sfalsaMulti = 120;   // ultimo valore di «Sfalsa ms», resta quando il pannello si ridisegna
+let sfalsaMulti = 120;
+const grigliaOpz = { col: 2, gap: 24, largo: false };
+// griglia «auto-layout» istantanea: colonne uguali, righe alte quanto il più alto della riga, figli che seguono il padre
+function disponiGriglia() {
+  const s = slideCorr(), scelti = elsSel().filter(e => !e.bloccato);
+  if (scelti.length < 2) return avviso('Seleziona almeno due elementi');
+  const dentro = (e, c) => { const ix = Math.max(0, Math.min(e.x + e.w, c.x + c.w) - Math.max(e.x, c.x)), iy = Math.max(0, Math.min(e.y + e.h, c.y + c.h) - Math.max(e.y, c.y)); return ix * iy >= e.w * e.h * .8; };
+  const capi = scelti.filter(e => !scelti.some(c => c !== e && c.w * c.h > e.w * e.h && dentro(e, c))).sort((a, b) => a.y - b.y || a.x - b.x);
+  const figli = new Map(capi.map(c => [c, s.elementi.filter(e => e !== c && !capi.includes(e) && c.w * c.h > e.w * e.h && dentro(e, c))]));
+  const cols = Math.max(1, Math.min(8, Math.round(grigliaOpz.col))), gap = Math.max(0, grigliaOpz.gap);
+  const x0 = grigliaOpz.largo ? gap : Math.min(...capi.map(e => e.x)), x1 = grigliaOpz.largo ? LW() - gap : Math.max(...capi.map(e => e.x + e.w)), y0 = Math.min(...capi.map(e => e.y));
+  const cw = Math.max(20, (x1 - x0 - gap * (cols - 1)) / cols);
+  cambia(() => {
+    let y = y0;
+    for (let r = 0; r < capi.length; r += cols) {
+      const riga = capi.slice(r, r + cols);
+      let hMax = 0;
+      riga.forEach((c, j) => {
+        const k = cw / c.w, nx = x0 + j * (cw + gap), ox = c.x, oy = c.y;
+        for (const f of figli.get(c)) { f.x = Math.round(nx + (f.x - ox) * k); f.y = Math.round(y + (f.y - oy)); f.w = Math.round(Math.min(f.w * k, cw)); }
+        c.x = Math.round(nx); c.y = Math.round(y); c.w = Math.round(cw);
+        hMax = Math.max(hMax, c.h);
+      });
+      y += hMax + gap;
+    }
+  });
+  avviso('Disposti in ' + cols + (cols === 1 ? ' colonna' : ' colonne'));
+}   // ultimo valore di «Sfalsa ms», resta quando il pannello si ridisegna
 function pannelloMulti() {
   const els = elsSel(), raggr = els.every(e => e.gruppo && e.gruppo === els[0].gruppo);
   return sezione(els.length + ' elementi selezionati', '<p class="nota" style="margin:0 0 8px">⇧ clic aggiunge o toglie · trascina sul palco vuoto per un riquadro · ⌘A tutti</p>' +
@@ -4241,6 +4301,10 @@ function pannelloMulti() {
       '<div class="pulsanti" style="margin-top:6px"><button data-al="dO"' + (els.length < 3 ? ' disabled' : '') + '>Distribuisci ↔</button><button data-al="dV"' + (els.length < 3 ? ' disabled' : '') + '>Distribuisci ↕</button></div>' +
       '<div class="pulsanti" style="margin-top:6px"><button data-al="lw">Stessa larghezza</button><button data-al="lh">Stessa altezza</button></div>' +
       '<p class="nota">Il riferimento è l\'ultimo elemento cliccato per le misure, il riquadro di tutti per gli allineamenti.</p>') +
+    sezione('Disponi in griglia', '<div class="quattro"><label>Colonne<input type="number" id="grCol" value="' + grigliaOpz.col + '" min="1" max="8"></label><label>Spazio px<input type="number" id="grGap" value="' + grigliaOpz.gap + '" min="0" step="4"></label></div>' +
+      '<div class="pulsanti" style="margin-top:6px"><button data-az="disponiGriglia">Disponi</button></div>' +
+      '<p class="nota">Mette gli elementi selezionati in righe e colonne della stessa larghezza, dentro lo spazio che occupano ora (o tutta la pagina con «Tutta la larghezza»). Quello che sta sopra ognuno (testi su una scheda) si sposta con lui. Utile per sistemare il tablet (2 colonne) e il telefono (1).</p>' +
+      '<label style="display:flex;gap:8px;color:var(--ui-debole)"><input type="checkbox" id="grLargo"' + (grigliaOpz.largo ? ' checked' : '') + '> Tutta la larghezza (margini ' + grigliaOpz.gap + ' px)</label>') +
     (gruppoIntero() ? sezione('Animazione', '<p class="nota" style="margin:0 0 8px">È un gruppo: si anima come un elemento solo dalla scheda Anima.</p><div class="pulsanti"><button data-isp-vai="anima">Vai ad Anima</button></div>') : '') +
     (gruppoIntero() ? '' : sezione('Animazione per tutti', riga('Entrata', '<select data-multi="entrata">' + opzioni({ '': '— scegli —', ...NOMI_PRESET }, '') + '</select>') +
       riga('Sfalsa ms', '<input type="number" id="multiSfalsa" value="' + sfalsaMulti + '" step="20" min="0">') +
@@ -4326,7 +4390,9 @@ function pannelloStile(el) {
     '<div class="pulsanti" style="margin-top:6px"><button data-az="avanti">Avanti</button><button data-az="dietro">Dietro</button><button data-az="duplicaEl">Duplica</button></div>');
   if (el.tipo === 'testo') {
     h += sezione('Testo', '<textarea data-k="testo" rows="4">' + esc(el.testo) + '</textarea>' +
-      '<p class="nota" style="margin:4px 0 0">**grassetto** · *corsivo* · ==evidenziato== · [[colore accento]] · {{accento2|altro colore}} · riga che inizia con «- » = elenco puntato. Doppio clic sul testo, seleziona le lettere e scegli il colore nella barra che compare.</p>' +
+      '<p class="nota" style="margin:4px 0 0">**grassetto** · *corsivo* · ==evidenziato== · [[colore accento]] · {{accento2|altro colore}} · riga che inizia con «- » = elenco puntato. Doppio clic sul testo, seleziona le lettere e scegli il colore nella barra che compare. [parola](indirizzo) = link (o 🔗 nella barra).</p>' +
+      (studio() === 'sito' ? '<div class="riga" style="margin-top:8px"><span>Ruolo nella pagina</span><select data-k="ruolo">' + opzioni(RUOLI, el.ruolo || 'auto') + '</select></div>' +
+        '<p class="nota" style="margin:2px 0 0">Per Google e per chi usa un lettore di schermo: una sola «Titolo principale» per pagina. In automatico il testo più grande in alto diventa H1, i titoli grandi H2 e quelli medi H3.' + (el.ruolo && el.ruolo !== 'auto' ? '' : ' Ora: ' + (ruoliPagina(slideCorr())[el.id] || 'p').toUpperCase() + '.') + '</p>' : '') +
       '<div class="riga" style="margin-top:8px"><span>Carattere</span><select data-k="font">' + opzioni(scelteFontEl(), el.font || 'corpo') + '</select></div>' +
       '<div class="quattro">' + num('dim', el.dim, 'Dimensione') + num('peso', el.peso || 400, 'Peso', 'step="100" min="100" max="900"') + num('interlinea', el.interlinea || 1.15, 'Interlinea', 'step="0.05"') + num('spaziatura', el.spaziatura || 0, 'Spaziatura', 'step="0.01"') + '</div>' +
       '<div class="seg-riga"><span class="seg" role="group" aria-label="Stile">' +
@@ -4529,7 +4595,8 @@ function pannelloAnima(el) {
     '<div class="pulsanti" style="margin-top:8px"><button data-az="aggiungiFg">+ Fotogramma alla testina</button></div>');
   h += sezione('Interazione e reattività', riga('Al clic', '<select data-clic="azione">' + opzioni(AZIONI_CLIC, cl.azione || 'nessuna') + '</select>') +
     (cl.azione === 'pagina' ? riga('Pagina', '<select data-clic="valore">' + opzioni(Object.fromEntries(((arch().sito || {}).pagine || [{ slug: 'index', nome: 'Home' }]).map(p => [p.slug, p.nome])), cl.valore || 'index') + '</select>') : '') +
-    (cl.azione === 'vai' || cl.azione === 'link' ? riga(cl.azione === 'vai' ? 'Slide n°' : 'Indirizzo', '<input data-clic="valore" value="' + esc(cl.valore || '') + '" placeholder="' + (cl.azione === 'vai' ? '1' : 'https://…') + '">') : '') +
+    (['vai', 'link', 'email', 'tel'].includes(cl.azione) ? riga({ vai: studio() === 'sito' ? 'Sezione n°' : 'Slide n°', link: 'Indirizzo', email: 'Email', tel: 'Numero' }[cl.azione], '<input data-clic="valore" value="' + esc(cl.valore || '') + '" placeholder="' + ({ vai: '1', link: 'https://…', email: 'nome@esempio.it', tel: '+39 …' }[cl.azione]) + '">') : '') +
+    (studio() === 'sito' && cl.azione && cl.azione !== 'nessuna' && ['pagina', 'link', 'email', 'tel', 'vai'].includes(cl.azione) ? '<p class="nota">Nel sito diventa un link vero (&lt;a href&gt;): Google lo segue, si apre in una nuova scheda con il tasto destro o ⌘ clic.</p>' : '') +
     '<div class="riga"><span>Voce 🎤 <span class="valore">' + (a.audio || 0) + '</span></span><input type="range" data-a="audio" min="0" max="150" value="' + (a.audio || 0) + '"></div>' +
     '<p class="nota">Con la voce > 0 l\'elemento si ingrandisce col volume del microfono durante la presentazione (tasto M, oppure 🎤 nella vista relatore).</p>');
   const hv = el.hover || {};
@@ -4596,7 +4663,7 @@ function pannelloSlide(s) {
 
 function pannelloPresentazione() {
   const t = tema();
-  let h = pannelloStudio() + sezione('Formato', riga('Pagina', '<select id="formatoSel">' + opzioni(Object.fromEntries(Object.entries(FORMATI).filter(([k2]) => doc.dispositivo === 'tel' ? k2 === 'tel' : studio() === 'sito' ? k2 === 'sito' : k2 !== 'tel' && k2 !== 'sito').map(([k2, v]) => [k2, v[2]])), doc.formato || '16:9') + '</select>') +
+  let h = pannelloStudio() + sezione('Formato', riga('Pagina', '<select id="formatoSel">' + opzioni(Object.fromEntries(Object.entries(FORMATI).filter(([k2]) => doc.dispositivo === 'tel' || doc.dispositivo === 'tab' ? k2 === doc.dispositivo : studio() === 'sito' ? k2 === 'sito' : k2 !== 'tel' && k2 !== 'tab' && k2 !== 'sito').map(([k2, v]) => [k2, v[2]])), doc.formato || '16:9') + '</select>') +
     '<p class="nota">Cambiando formato gli elementi vengono riposizionati in proporzione (⌘Z per tornare indietro). ' + LW() + ' × ' + LH() + ' px.</p>');
   h += sezione('Tema', riga('Modello', '<select id="temaSel">' + opzioni(Object.fromEntries(Object.entries(TEMI).map(([k2, v]) => [k2, v.nome])), doc.tema) + '</select>') +
     TOKEN.map(c => riga(NOMI_TOKEN[c], '<input type="color" data-tema="' + c + '" value="' + t[c] + '">')).join('') +
@@ -4867,7 +4934,7 @@ pn.addEventListener('input', e => {
   if (e.target.dataset.palette) { e.target.nextElementSibling.style.background = e.target.value; return; }
   const t = e.target, el = elSel();
   if (t.id && t.id.startsWith('cor')) return;
-  if (t.dataset.multi || t.id === 'multiSfalsa' || t.id === 'gfNome') return;
+  if (t.dataset.multi || t.id === 'multiSfalsa' || t.id === 'gfNome' || /^gr(Col|Gap|Largo)$/.test(t.id)) return;
   prepara();
   const numero = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
   if (t.dataset.k) {
@@ -4931,6 +4998,8 @@ pn.addEventListener('input', e => {
   if (t.dataset.comp === 'durata') slideCorr().durata = Math.max(500, Math.round(numero(t.value) * 1000));
   if (t.dataset.pg) { const p = arch().sito.pagine[arch().sito.pag]; p[t.dataset.pg] = t.dataset.pg === 'slug' ? (slugDa(t.value) === 'index' ? 'index-2' : slugDa(t.value)) : t.value; }
   if (t.dataset.fa === 'nome') fasce()[fasciaSel].nome = t.value;
+  if (t.dataset.fa === 'condivisa') { const f = fasce()[fasciaSel]; if (t.value) f.condivisa = t.value; else delete f.condivisa; }
+  if (t.dataset.fa === 'fissa') { const f = fasce()[fasciaSel]; if (t.checked) f.fissa = true; else delete f.fissa; }
   if (t.dataset.fa === 'h' && +t.value >= 80) { applicaAltezza(slideCorr(), fasciaSel, Math.round(+t.value)); misureSito(); }
   if (t.dataset.si) arch().sito[t.dataset.si] = t.type === 'checkbox' ? t.checked : t.value;
   if (t.dataset.tr) {
@@ -4954,16 +5023,19 @@ pn.addEventListener('input', e => {
   aggiornaElemento();
   if (t.dataset.a === 'audio') t.previousElementSibling.querySelector('.valore').textContent = t.value;
 });
-pn.addEventListener('click', e => { const b = e.target.closest('[data-ricolora]'); if (b) ricoloraTutto(b.dataset.ricolora); });
+pn.addEventListener('click', e => { const b = e.target.closest('[data-ricolora]'); if (b) ricoloraTutto(b.dataset.ricolora); const v = e.target.closest('[data-siimgvia]'); if (v) impostaImmagineSito(v.dataset.siimgvia, null); });
 pn.addEventListener('change', e => {
   if (e.target.hasAttribute('data-curva-da') && e.target.value) {
     const el = elSel(), tr = slideCorr().elementi.find(x => x.id === e.target.value);
     if (el && tr) return cambia(() => { el.curva = { ...el.curva, tipo: 'tracciato', d: tr.d, vb: tr.vb || [tr.w, tr.h] }; Object.assign(el, { x: tr.x, y: tr.y, w: tr.w, h: tr.h, rot: tr.rot || 0 }); });
   }
   if (e.target.dataset.palette) return cambiaPalette(e.target.dataset.palette, e.target.value);
+  if (e.target.dataset.siimg && e.target.files && e.target.files[0]) return impostaImmagineSito(e.target.dataset.siimg, e.target.files[0]);
   if (e.target.hasAttribute('data-ricolora-libero')) return ricoloraTutto(e.target.value);
   if (e.target.id === 'modoRicolora') { modoRicolora = e.target.value; return; }
   const t = e.target;
+  if (t.id === 'grCol' || t.id === 'grGap') { grigliaOpz[t.id === 'grCol' ? 'col' : 'gap'] = Math.max(t.id === 'grCol' ? 1 : 0, Math.round(+t.value || 0)); return; }
+  if (t.id === 'grLargo') { grigliaOpz.largo = t.checked; return; }
   if (t.id === 'multiSfalsa') { sfalsaMulti = Math.max(0, Math.round(+t.value || 0)); return AZIONI.coreoMulti(); }
   if (t.dataset.multi === 'entrata') { if (t.value) { cambia(() => { for (const x of elsSel()) x.anim = { durata: 800, ...x.anim, entrata: t.value }; }); AZIONI.provaMulti(); } return; }
   if (t.id && t.id.startsWith('cor')) return;
@@ -6462,7 +6534,7 @@ function elencoComandi() {
   if (studio() === 'sito') {
     arch().sito.pagine.forEach((p, i) => { if (i !== arch().sito.pag) az('Vai alla pagina ' + p.nome, () => vaiPagina(i), '', 'Sito'); });
     az('Nuova pagina', () => nuovaPagina(), '', 'Sito'); az('Scarica il sito (.zip)', () => AZIONI.esportaSitoZip(), '', 'Sito');
-    az(doc.dispositivo === 'tel' ? 'Impaginazione computer' : 'Impaginazione telefono', () => cambiaDispositivo(doc.dispositivo === 'tel' ? 'pc' : 'tel'), '', 'Sito');
+    for (const [dv, nm] of [['pc', 'computer'], ['tab', 'tablet'], ['tel', 'telefono']]) if ((doc.dispositivo || 'pc') !== dv) az('Impaginazione ' + nm, () => cambiaDispositivo(dv), '', 'Sito');
   }
   if (studio() !== 'movimento' && arch().movimento && arch().movimento.slide) arch().movimento.slide.forEach((_, j) => az('Inserisci composizione ' + (j + 1) + ' (Movimento)', () => inserisciComposizione(j), '', 'Studi'));
   az('Testo', () => AZIONI.testo(), 'T', 'Inserisci');
@@ -6692,6 +6764,7 @@ $('#cfCerca').addEventListener('keydown', e => { if (e.key === 'Enter') { e.prev
 
 /* ---------------------------------------------------------------- comandi */
 const AZIONI = {
+  disponiGriglia: () => disponiGriglia(),
   nuovaSlide: () => cambia(() => {
     const n = slideVuota();
     if (doc.tela) { const c = slideCorr().camera || { x: 0, y: 0, rot: 0, scala: 1 }; n.camera = { ...c, x: c.x + 2400 }; }
@@ -7265,7 +7338,7 @@ function apriBarraTesto(n) {
   barraT.nodo = n; barraT.range = null;
   const b = document.createElement('div');
   b.id = 'barraTesto'; b.className = 'barra-testo'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Formato delle lettere selezionate');
-  b.innerHTML = '<button data-bt="**" title="Grassetto (⌘B)"><b>B</b></button><button data-bt="*" title="Corsivo (⌘I)"><i>I</i></button><button data-bt="==" title="Evidenziato">▆</button><span class="sep"></span>' +
+  b.innerHTML = '<button data-bt="**" title="Grassetto (⌘B)"><b>B</b></button><button data-bt="*" title="Corsivo (⌘I)"><i>I</i></button><button data-bt="==" title="Evidenziato">▆</button><button data-bt="link" title="Collegamento: pagina, sito web, email, telefono, #sezione">🔗</button><span class="sep"></span>' +
     TOKEN.map(k => '<button class="sw" data-btc="' + k + '" title="Colore del tema: ' + k + '" aria-label="Colore ' + k + '" style="background:' + valoreColore(k) + '"></button>').join('') +
     '<input type="color" id="btColore" value="' + barraT.colore + '" title="Un altro colore" aria-label="Scegli un altro colore"><button class="sw" data-btc="libero" title="Applica il colore scelto" aria-label="Applica il colore scelto" style="background:' + barraT.colore + '"></button>' +
     '<span class="sep"></span><button data-btc="via" title="Togli il colore dalle lettere selezionate">Togli colore</button>';
@@ -7274,6 +7347,11 @@ function apriBarraTesto(n) {
   b.addEventListener('mousedown', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });   // il clic non toglie la selezione dal testo
   b.addEventListener('click', e => {
     const x = e.target.closest('[data-bt], [data-btc]'); if (!x) return;
+    if (x.dataset.bt === 'link') {
+      const d = prompt('Collegamento per il testo selezionato:\n• indirizzo web (https://…)\n• pagina del sito (es. contatti)\n• #2 = sezione 2 del sito (o slide 2)\n• email o numero di telefono', 'https://');
+      if (!d || d === 'https://') return;
+      return avvolgiTesto(t => '[' + t.replace(/^\[(.*)\]\([^)]*\)$/, '$1') + '](' + d.trim().replace(/\s+/g, '') + ')');
+    }
     if (x.dataset.bt) return avvolgiTesto(t => x.dataset.bt + t + x.dataset.bt);
     const c = x.dataset.btc === 'libero' ? barraT.colore : x.dataset.btc;
     if (c === 'via') return avvolgiTesto(t => togliColore(t));
@@ -7610,7 +7688,7 @@ function movimentoVuoto() {
 
 function riponi() {
   const a = arch(), st = studio();
-  if (doc.dispositivo === 'tel') impostaDispositivo('pc');
+  if (doc.dispositivo && doc.dispositivo !== 'pc') impostaDispositivo('pc');
   if (st === 'sito') { const si = a.sito; si.pagine[si.pag].slide = doc.slide; si.formato = doc.formato; si.cur = cur; }
   else a[st] = { ...(a[st] || {}), slide: doc.slide, formato: doc.formato, cur };
 }
@@ -7633,7 +7711,7 @@ function applicaStudio() {
   d.hidden = st !== 'sito';
   d.querySelectorAll('[data-disp]').forEach(b => b.classList.toggle('on', b.dataset.disp === (doc.dispositivo || 'pc')));
   const pg = st === 'sito' ? arch().sito.pagine[arch().sito.pag] : null;
-  $('#statoDoc').dataset.base = 'Beta · Studio ' + STUDI[st].nome + (pg ? ' · ' + pg.nome + (doc.dispositivo === 'tel' ? ' · telefono' : '') : '');
+  $('#statoDoc').dataset.base = 'Beta · Studio ' + STUDI[st].nome + (pg ? ' · ' + pg.nome + ({ tel: ' · telefono', tab: ' · tablet' }[doc.dispositivo] || '') : '');
   $('#statoDoc').textContent = $('#statoDoc').dataset.base; mostraStatoFile();
   $('[data-az=menuLayout]').title = 'Nuova ' + STUDI[st].tavola.toLowerCase() + ': vuota o da un layout pronto';
 }
@@ -7649,7 +7727,7 @@ function eliminaPagina() {
   const si = arch().sito;
   if (si.pagine.length === 1) return avviso('Il sito ha bisogno di almeno una pagina');
   if (si.pag === 0) return avviso('La prima pagina è la home (index.html): non si elimina');
-  cambia(() => { if (doc.dispositivo === 'tel') impostaDispositivo('pc'); si.pagine.splice(si.pag, 1); si.pag = 0; si.cur = 0; estrai('sito'); sel = null; multi = []; });
+  cambia(() => { if (doc.dispositivo && doc.dispositivo !== 'pc') impostaDispositivo('pc'); si.pagine.splice(si.pag, 1); si.pag = 0; si.cur = 0; estrai('sito'); sel = null; multi = []; });
   applicaStudio();
 }
 
@@ -7657,9 +7735,9 @@ function eliminaPagina() {
    aspettano in el.pc; tornando al computer quelle del telefono vanno in el.tel. */
 const geom = el => ({ x: el.x, y: el.y, w: el.w, h: el.h, dim: el.dim });
 function applicaGeom(el, g) { el.x = Math.round(g.x); el.y = Math.round(g.y); el.w = Math.round(g.w); el.h = Math.round(g.h); if (g.dim != null) el.dim = Math.round(g.dim); }
-function layoutTel(s, W, H, minH) {
+function layoutTel(s, W, H, minH, dev = 'tel') {
   // impila in verticale: gli elementi che stanno dentro a un altro (testo sopra una scheda) lo seguono
-  const TW = dimFormato('tel')[0], m = 20, gap = 22, out = {}, sfondi = [], liberi = [];
+  const TW = dimFormato(dev)[0], m = dev === 'tab' ? 40 : 20, gap = dev === 'tab' ? 28 : 22, out = {}, sfondi = [], liberi = [];
   for (const e of s.elementi) (e.w >= W * .85 && e.h >= H * .6 ? sfondi : liberi).push(e);
   const dentro = (e, c) => { const ix = Math.max(0, Math.min(e.x + e.w, c.x + c.w) - Math.max(e.x, c.x)), iy = Math.max(0, Math.min(e.y + e.h, c.y + c.h) - Math.max(e.y, c.y)); return ix * iy >= e.w * e.h * .8; };
   const padre = new Map();
@@ -7703,7 +7781,7 @@ function cambiaDispositivo(d) {
   if (studio() !== 'sito' || (doc.dispositivo || 'pc') === d) return;
   cambia(() => impostaDispositivo(d));
   applicaStudio(); AZIONI.zoomAdatta();
-  avviso(d === 'tel' ? 'Impaginazione telefono: è separata da quella del computer. La prima volta viene impilata da sola.' : 'Impaginazione computer');
+  avviso(d === 'tel' ? 'Impaginazione telefono: è separata da quella del computer. La prima volta viene impilata da sola.' : d === 'tab' ? 'Impaginazione tablet (da 701 a 1180 px): separata dalle altre. La prima volta viene impilata da sola, poi la sistemi tu (per esempio due schede per riga).' : 'Impaginazione computer');
 }
 
 /* copia una tavola in un altro studio (scalata al suo formato) */
@@ -7789,6 +7867,12 @@ async function fileSito() {
     file.push({ nome, dati: new Uint8Array(await r.blob.arrayBuffer()) });
   }
   for (const p of si.pagine) file.unshift({ nome: (p.slug === 'index' ? 'index' : slugDa(p.slug)) + '.html', dati: documentoPagina(d, si, p, dati, false) });
+  // pagina per gli indirizzi sbagliati: se non ne hai fatta una con il file «404», ne crea una semplice con i colori del tema
+  if (!si.pagine.some(p => p.slug === '404')) {
+    const t = conDoc(d, () => tema()), ic = iconaSito(si, dati);
+    file.push({ nome: '404.html', dati: '<!DOCTYPE html>\n<html lang="' + esc(si.lingua || 'it') + '">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Pagina non trovata · ' + esc(d.titolo || 'Sito') + '</title>\n<meta name="robots" content="noindex">\n' + ic +
+      '<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:' + t.sfondo + ';color:' + t.testo + ';font-family:' + t.corpo + ';text-align:center;padding:24px;box-sizing:border-box}h1{font-family:' + t.titoli + ';font-size:clamp(64px,16vw,180px);margin:0;line-height:1;color:' + t.accento + '}p{color:' + t.debole + ';font-size:20px}a{display:inline-block;margin-top:12px;padding:12px 22px;border-radius:999px;background:' + t.accento + ';color:' + t.sfondo + ';text-decoration:none;font-weight:600}</style>\n</head>\n<body><main><h1>404</h1><p>Questa pagina non esiste (o non più).</p><a href="/">Torna alla home</a></main></body>\n</html>\n' });
+  }
   const dom = (si.dominio || '').trim().replace(/\/+$/, '');
   if (dom) {
     const base = /^https?:\/\//.test(dom) ? dom : 'https://' + dom;
@@ -7810,14 +7894,19 @@ function pannelloStudio() {
     return sezione('Pagina', riga('Nome', '<input data-pg="nome" value="' + esc(p.nome) + '">') +
       riga('File', p.slug === 'index' ? '<span class="nota" style="margin:0">index.html (home)</span>' : '<input data-pg="slug" value="' + esc(p.slug) + '">') +
       riga('Descrizione', '<textarea data-pg="descr" rows="3" placeholder="Per Google e per le anteprime sui social">' + esc(p.descr || '') + '</textarea>') +
+      riga('Immagine social', campoImmagineSito('pagina', p.immagine, 'Quella del sito')) +
       '<div class="pulsanti"><button data-az="nuovaPagina">+ Nuova pagina</button>' + (si.pag ? '<button data-az="eliminaPagina">Elimina pagina</button>' : '') + '</div>') +
       sezione('Sito', riga('Menu', '<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-si="menu"' + (si.menu !== false ? ' checked' : '') + '> Menu con le pagine</label>') +
+        riga('Nome del sito', '<input data-si="nomeSito" value="' + esc(si.nomeSito || '') + '" placeholder="es. Rappresentanza PTI">') +
+        riga('Icona (favicon)', '<input data-si="favicon" value="' + esc(si.favicon && !si.favicon.startsWith('asset:') ? si.favicon : '') + '" placeholder="un\'emoji, es. ✦" style="width:90px">' + campoImmagineSito('favicon', si.favicon && si.favicon.startsWith('asset:') ? si.favicon : '', '')) +
+        riga('Immagine social', campoImmagineSito('sito', si.immagine, 'Nessuna')) +
+        '<p class="nota">L\'immagine social compare quando qualcuno condivide il link (WhatsApp, Instagram, Telegram…): meglio 1200×630 px. Serve il dominio, perché i social vogliono l\'indirizzo completo.</p>' +
         riga('Dominio', '<input data-si="dominio" value="' + esc(si.dominio || '') + '" placeholder="es. miosito.it">') +
         riga('Lingua', '<input data-si="lingua" value="' + esc(si.lingua || 'it') + '">') +
         '<p class="nota">Con il dominio il .zip contiene anche sitemap.xml, robots.txt e gli indirizzi canonici.</p>' +
         '<div class="pulsanti"><button class="blu" data-az="esportaSitoZip">Scarica il sito (.zip)</button></div>') +
-      sezione('Telefono', '<p class="nota" style="margin:0 0 8px">Ogni sezione ha un\'impaginazione per il computer e una per il telefono (sotto i 700 px di larghezza). Passa a «Telefono» in alto per sistemarla.</p>' +
-        '<div class="pulsanti">' + (doc.dispositivo === 'tel' ? '<button data-az="rifaiTel">Reimpila questa sezione</button>' : '<button data-disp="tel">Modifica per telefono</button>') + '</div>');
+      sezione('Tablet e telefono', '<p class="nota" style="margin:0 0 8px">Ogni pagina ha tre impaginazioni: computer (oltre 1180 px; sotto la larghezza della pagina si rimpicciolisce senza tagliare nulla), tablet (da 701 a 1180 px, disegnata su 834 px) e telefono (fino a 700 px, disegnata su 390 px). Tablet e telefono la prima volta si impilano da soli; poi sposti e ridimensioni come vuoi. Passa da una all\'altra con i pulsanti in alto.</p>' +
+        '<div class="pulsanti">' + (telOn() ? '<button data-az="rifaiTel">Reimpila questa pagina</button>' : '') + (doc.dispositivo !== 'tab' ? '<button data-disp="tab">Tablet</button>' : '') + (doc.dispositivo !== 'tel' ? '<button data-disp="tel">Telefono</button>' : '') + (telOn() ? '<button data-disp="pc">Computer</button>' : '') + '</div>');
   }
   if (st === 'slide') {
     const n = doc.master ? doc.master.elementi.length : 0;
@@ -7839,8 +7928,11 @@ function pannelloStudio() {
    Larghezza responsive tipo Figma: ogni elemento ha un vincolo orizzontale. */
 let fasciaSel = 0;
 const fasce = () => slideCorr().sezioni || [];
-const telOn = () => doc.dispositivo === 'tel';
-const altF = (f, tel) => tel ? (f.hTel || f.h) : f.h;
+// impaginazioni: computer (le misure normali), tablet (el.tab, f.hTab, 834 px) e telefono (el.tel, f.hTel, 390 px)
+const telOn = () => doc.dispositivo === 'tel' || doc.dispositivo === 'tab';
+const devK = () => doc.dispositivo === 'tab' ? 'tab' : 'tel';
+const hK = d => d === 'tab' ? 'hTab' : 'hTel';
+const altF = (f, tel) => tel ? (f[hK(typeof tel === 'string' ? tel : devK())] || f.h) : f.h;
 function topFascia(i, tel = telOn(), s = slideCorr()) { let y = 0; for (let j = 0; j < i; j++) y += altF(s.sezioni[j], tel); return y; }
 function bandaIdx(e, tel = telOn(), s = slideCorr()) {
   const c = e.y + e.h / 2; let y = 0;
@@ -7852,7 +7944,8 @@ function misureSito() {
   const s = slideCorr();
   if (!s || !s.sezioni) return;
   FORMATI.sito = [arch().sito.larghezza || 1440, Math.max(100, s.sezioni.reduce((a, f) => a + f.h, 0)), 'Pagina di sito'];
-  FORMATI.tel = [390, Math.max(100, s.sezioni.reduce((a, f) => a + altF(f, true), 0)), 'Telefono'];
+  FORMATI.tel = [390, Math.max(100, s.sezioni.reduce((a, f) => a + altF(f, 'tel'), 0)), 'Telefono'];
+  FORMATI.tab = [834, Math.max(100, s.sezioni.reduce((a, f) => a + altF(f, 'tab'), 0)), 'Tablet'];
   if (fasciaSel >= s.sezioni.length) fasciaSel = s.sezioni.length - 1;
 }
 const altezzaTelPagina = misureSito;
@@ -7930,7 +8023,7 @@ function sposta(s, da, d, tel = telOn()) { for (const e of s.elementi) if (e.y >
 function applicaAltezza(s, i, h, tel = telOn()) {
   const f = s.sezioni[i], vecchia = altF(f, tel), fondo = topFascia(i, tel, s) + vecchia;
   sposta(s, fondo, h - vecchia, tel);
-  f[tel ? 'hTel' : 'h'] = h;
+  f[tel ? hK(devK()) : 'h'] = h;
 }
 function bloccaTel() { if (telOn()) { avviso('Torna all\'impaginazione Computer per aggiungere, spostare o eliminare sezioni'); return true; } return false; }
 function nuovaFascia() {
@@ -7948,7 +8041,7 @@ function duplicaFascia() {
     const s = slideCorr(), i = fasciaSel, f = s.sezioni[i], y0 = topFascia(i, false, s), y1 = y0 + f.h;
     const copie = clona(s.elementi.filter(e => bandaIdx(e, false, s) === i));
     sposta(s, y1, f.h, false);
-    for (const e of copie) { let id = e.id; while (s.elementi.some(x => x.id === id)) id = nuovoId(); e.id = id; e.y += f.h; delete e.tel; s.elementi.push(e); }
+    for (const e of copie) { let id = e.id; while (s.elementi.some(x => x.id === id)) id = nuovoId(); e.id = id; e.y += f.h; delete e.tel; delete e.tab; s.elementi.push(e); }
     s.sezioni.splice(i + 1, 0, { ...clona(f), id: nuovoId('f'), nome: f.nome + ' copia' });
     fasciaSel = i + 1;
   });
@@ -7971,10 +8064,10 @@ function spostaFascia(i, dir) {
   cambia(() => {
     const a = Math.min(i, j), b = a + 1, fa = s.sezioni[a], fb = s.sezioni[b];
     const ea = s.elementi.filter(e => bandaIdx(e, false, s) === a), eb = s.elementi.filter(e => bandaIdx(e, false, s) === b);
-    for (const e of ea) { e.y += fb.h; delete e.tel; }
-    for (const e of eb) { e.y -= fa.h; delete e.tel; }
+    for (const e of ea) { e.y += fb.h; delete e.tel; delete e.tab; }
+    for (const e of eb) { e.y -= fa.h; delete e.tel; delete e.tab; }
     s.sezioni[a] = fb; s.sezioni[b] = fa;
-    delete fa.hTel; delete fb.hTel;
+    delete fa.hTel; delete fb.hTel; delete fa.hTab; delete fb.hTab;
     fasciaSel = j;
   });
 }
@@ -8052,12 +8145,12 @@ $('#scena').addEventListener('pointerdown', e => {
 }, true);
 
 /* telefono: impaginazione separata, una fascia alla volta */
-function layoutTelPagina(s) {
+function layoutTelPagina(s, dev = 'tel') {
   const W = arch().sito ? arch().sito.larghezza || 1440 : LW(), out = {}, alt = [];
   let yT = 0, yP = 0;
   s.sezioni.forEach((f, i) => {
     const els = s.elementi.filter(e => bandaIdx(e, false, s) === i).map(e => ({ ...e, y: e.y - yP }));
-    const lay = layoutTel({ elementi: els }, W, f.h, Math.max(320, Math.round(f.h * .6)));
+    const lay = layoutTel({ elementi: els }, W, f.h, Math.max(dev === 'tab' ? 420 : 320, Math.round(f.h * (dev === 'tab' ? .7 : .6))), dev);
     for (const id of Object.keys(lay)) out[id] = { ...lay[id], y: lay[id].y + yT };
     alt.push(lay.alt); yT += lay.alt; yP += f.h;
   });
@@ -8069,15 +8162,16 @@ function impostaDispositivo(d) {
   if (ora === d) return;
   const s = slideCorr();
   if (!s.sezioni) return;
-  if (d === 'tel') {
-    const auto = layoutTelPagina(s), manuale = s.elementi.some(e => e.tel);
-    s.sezioni.forEach((f, i) => { if (!manuale || !f.hTel) f.hTel = auto.alt[i]; });
-    for (const el of s.elementi) { el.pc = geom(el); applicaGeom(el, el.tel || auto[el.id]); delete el.tel; }
-    doc.formato = 'tel';
+  if (ora !== 'pc' && d !== 'pc') { impostaDispositivo('pc'); return impostaDispositivo(d); }   // tablet ↔ telefono passando dal computer
+  if (d !== 'pc') {
+    const hk = hK(d), auto = layoutTelPagina(s, d), manuale = s.elementi.some(e => e[d]);
+    s.sezioni.forEach((f, i) => { if (!manuale || !f[hk]) f[hk] = auto.alt[i]; });
+    for (const el of s.elementi) { el.pc = geom(el); applicaGeom(el, el[d] || auto[el.id]); delete el[d]; }
+    doc.formato = d;
   } else {
-    const W = arch().sito.larghezza || 1440, kk = W / 390;
+    const W = arch().sito.larghezza || 1440, kk = W / dimFormato(ora)[0];
     for (const el of s.elementi) {
-      el.tel = geom(el);
+      el[ora] = geom(el);
       if (!el.pc) { const b = bandaIdx(el, true, s); el.pc = { x: el.x * kk, y: topFascia(b, false, s) + (el.y - topFascia(b, true, s)), w: el.w * kk, h: el.h * kk, dim: el.dim ? el.dim * kk : el.dim }; }
       applicaGeom(el, el.pc); delete el.pc;
     }
@@ -8089,9 +8183,9 @@ function impostaDispositivo(d) {
 function rifaiTel() {
   if (!telOn()) return;
   cambia(() => {
-    const s = slideCorr(), pc = { ...s, elementi: s.elementi.map(e => ({ ...e, ...(e.pc || {}) })) }, auto = layoutTelPagina(pc);
+    const s = slideCorr(), dv = devK(), pc = { ...s, elementi: s.elementi.map(e => ({ ...e, ...(e.pc || {}) })) }, auto = layoutTelPagina(pc, dv);
     for (const el of s.elementi) if (auto[el.id]) applicaGeom(el, auto[el.id]);
-    s.sezioni.forEach((f, i) => { f.hTel = auto.alt[i]; });
+    s.sezioni.forEach((f, i) => { f[hK(dv)] = auto.alt[i]; });
     misureSito();
   });
 }
@@ -8103,14 +8197,14 @@ function adattaTavola(t, da, a) {
   for (const el of t.elementi) {
     el.x = Math.round(el.x * k2 + dx); el.y = Math.round(el.y * k2 + dy); el.w = Math.round(el.w * k2); el.h = Math.round(el.h * k2);
     if (el.dim) el.dim = Math.round(el.dim * k2);
-    delete el.pc; delete el.tel; delete el.vinc;
+    delete el.pc; delete el.tel; delete el.tab; delete el.vinc;
   }
   return t;
 }
 function tavolaDaFascia(i) {
   const s = slideCorr(), f = s.sezioni[i], top = topFascia(i, false, s), t = slideVuota();
   t.sfondo = f.sfondo || 'sfondo';
-  t.elementi = clona(s.elementi.filter(e => bandaIdx(e, false, s) === i)).map(e => { e.y -= top; delete e.tel; delete e.vinc; return e; });
+  t.elementi = clona(s.elementi.filter(e => bandaIdx(e, false, s) === i)).map(e => { e.y -= top; delete e.tel; delete e.tab; delete e.vinc; return e; });
   return { t, dim: [LW(), f.h] };
 }
 function aggiungiFascia(board, t, daDim, W, nome) {
@@ -8184,13 +8278,147 @@ function pannelloFascia() {
   if (!f) return '';
   const tel = telOn();
   return sezione('Sezione', riga('Nome', '<input data-fa="nome" value="' + esc(f.nome) + '">') +
-    riga(tel ? 'Altezza tel.' : 'Altezza', '<input type="number" data-fa="h" value="' + altF(f, tel) + '" min="80" step="10">') +
+    riga(tel ? (doc.dispositivo === 'tab' ? 'Altezza tablet' : 'Altezza tel.') : 'Altezza', '<input type="number" data-fa="h" value="' + altF(f, tel) + '" min="80" step="10">') +
     riga('Sfondo', campoColore('sfondoFascia', f.sfondo || 'sfondo')) +
+    riga('In tutte le pagine', '<select data-fa="condivisa">' + opzioni({ '': 'No, solo qui', testa: 'Sì, in cima (intestazione)', piede: 'Sì, in fondo (piè di pagina)' }, f.condivisa || '') + '</select>') +
+    (fasciaSel === 0 ? '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-fa="fissa"' + (f.fissa ? ' checked' : '') + '> Resta in alto mentre scorri</label>' : '') +
+    (f.condivisa ? '<p class="nota">Questa sezione compare ' + (f.condivisa === 'testa' ? 'in cima' : 'in fondo') + ' a tutte le altre pagine del sito esportato (e nell\'anteprima). Si modifica solo qui.</p>' : '') +
+    notaCondivise() +
     '<div class="pulsanti"><button data-az="nuovaFascia">+ Sezione sotto</button><button data-az="duplicaFascia">Duplica</button><button data-az="eliminaFascia">Elimina</button></div>' +
     '<div class="pulsanti"><button data-inviaf="slide">Copia in Slide</button><button data-inviaf="movimento">Copia in Movimento</button></div>' +
     '<p class="nota">Trascina il bordo basso della sezione sulla tela per cambiarne l\'altezza: quello che c\'è sotto scende con lei. Trascina il bordo destro della pagina per provare un\'altra larghezza.</p>');
 }
 
+/* ---------------------------------------------------------------- sezioni condivise: intestazione e piè di pagina di tutte le pagine */
+function sezioniCondivise(si, escludi) {
+  const out = { testa: [], piede: [] };
+  for (const q of si.pagine) {
+    if (q === escludi || !q.slide || !q.slide[0] || !q.slide[0].sezioni) continue;
+    const t = q.slide[0];
+    t.sezioni.forEach((f, i) => { if (f.condivisa === 'testa' || f.condivisa === 'piede') out[f.condivisa].push({ q, t, f, i }); });
+  }
+  return out;
+}
+function notaCondivise() {
+  if (studio() !== 'sito') return '';
+  const si = arch().sito, c = sezioniCondivise(si, si.pagine[si.pag]), n = c.testa.length + c.piede.length;
+  if (!n) return '';
+  return '<p class="nota">Questa pagina riceve anche: ' + [...c.testa.map(x => '«' + esc(x.f.nome) + '» in cima'), ...c.piede.map(x => '«' + esc(x.f.nome) + '» in fondo')].join(', ') + ' (da ' + [...new Set([...c.testa, ...c.piede].map(x => esc(x.q.nome)))].join(', ') + ').</p>';
+}
+// copia nella pagina le sezioni condivise delle altre pagine; restituisce quante sono state messe in cima e gli id copiati
+function inserisciCondivise(si, p, tav) {
+  const c = sezioniCondivise(si, p), ids = new Set();
+  const copia = ({ t, f, i }, y0dest) => {
+    const top = topFascia(i, false, t), els = t.elementi.filter(e => bandaIdx(e, false, t) === i && !e.nascosto);
+    const pre = 'c' + f.id + '_';
+    const nuovi = els.map(e => { const n = clona(e); n.id = pre + e.id; if (n.gruppo) n.gruppo = pre + n.gruppo; n.y = e.y - top + y0dest; delete n.tel; delete n.tab; delete n.pc; ids.add(n.id); return n; });
+    for (const n of nuovi) { if (n.da) n.da = pre + n.da; if (n.a) n.a = pre + n.a; }
+    return { fascia: { ...clona(f), id: pre + f.id, condivisa: undefined, hTel: undefined, hTab: undefined }, nuovi };
+  };
+  let dy = 0;
+  const teste = c.testa.map(x => { const r = copia(x, dy); dy += x.f.h; return r; });
+  if (dy) for (const e of tav.elementi) e.y += dy;
+  tav.sezioni.unshift(...teste.map(r => r.fascia));
+  tav.elementi.unshift(...teste.flatMap(r => r.nuovi));
+  for (const x of c.piede) { const y0 = tav.sezioni.reduce((a, f) => a + f.h, 0), r = copia(x, y0); tav.sezioni.push(r.fascia); tav.elementi.push(...r.nuovi); }
+  return { n: teste.length, ids };
+}
+/* sito «web vero»: titoli h1–h3, link <a href> veri, immagini caricate quando servono, ancore delle sezioni */
+function webVero(html, tav, si, anteprima) {
+  const tpl = document.createElement('template');
+  tpl.innerHTML = html;
+  const R = tpl.content, ruoli = ruoliPagina(tav), pagine = new Set(si.pagine.map(q => q.slug));
+  const nodo = id => R.getElementById(tav.id + '__' + id);
+  const rinomina = (n, tag) => {
+    const x = document.createElement(tag);
+    for (const a of n.attributes) x.setAttribute(a.name, a.value);
+    while (n.firstChild) x.append(n.firstChild);
+    n.replaceWith(x); return x;
+  };
+  for (const el of tav.elementi) {
+    const n = nodo(el.id); if (!n) continue;
+    if (el.tipo === 'testo') {
+      const r = ruoli[el.id];
+      if (r === 'nessuno') n.setAttribute('aria-hidden', 'true');
+      else if (/^h[1-4]$/.test(r) && !(el.anim && el.anim.clic && el.anim.clic.azione && el.anim.clic.azione !== 'nessuna')) rinomina(n, r);
+    }
+  }
+  for (const n of [...R.querySelectorAll('.el[data-clic]')]) {
+    const [cosa, ...resto] = n.dataset.clic.split(':'), v = resto.join(':');
+    let href = null;
+    if (cosa === 'pagina') href = anteprima ? '#' + (v || 'index') : (!v || v === 'index' ? 'index.html' : v + '.html');
+    else if (cosa === 'link' && /^(https?:|mailto:|tel:)/i.test(v)) href = v;
+    else if (cosa === 'email' && v) href = 'mailto:' + v;
+    else if (cosa === 'tel' && v) href = 'tel:' + v.replace(/[^\d+]/g, '');
+    else if (cosa === 'vai') href = '#sezione-' + (+v || 1);
+    if (!href) continue;
+    for (const l of [...n.querySelectorAll('a')]) { const sp = document.createElement('span'); sp.className = l.className; while (l.firstChild) sp.append(l.firstChild); l.replaceWith(sp); }   // niente link dentro un link
+    const a = rinomina(n, 'a');
+    a.setAttribute('href', href);
+    if (/^https?:/i.test(href)) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); }
+    if (!a.textContent.trim()) { const sorg = tav.elementi.find(e => tav.id + '__' + e.id === a.id); a.setAttribute('aria-label', (sorg && (sorg.alt || sorg.nome)) || href.replace(/^(mailto:|tel:)/, '')); }
+  }
+  for (const l of R.querySelectorAll('a.lk')) {
+    const d = l.dataset.dest || '';
+    if (!/^(https?:|mailto:|tel:|#)/i.test(l.getAttribute('href') || '') && !pagine.has(d.replace(/\.html$/i, '')) && d !== 'index') l.setAttribute('data-pagina-mancante', '');
+    if (anteprima && /\.html$/.test(l.getAttribute('href') || '')) l.setAttribute('href', '#' + l.getAttribute('href').replace(/\.html$/, ''));
+  }
+  const f0 = tav.sezioni[0];
+  if (f0 && f0.fissa) {
+    const box = document.createElement('div'); box.className = 'testa-fissa';
+    const fa = R.getElementById('sez-' + f0.id); if (fa) box.append(fa);
+    for (const e of tav.elementi) if (bandaIdx(e, false, tav) === 0) { const n = nodo(e.id); if (n) box.append(n); }
+    R.append(box);
+  }
+  const H0 = tav.sezioni.slice(0, 1).reduce((a, f) => a + f.h, 0);
+  for (const el of tav.elementi) {
+    const n = nodo(el.id); if (!n) continue;
+    for (const img of n.querySelectorAll('img')) { img.setAttribute('decoding', 'async'); if (el.y > H0) img.setAttribute('loading', 'lazy'); }
+    for (const v of n.querySelectorAll('video')) if (el.y > H0 && !v.hasAttribute('autoplay')) v.setAttribute('preload', 'metadata');
+  }
+  return tpl.innerHTML;
+}
+// favicon: un'emoji (disegnata in SVG) o un'immagine del progetto
+// immagine per le anteprime nei social e nelle chat (WhatsApp, Telegram, iMessage…): quella della pagina o del sito
+function metaSocial(si, p, dati, pagUrl) {
+  const im = (p.immagine || si.immagine || '').trim();
+  let u = im ? risolvi(im, dati, false) : '';
+  if (u && !/^(https?:|data:)/.test(u) && pagUrl) u = pagUrl.replace(/[^/]*$/, '') + u;
+  return '<meta property="og:type" content="website">\n' + (si.nomeSito ? '<meta property="og:site_name" content="' + esc(si.nomeSito) + '">\n' : '') +
+    (u && !u.startsWith('data:') ? '<meta property="og:image" content="' + esc(u) + '">\n<meta name="twitter:card" content="summary_large_image">\n' : '<meta name="twitter:card" content="summary">\n');
+}
+// elementi della prima sezione «fissa»: restano in alto mentre si scorre
+function cssFissi(tav) {
+  const f = tav.sezioni[0];
+  if (!f || !f.fissa) return [];
+  const els = tav.elementi.filter(e => bandaIdx(e, false, tav) === 0 && !e.nascosto);
+  // la pagina ha container-type (per le misure in cqw), che farebbe da riferimento anche agli elementi «fixed»:
+  // per questo intestazione e suoi elementi vengono spostati fuori, in .testa-fissa (vedi webVero)
+  return ['.testa-fissa { position: fixed; left: 0; top: 0; width: 100%; height: ' + f.h + 'px; z-index: 30; container-type: inline-size; pointer-events: none; }',
+    '.testa-fissa > * { pointer-events: auto; }', '.testa-fissa .fascia { top: 0 !important; box-shadow: 0 1px 0 color-mix(in srgb, var(--testo) 10%, transparent); pointer-events: none; }', '.testa-fissa .el { visibility: hidden; }',
+    '@media (max-width: 700px) { .testa-fissa { width: 390px; height: ' + (f.hTel || f.h) + 'px; container-type: normal; } }'];
+}
+function campoImmagineSito(chi, val, vuoto) {
+  const nome = val && val.startsWith('asset:') ? ((RISORSE.get(val.slice(6)) || {}).nome || 'immagine') : '';
+  return '<span style="display:flex;gap:6px;align-items:center;min-width:0">' + (nome ? '<span class="nota" style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px" title="' + esc(nome) + '">🖼 ' + esc(nome) + '</span><button data-siimgvia="' + chi + '" title="Togli">✕</button>' : (vuoto ? '<span class="nota" style="margin:0">' + vuoto + '</span>' : '')) +
+    '<label class="btn-file" style="cursor:pointer;padding:3px 8px;border:1px solid var(--ui-linea);border-radius:6px;font-size:12px">Scegli…<input type="file" accept="image/*" data-siimg="' + chi + '" hidden></label></span>';
+}
+async function impostaImmagineSito(chi, file) {
+  const a = file ? await salvaRisorsa(file, file.name) : '';
+  cambia(() => {
+    const si = arch().sito, p = si.pagine[si.pag];
+    if (chi === 'pagina') { if (a) p.immagine = a; else delete p.immagine; }
+    else if (chi === 'sito') { if (a) si.immagine = a; else delete si.immagine; }
+    else if (chi === 'favicon') { if (a) si.favicon = a; else delete si.favicon; }
+  });
+}
+function iconaSito(si, dati) {
+  const f = (si.favicon || '').trim();
+  if (!f) return '';
+  if (f.startsWith('asset:') || /^(https?:|data:image)/.test(f)) { const u = risolvi(f, dati, false); return u ? '<link rel="icon" href="' + esc(u) + '">\n<link rel="apple-touch-icon" href="' + esc(u) + '">\n' : ''; }
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="50" dominant-baseline="central" text-anchor="middle" font-size="86">' + esc(f) + '</text></svg>';
+  return '<link rel="icon" href="data:image/svg+xml,' + encodeURIComponent(svg) + '">\n';
+}
 /* ---------------------------------------------------------------- export della pagina continua */
 function cssVincolo(sid, el, W) {
   const sel = '#' + sid + '__' + el.id, v = vincolo(el, W), R = Math.round(W - el.x - el.w);
@@ -8205,18 +8433,37 @@ function documentoPagina(d, si, p, dati, anteprima) {
   const vecchi = [FORMATI.sito, FORMATI.tel];
   try {
     return conDoc({ ...d, slide: [tav], formato: 'sito', studio: 'sito', tela: false, archivio: { sito: si }, dispositivo: 'pc' }, () => {
+      const condiv = inserisciCondivise(si, p, tav);
       const H = tav.sezioni.reduce((a, f) => a + f.h, 0);
       FORMATI.sito = [W, H];
-      const auto = layoutTelPagina(tav), manuale = tav.elementi.some(e => e.tel);
+      const manuale = tav.elementi.some(e => e.tel), auto = layoutTelPagina(tav);
       tav.sezioni.forEach((f, i) => { if (!manuale || !f.hTel) f.hTel = auto.alt[i]; });
+      // le sezioni condivise messe in cima spingono giù l'impaginazione telefono fatta a mano
+      if (manuale && condiv.n) { const dy = tav.sezioni.slice(0, condiv.n).reduce((a, f) => a + f.hTel, 0); for (const el of tav.elementi) if (el.tel && !condiv.ids.has(el.id)) el.tel = { ...el.tel, y: el.tel.y + dy }; }
       for (const el of tav.elementi) if (!el.tel) el.tel = auto[el.id];
-      const HT = tav.sezioni.reduce((a, f) => a + f.hTel, 0), TW = 390;
+      // tablet: come il telefono, impaginazione propria (o impilata da sola) su 834 px
+      const manTab = tav.elementi.some(e => e.tab), autoTab = layoutTelPagina(tav, 'tab');
+      tav.sezioni.forEach((f, i) => { if (!manTab || !f.hTab) f.hTab = autoTab.alt[i]; });
+      if (manTab && condiv.n) { const dy = tav.sezioni.slice(0, condiv.n).reduce((a, f) => a + f.hTab, 0); for (const el of tav.elementi) if (el.tab && !condiv.ids.has(el.id)) el.tab = { ...el.tab, y: el.tab.y + dy }; }
+      for (const el of tav.elementi) if (!el.tab) el.tab = autoTab[el.id];
+      const HT = tav.sezioni.reduce((a, f) => a + f.hTel, 0), TW = 390, TBW = 834;
+      const mediaDisp = (dv, larg, q) => {
+        const hk = hK(dv), Ht = tav.sezioni.reduce((a, f) => a + f[hk], 0); let yy = 0;
+        return ['@media ' + q + ' {',
+          '  .slide { width: ' + larg + 'px !important; height: ' + Ht + 'px !important; container-type: normal; }',
+          ...tav.sezioni.map(f => { const r = '  #sez-' + f.id + ' { top: ' + yy + 'px; height: ' + f[hk] + 'px; }'; yy += f[hk]; return r; }),
+          ...tav.elementi.filter(el => el[dv] && !el.nascosto).map(el => { const t = el[dv]; return '  #' + tav.id + '__' + el.id + ' { left: ' + Math.round(t.x) + 'px; right: auto; top: ' + Math.round(t.y) + 'px; width: ' + Math.round(t.w) + 'px; height: ' + Math.round(t.h) + 'px;' + (t.dim != null && el.tipo !== 'forma' ? ' font-size: ' + Math.round(t.dim) + 'px;' : '') + ' }'; }),
+          '  .ancora { scroll-margin-top: ' + (tav.sezioni[0] && tav.sezioni[0].fissa ? tav.sezioni[0][hk] : 0) + 'px; }',
+          tav.sezioni[0] && tav.sezioni[0].fissa ? '  .testa-fissa { width: ' + larg + 'px; height: ' + tav.sezioni[0][hk] + 'px; container-type: normal; }' : '',
+          ...(dv === 'tel' ? ['  .menu-sito { top: auto; bottom: 14px; font-size: 14px; max-width: calc(100vw - 20px); overflow-x: auto; }'] : []),
+          '}'];
+      };
       const g = genera(false, dati);
       let y = 0;
-      const fasceHtml = tav.sezioni.map(f => { const r = '<div class="fascia" id="sez-' + f.id + '" style="top:' + y + 'px;height:' + f.h + 'px;background:' + colore(f.sfondo || 'sfondo') + '"></div>'; y += f.h; return r; }).join('');
+      const fasceHtml = tav.sezioni.map((f, i) => { const r = '<div class="fascia' + (f.fissa ? ' fissa' : '') + '" id="sez-' + f.id + '" style="top:' + y + 'px;height:' + f.h + 'px;background:' + colore(f.sfondo || 'sfondo') + '"><span class="ancora" id="sezione-' + (i + 1 - condiv.n) + '"></span></div>'; y += f.h; return r; }).join('');
       const url = sl => anteprima ? '#' + sl : (sl === 'index' ? 'index.html' : sl + '.html');
       const menu = si.menu !== false && si.pagine.length > 1 ? '<nav class="menu-sito" aria-label="Menu">' + si.pagine.map(q => '<a href="' + url(q.slug) + '" data-pagina="' + esc(q.slug) + '"' + (q === p ? ' aria-current="page"' : '') + '>' + esc(q.nome) + '</a>').join('') + '</nav>\n' : '';
-      const html = menu + g.html.replace(/(<section class="slide"[^>]*>)/, '$1' + fasceHtml);
+      const html = menu + webVero(g.html.replace(/(<section class="slide"[^>]*>)/, '$1' + fasceHtml), tav, si, anteprima);
       let yt = 0;
       const css = g.css + '\n/* sito: pagina continua, larghezza responsive */\n' + [
         'html, body { height: auto; overflow-x: hidden; overflow-y: auto; background: var(--sfondo); }',
@@ -8224,36 +8471,40 @@ function documentoPagina(d, si, p, dati, anteprima) {
         '.palco { position: static; width: auto !important; height: auto !important; transform: none !important; perspective: none; overflow: visible; }',
         '.slide { display: block !important; position: relative !important; left: 0; top: 0; width: 100% !important; height: ' + H + 'px !important; overflow: hidden; container-type: inline-size; transform: none !important; }',
         '.fascia { position: absolute; left: 0; right: 0; pointer-events: none; }',
+        '.ancora { position: absolute; top: 0; scroll-margin-top: ' + (tav.sezioni[0] && tav.sezioni[0].fissa ? tav.sezioni[0].h : 0) + 'px; }',
+        ...cssFissi(tav),
         '.slide .el { visibility: hidden; }',
         ...tav.elementi.flatMap(el => cssVincolo(tav.id, el, W)),
-        '.menu-sito { position: fixed; z-index: 20; top: 14px; left: 50%; translate: -50% 0; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--sfondo) 70%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px rgb(0 0 0 / .25); font: 600 15px var(--f-corpo); }',
+        '.menu-sito { position: fixed; z-index: 40; top: 14px; left: 50%; translate: -50% 0; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: color-mix(in srgb, var(--sfondo) 70%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px rgb(0 0 0 / .25); font: 600 15px var(--f-corpo); }',
         '.menu-sito a { padding: 8px 16px; border-radius: 999px; color: var(--testo); text-decoration: none; transition: background .2s, color .2s; }',
         '.menu-sito a:hover { background: color-mix(in srgb, var(--accento) 18%, transparent); }',
         '.menu-sito a[aria-current] { background: var(--accento); color: var(--sfondo); }',
-        '@media (max-width: 700px) {',
-        '  .slide { width: ' + TW + 'px !important; height: ' + HT + 'px !important; container-type: normal; }',
-        ...tav.sezioni.map(f => { const r = '  #sez-' + f.id + ' { top: ' + yt + 'px; height: ' + f.hTel + 'px; }'; yt += f.hTel; return r; }),
-        ...tav.elementi.filter(el => el.tel && !el.nascosto).map(el => { const t = el.tel; return '  #' + tav.id + '__' + el.id + ' { left: ' + Math.round(t.x) + 'px; right: auto; top: ' + Math.round(t.y) + 'px; width: ' + Math.round(t.w) + 'px; height: ' + Math.round(t.h) + 'px;' + (t.dim != null && el.tipo !== 'forma' ? ' font-size: ' + Math.round(t.dim) + 'px;' : '') + ' }'; }),
-        '  .menu-sito { top: auto; bottom: 14px; font-size: 14px; max-width: calc(100vw - 20px); overflow-x: auto; }',
-        '}',
+        // computer più stretto della pagina: si rimpicciolisce tutta (zoom) invece di tagliare i bordi
+        '@media (min-width: 1181px) and (max-width: ' + (W - 1) + 'px) { .slide { width: ' + W + 'px !important; } .testa-fissa { width: ' + W + 'px; } }',
+        ...mediaDisp('tab', TBW, '(min-width: 701px) and (max-width: 1180px)'),
+        ...mediaDisp('tel', TW, '(max-width: 700px)'),
         '@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }',
       ].join('\n');
       const motore = $('#motore').textContent.trim();
       const js = motore + '\n\n/* sito */\n' + [
-        'const tel = matchMedia("(max-width: 700px)"), pagina = document.querySelector(".slide");',
-        'function scala() { pagina.style.zoom = tel.matches ? document.documentElement.clientWidth / ' + TW + ' : ""; }',
-        'addEventListener("resize", scala); tel.addEventListener("change", scala); scala();',
+        'const tel = matchMedia("(max-width: 700px)"), tab = matchMedia("(min-width: 701px) and (max-width: 1180px)"), pagina = document.querySelector(".slide");',
+        '// computer, tablet e telefono: ogni impaginazione è disegnata a una larghezza fissa e qui si adatta allo schermo',
+        'function scala() { const w = document.documentElement.clientWidth, z = tel.matches ? w / ' + TW + ' : tab.matches ? w / ' + TBW + ' : w < ' + W + ' ? w / ' + W + ' : ""; pagina.style.zoom = z; const tf = document.querySelector(".testa-fissa"); if (tf) tf.style.zoom = z; }',
+        'addEventListener("resize", scala); tel.addEventListener("change", scala); tab.addEventListener("change", scala); scala();',
         '// ogni elemento si anima quando entra nello schermo',
         'const io = new IntersectionObserver(voci => voci.forEach(v => { if (v.isIntersecting) { io.unobserve(v.target); animaElemento(v.target); } }), { threshold: .15, rootMargin: "0px 0px -6% 0px" });',
-        'pagina.querySelectorAll(".el").forEach(el => io.observe(el));',
+        'document.querySelectorAll(".slide .el, .testa-fissa .el").forEach(el => io.observe(el));',
         'const fasce = [...document.querySelectorAll(".fascia")];',
         'function apriPagina(sl) { ' + (anteprima ? '(opener || parent).postMessage({ pagina: sl }, "*");' : 'location.href = sl === "index" ? "index.html" : sl + ".html";') + ' }',
         'addEventListener("click", e => {',
-        '  const m = e.target.closest("[data-pagina]"); if (m) { e.preventDefault(); apriPagina(m.dataset.pagina); return; }',
+        anteprima ? '  const m = e.target.closest("[data-pagina]"); if (m) { e.preventDefault(); apriPagina(m.dataset.pagina); return; }' : '',
+        '  const lk = e.target.closest("a[href]");',
+        '  if (lk && /^#/.test(lk.getAttribute("href")) && !/^#sezione-/.test(lk.getAttribute("href"))) { e.preventDefault(); apriPagina(lk.getAttribute("href").slice(1)); return; }',   // anteprima: pagine come #nome
+        '  if (lk) return;   // link veri: li apre il browser (anche ⌘ clic e tasto destro)',
         '  const t = e.target.closest("[data-clic]"); if (!t) return;',
         '  const [cosa, ...r] = t.dataset.clic.split(":"), v = r.join(":");',
         '  if (cosa === "pagina") apriPagina(v || "index");',
-        '  else if (cosa === "vai" && fasce[(+v || 1) - 1]) fasce[(+v || 1) - 1].scrollIntoView({ behavior: "smooth" });',
+        '  else if (cosa === "vai") { const a = document.getElementById("sezione-" + (+v || 1)); if (a) a.scrollIntoView({ behavior: "smooth" }); }',
         '  else if (cosa === "ripeti") { t.getAnimations({ subtree: true }).forEach(a => a.cancel()); animaElemento(t); }',
         '  else if (cosa === "pulsa") t.animate([{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 500, composite: "add" });',
         '  else if (cosa === "link" && /^https?:\\/\\//.test(v)) window.open(v, "_blank", "noopener");',
@@ -8267,7 +8518,7 @@ function documentoPagina(d, si, p, dati, anteprima) {
       testa += (p.descr ? '<meta name="description" content="' + esc(p.descr) + '">\n' : '') +
         '<meta property="og:title" content="' + esc(titolo) + '">\n' + (p.descr ? '<meta property="og:description" content="' + esc(p.descr) + '">\n' : '') +
         (pagUrl ? '<link rel="canonical" href="' + esc(pagUrl) + '">\n<meta property="og:url" content="' + esc(pagUrl) + '">\n' : '') +
-        '<meta name="theme-color" content="' + esc(tema().sfondo) + '">\n';
+        '<meta name="theme-color" content="' + esc(tema().sfondo) + '">\n' + iconaSito(si, dati) + metaSocial(si, p, dati, pagUrl);
       return testa + '<style>\n' + css + '\n</style>\n</head>\n<body>\n' + html + '\n<script>\n' + js + '\n<\/script>\n</body>\n</html>\n';
     });
   } finally { [FORMATI.sito, FORMATI.tel] = vecchi; }
