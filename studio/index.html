@@ -1497,9 +1497,13 @@ function esci(el) {
   el._uscita = a;
   a.finished.then(() => { el.style.visibility = 'hidden'; }, () => {});
 }
-function rientra(el) {
-  if (el._uscita) { el._uscita.cancel(); delete el._uscita; }
+function rientra(el, animato) {
+  const u = el._uscita;
   el.style.visibility = 'visible';
+  if (!u) return;
+  if (!animato || RIDUCI) { u.cancel(); delete el._uscita; return; }
+  u.reverse();   // l'uscita si riavvolge: l'elemento rientra come era uscito
+  u.finished.then(() => { if (el._uscita === u) { u.cancel(); delete el._uscita; } }, () => {});
 }
 
 /* ---------------------------------------------------------------- transizioni speciali */
@@ -1590,7 +1594,21 @@ class Regista {
     for (const el of a.querySelectorAll('.el')) {
       const p = +el.dataset.passo || 0;
       if (el._uscita) { el._uscita.cancel(); delete el._uscita; }
-      if (indietro) { el.style.visibility = +el.dataset.escePasso ? 'hidden' : 'visible'; continue; }
+      if (indietro) {
+        // tornando indietro la slide è già alla fine: tutti i clic fatti, uscite comprese
+        if (+el.dataset.escePasso) { el.style.visibility = 'hidden'; continue; }
+        el.style.visibility = 'visible';
+        const v = prima && prima.get(el.dataset.id);
+        if (v && !(v.lettere && el.classList.contains('testo'))) {
+          const { lettere, usati, _forma, ...st } = v, ora = this.stato(el), f1 = ora._forma;
+          delete ora._forma;
+          el.animate([st, ora], { duration: durata, easing: EASE });
+          if (_forma && f1) morfForma(el, _forma, f1, durata);
+        } else if (v) this.morfLettere(el, v, durata);
+        const r = animaElemento(el, { senzaIngresso: true, statico: true });   // loop attivi, fotogrammi già alla fine
+        r.anims.forEach(an => { const t = an.effect && an.effect.getComputedTiming(); if (t && t.endTime !== Infinity) an.finish(); });
+        continue;
+      }
       if (p > 0) { el.style.visibility = 'hidden'; continue; }
       const v = prima && prima.get(el.dataset.id);
       if (v && v.lettere && el.classList.contains('testo')) {
@@ -1613,10 +1631,13 @@ class Regista {
     const indietro = opz && opz.indietro, subito = opz && opz.subito;
     n = Math.max(0, Math.min(n, this.slide.length - 1));
     if (n === this.i) return;
+    if (this._riavvolgi) this._riavvolgi();
     const da = this.slide[this.i], a = this.slide[n];
-    const tipo = subito || RIDUCI || !da ? 'nessuna' : (a.dataset.transizione || 'dissolvenza');
-    const durata = +a.dataset.durata || 700;
-    const prima = tipo === 'magic' && !this.tela ? this.misura(da, a.dataset.lettere === '1') : null;
+    // tornando indietro si usa, al contrario, la transizione con cui si era arrivati alla slide che si lascia
+    const tr = indietro && da ? da : a;
+    const tipo = subito || RIDUCI || !da ? 'nessuna' : (tr.dataset.transizione || 'dissolvenza');
+    const durata = +tr.dataset.durata || 700;
+    const prima = tipo === 'magic' && !this.tela ? this.misura(da, tr.dataset.lettere === '1') : null;
     for (const s of this.slide) {
       if (s !== da) ferma(s);
       s.getAnimations().forEach(x => x.cancel());
@@ -1628,6 +1649,10 @@ class Regista {
     this.passo = indietro ? this.passiDi(a) : 0;
     this.entraSlide(a, indietro, prima, durata);
     if (this.tela) { if (da) ferma(da); this.vola(da, a, subito ? 0 : durata); }
+    else if (da && tipo !== 'nessuna' && indietro && tipo !== 'magic' && tipo !== 'liquido') {
+      a.classList.remove('attiva'); da.classList.add('attiva');   // la slide che si lascia resta sopra e si riavvolge
+      this.transizione(a, da, tipo, durata, 1, null, true);
+    }
     else if (da && tipo !== 'nessuna') this.transizione(da, a, tipo, durata, indietro ? -1 : 1, prima);
     else if (da) ferma(da);
     try { history.replaceState(null, '', '#' + (n + 1)); } catch (e) { /* anteprima */ }
@@ -1648,12 +1673,12 @@ class Regista {
       { duration: Math.max(durata, 1000), easing: 'cubic-bezier(.65,0,.35,1)' });
   }
 
-  transizione(da, a, tipo, durata, segno, prima) {
+  transizione(da, a, tipo, durata, segno, prima, inverti) {
     da.classList.add('uscente');
     const o = { duration: durata, easing: EASE }, anims = [];
     const fine = () => {
       da.classList.remove('uscente');
-      ferma(da);
+      if (inverti) { a.classList.remove('attiva'); ferma(a); da.classList.add('attiva'); } else ferma(da);
       for (const s of [a, da]) { s.getAnimations().forEach(x => x.cancel()); s.style.filter = s.style.opacity = s.style.transformOrigin = ''; s.classList.remove('veneziana'); }
     };
     if (tipo === 'dissolvenza') anims.push(a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durata, easing: 'ease' }));
@@ -1703,6 +1728,10 @@ class Regista {
       da.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durata * .6, fill: 'forwards' });
       anims.push(a.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, { backgroundColor: bg }], { duration: durata, easing: 'ease' }));
     }
+    if (inverti) for (const x of anims) if (x.effect) {   // la stessa transizione, riprodotta dalla fine all'inizio
+      x.effect.updateTiming({ fill: 'both' });
+      x.pause(); x.currentTime = x.effect.getComputedTiming().endTime; x.playbackRate = -1; x.play();
+    }
     Promise.all(anims.map(x => x.finished)).then(fine, fine);
   }
 
@@ -1731,6 +1760,7 @@ class Regista {
 
   next() {
     avviaMusica();
+    if (this._riavvolgi) this._riavvolgi();
     const s = this.slide[this.i];
     if (this.passo < this.passiDi(s)) {
       this.passo++;
@@ -1743,18 +1773,41 @@ class Regista {
   }
   prev() {
     const s = this.slide[this.i];
+    if (this._riavvolgi) this._riavvolgi();
     if (this.passo > 0) {
+      const via = [];
       for (const el of s.querySelectorAll('.el')) {
-        if (+el.dataset.escePasso === this.passo) rientra(el);
-        if (+el.dataset.passo === this.passo) {
-          el.getAnimations({ subtree: true }).forEach(x => x.cancel());
-          if (el._ferma) el._ferma();
-          el.style.visibility = 'hidden';
-        }
+        if (+el.dataset.escePasso === this.passo) rientra(el, true);
+        if (+el.dataset.passo === this.passo) via.push(el);
       }
+      this.riavvolgi(via);
       this.passo--;
       this.avvisa();
     } else this.go(this.i - 1, { indietro: true });
+  }
+
+  // indietro di un clic: le entrate di quel clic si riavvolgono, poi gli elementi si nascondono
+  riavvolgi(els) {
+    const tutte = [];
+    for (const el of els) {
+      el.getAnimations({ subtree: true }).forEach(x => x.cancel());
+      if (el._ferma) el._ferma();
+      if (RIDUCI) continue;
+      for (const an of animaElemento(el, { statico: true }).anims) {
+        const t = an.effect && an.effect.getComputedTiming();
+        if (!t || t.endTime === Infinity) { an.cancel(); continue; }   // i loop non servono
+        tutte.push(an);
+      }
+    }
+    const fine = () => {
+      if (this._riavvolgi === fine) this._riavvolgi = null;
+      for (const el of els) { el.getAnimations({ subtree: true }).forEach(x => x.cancel()); el.style.visibility = 'hidden'; }
+    };
+    if (!tutte.length) return fine();
+    const T = Math.max(...tutte.map(an => an.effect.getComputedTiming().endTime));
+    for (const an of tutte) { an.effect.updateTiming({ fill: 'both' }); an.pause(); an.currentTime = T; an.playbackRate = -1; an.play(); }
+    this._riavvolgi = fine;
+    Promise.all(tutte.map(an => an.finished)).then(() => { if (this._riavvolgi === fine) fine(); }, () => {});
   }
 
   /* azioni al clic su un elemento */
