@@ -1237,6 +1237,12 @@ function caricaPdf(radice) {
   for (const f of (radice || document).querySelectorAll('iframe[data-pdf]')) {
     if (f.dataset.caricato) continue;
     f.dataset.caricato = '1';
+    // Safari disegna il PDF alla grandezza dell'iframe e poi lo ingrandisce con la slide: viene sgranato.
+    // Lì l'iframe è grande Z volte e rimpicciolito di Z, così il PDF viene disegnato a risoluzione piena.
+    if (/^((?!chrome|chromium|crios|android).)*safari/i.test(navigator.userAgent) || f.dataset.nitido) {
+      const Z = Math.min(4, Math.max(2, Math.ceil((window.devicePixelRatio || 1) * Math.max(1, innerWidth / 1920))));
+      Object.assign(f.style, { width: Z * 100 + '%', height: Z * 100 + '%', transform: 'scale(' + 1 / Z + ')', transformOrigin: '0 0' });
+    }
     const u = f.dataset.pdf, pg = '#page=' + (+f.dataset.pagina || 1) + '&view=FitH&navpanes=0';   // senza la colonna delle miniature
     if (!/^data:/.test(u)) { f.src = u + pg; continue; }
     fetch(u).then(r => r.blob()).then(b => { f.src = URL.createObjectURL(new Blob([b], { type: 'application/pdf' })) + pg; }).catch(() => {});
