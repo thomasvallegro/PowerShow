@@ -302,6 +302,8 @@ input, select, textarea { background: var(--ui-campo); border-color: var(--ui-li
 .mini-layout[data-tipo=citazione], .mini-layout[data-tipo=sezione] { background-image: linear-gradient(var(--ui-debole), var(--ui-debole)); background-size: 70% 12%; background-position: 50% 50%; }
 .menu kbd { margin-left: auto; padding-left: 16px; font: 12px var(--ui-font); color: var(--ui-debole); }
 .menu button { display: flex; align-items: center; gap: 6px; border-radius: 6px; }
+.menu .scorc { margin-left: auto; padding-left: 18px; opacity: .55; font-size: 12px; }
+.menu button.on::after { content: '✓'; margin-left: auto; padding-left: 12px; }
 .vuoto-ck { display: inline-block; width: 1em; }
 .minibarra { gap: 2px; padding: 4px; border-radius: 12px; }
 .minibarra > button { min-width: 30px; height: 30px; padding: 0 8px; border: 0; background: none; border-radius: 7px; }
@@ -661,8 +663,11 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 </div>
 
 <div class="menu" id="menuFile" hidden>
-  <button data-az="salvaJson">Salva progetto (.json)</button>
-  <button data-az="apriJson">Apri progetto (.json)…</button>
+  <button data-az="salvaFile">Salva <span class="scorc">⌘S</span></button>
+  <button data-az="salvaConNome">Salva con nome… <span class="scorc">⇧⌘S</span></button>
+  <button data-az="autoFile" id="btAutoFile" role="menuitemcheckbox" aria-checked="false">Salvataggio automatico nel file</button>
+  <button data-az="apriJson">Apri progetto (.json)… <span class="scorc">⌘O</span></button>
+  <button data-az="salvaJson">Scarica una copia (.json)</button>
   <hr>
   <button data-az="esportaSitoZip" data-studi="sito">Scarica il sito per il dominio (.zip)</button>
   <button data-az="esportaPagina" data-studi="sito">Scarica solo questa pagina (.html)</button>
@@ -3330,8 +3335,10 @@ function cambia(fn) { prepara(); fn(); chiudi(); disegnaTutto(); }
 function annulla() { if (!storia.indietro.length) return; storia.avanti.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.indietro.pop()); }
 function ripeti() { if (!storia.avanti.length) return; storia.indietro.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.avanti.pop()); }
 function ripristina(s) {
-  const o = JSON.parse(s);
-  doc = o.doc; cur = Math.min(o.cur, doc.slide.length - 1); sel = o.sel;
+  const o = JSON.parse(s), fid = doc.fileId;
+  doc = o.doc;
+  if (fid) doc.fileId = fid;   // annullare non scollega il file su cui si salva
+  cur = Math.min(o.cur, doc.slide.length - 1); sel = o.sel;
   if (o.tema) TEMI[doc.tema] = o.tema;
   storia.aperta = false;
   salvaPresto(); disegnaTutto();
@@ -3367,9 +3374,86 @@ const Archivio = {
     });
   },
 };
+/* ---------------------------------------------------------------- file del progetto sul computer
+   Chrome ed Edge permettono a una pagina di riscrivere lo stesso file (File System Access API): «Salva» sovrascrive
+   il file aperto o salvato l'ultima volta e il salvataggio automatico lo aggiorna dopo ogni modifica.
+   Safari e Firefox non lo permettono: lì «Salva» scarica una copia, e il progetto resta salvato da solo nel browser. */
+const FileProgetto = {
+  handle: null, auto: (() => { try { return localStorage.getItem('prsw-auto-file') === '1'; } catch (_) { return false; } })(),
+  ora: '', errore: '', t: 0,
+  disponibile: () => typeof window.showSaveFilePicker === 'function',
+};
+async function testoProgetto() {
+  const risorse = {};
+  for (const id of risorseUsate()) { const r = RISORSE.get(id); if (r) risorse[id] = { mime: r.mime, nome: r.nome, dati: await aDati(r.blob) }; }
+  return JSON.stringify({ ...doc, temi: TEMI, risorse }, null, 2);
+}
+function mostraStatoFile() {
+  const el = $('#statoDoc'); if (!el) return;
+  const base = el.dataset.base || el.textContent, h = FileProgetto.handle;
+  el.textContent = base + (h ? ' · ' + h.name + (FileProgetto.errore ? ' · ' + FileProgetto.errore : FileProgetto.ora ? ' · salvato alle ' + FileProgetto.ora : FileProgetto.aperto ? ' · aperto' : ' · non ancora salvato') + (FileProgetto.auto ? ' (automatico)' : '') : '');
+  const b = $('#btAutoFile'); if (b) { b.setAttribute('aria-checked', FileProgetto.auto); b.classList.toggle('on', FileProgetto.auto); }
+}
+async function ricordaFile(h) {
+  FileProgetto.handle = h; FileProgetto.ora = ''; FileProgetto.errore = ''; FileProgetto.aperto = false;
+  doc.fileId = h ? Math.random().toString(36).slice(2, 10) : undefined;
+  if (!h) delete doc.fileId;
+  try { await Archivio.scrivi('file', h ? { handle: h, id: doc.fileId } : null); } catch (_) { /* il riferimento resta solo per questa sessione */ }
+  salvaPresto(); mostraStatoFile();
+}
+async function permessoFile(chiedi) {
+  const h = FileProgetto.handle; if (!h) return false;
+  try {
+    if ((await h.queryPermission({ mode: 'readwrite' })) === 'granted') return true;
+    return chiedi && (await h.requestPermission({ mode: 'readwrite' })) === 'granted';
+  } catch (_) { return false; }
+}
+async function scriviFile(chiedi) {
+  if (!(await permessoFile(chiedi))) { FileProgetto.errore = 'premi ⌘S per riprendere a salvare'; mostraStatoFile(); return false; }
+  try {
+    const testo = await testoProgetto(), w = await FileProgetto.handle.createWritable();
+    await w.write(testo); await w.close();
+    FileProgetto.ora = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); FileProgetto.errore = '';
+    mostraStatoFile(); return true;
+  } catch (err) { FileProgetto.errore = 'salvataggio non riuscito'; mostraStatoFile(); return false; }
+}
+async function salvaFile(conNome) {
+  if (!FileProgetto.disponibile()) {
+    await AZIONI.salvaJson();
+    if (!salvaFile.avvisato) { salvaFile.avvisato = true; setTimeout(() => avviso('Questo browser non permette di riscrivere un file già salvato, quindi ne scarica una copia. Il progetto è comunque salvato da solo nel browser a ogni modifica. In Chrome o Edge «Salva» sovrascrive lo stesso file.'), 1600); }
+    return;
+  }
+  if (!FileProgetto.handle || conNome) {
+    let h;
+    try { h = await window.showSaveFilePicker({ suggestedName: nomeFile() + '.json', types: [{ description: 'Progetto PowerShow', accept: { 'application/json': ['.json'] } }] }); }
+    catch (err) { if (err && err.name === 'AbortError') return avviso('Salvataggio annullato'); return AZIONI.salvaJson(); }   // per esempio dentro una pagina incorporata
+    await ricordaFile(h);
+  }
+  if (await scriviFile(true)) avviso('Salvato in ' + FileProgetto.handle.name + (FileProgetto.auto ? '. Il salvataggio automatico lo aggiorna a ogni modifica.' : ''));
+}
+function autoSalvaFile() {
+  if (!FileProgetto.auto || !FileProgetto.handle) return;
+  clearTimeout(FileProgetto.t);
+  FileProgetto.t = setTimeout(() => scriviFile(false), 1500);
+}
+async function apriProgettoTesto(testo, nome) {
+  const d = JSON.parse(testo);
+  if (!Array.isArray(d.slide)) throw new Error('formato');
+  for (const [id, r] of Object.entries(d.risorse || {})) {
+    if (RISORSE.has(id) || !r.dati) continue;
+    const blob = await (await fetch(r.dati)).blob();
+    try { await Archivio.scrivi(id, { blob, mime: r.mime, nome: r.nome }, 'risorse'); } catch (e2) { /* resta in memoria */ }
+    RISORSE.set(id, { url: URL.createObjectURL(blob), mime: r.mime, nome: r.nome, blob });
+  }
+  delete d.risorse; delete d.fileId;
+  cambia(() => { if (d.temi) Object.assign(TEMI, d.temi); delete d.temi; doc = d; cur = 0; sel = null; testina = 0; });
+  avviso('Progetto aperto: ' + nome);
+}
 function salvaPresto() {
   clearTimeout(salvaPresto.t);
   salvaPresto.t = setTimeout(() => { Archivio.scrivi('corrente', JSON.stringify({ ...doc, temi: TEMI })).catch(() => {}); }, 350);
+  if (FileProgetto.handle && doc.fileId == null) { FileProgetto.handle = null; mostraStatoFile(); }   // un altro progetto: il file non è più suo
+  autoSalvaFile();
 }
 
 /* ---------------------------------------------------------------- disegno generale */
@@ -6049,7 +6133,7 @@ function elencoComandi() {
   az('Riproduci', () => presenta(false), '⌘↩'); az('Presenta con vista relatore', () => presenta(true));
   az('Esporta video MP4…', () => apriEsportaVideo(), '', 'Esporta'); az('Esporta HTML', () => AZIONI.esportaHtml(), '', 'Esporta');
   az('Esporta per Netlify (index.html)', () => AZIONI.esportaNetlify(), '', 'Esporta'); az('Esporta sito a scorrimento', () => AZIONI.esportaSito(), '', 'Esporta');
-  az('Esporta PDF', () => AZIONI.stampaPdf(), '', 'Esporta'); az('Pacchetto offline (funziona senza internet)', () => AZIONI.esportaOffline(), '', 'Esporta'); az('Salva progetto (.json)', () => AZIONI.salvaJson(), '', 'Esporta');
+  az('Esporta PDF', () => AZIONI.stampaPdf(), '', 'Esporta'); az('Pacchetto offline (funziona senza internet)', () => AZIONI.esportaOffline(), '', 'Esporta'); az('Salva', () => salvaFile(false), '⌘S', 'Esporta'); az('Salva con nome…', () => salvaFile(true), '⇧⌘S', 'Esporta'); az('Salvataggio automatico nel file', () => AZIONI.autoFile(), '', 'Esporta'); az('Scarica una copia del progetto (.json)', () => AZIONI.salvaJson(), '', 'Esporta');
   az('Tema dell\'editor: chiaro', () => impostaTemaUI('chiaro'), '', 'Vista'); az('Tema dell\'editor: scuro', () => impostaTemaUI('scuro'), '', 'Vista');
   az('Tema dell\'editor: come il sistema', () => impostaTemaUI('auto'), '', 'Vista'); az('Griglia e aggancio', () => AZIONI.griglia(), 'G', 'Vista');
   az('Aggancio agli oggetti: ' + (aggancioAttivo ? 'disattiva' : 'attiva'), () => { aggancioAttivo = !aggancioAttivo; try { localStorage.setItem('prsw-aggancio', aggancioAttivo ? 'si' : 'no'); } catch (e) { /* niente */ } avviso(aggancioAttivo ? 'Aggancio attivo: guide, spazi uguali e misure (⌥ per sospenderlo)' : 'Aggancio disattivato'); }, '', 'Vista');
@@ -6286,7 +6370,23 @@ const AZIONI = {
     for (const id of risorseUsate()) { const r = RISORSE.get(id); if (r) risorse[id] = { mime: r.mime, nome: r.nome, dati: await aDati(r.blob) }; }
     scarica(nomeFile() + '.json', JSON.stringify({ ...doc, temi: TEMI, risorse }, null, 2), 'application/json');
   },
-  apriJson: () => $('#fileJson').click(),
+  apriJson: async () => {
+    if (typeof window.showOpenFilePicker !== 'function') return $('#fileJson').click();
+    let h;
+    try { [h] = await window.showOpenFilePicker({ types: [{ description: 'Progetto PowerShow', accept: { 'application/json': ['.json'] } }] }); }
+    catch (err) { if (err && err.name === 'AbortError') return; return $('#fileJson').click(); }
+    try { const f = await h.getFile(); await apriProgettoTesto(await f.text(), f.name); await ricordaFile(h); FileProgetto.aperto = true; mostraStatoFile(); }
+    catch (err) { avviso('Questo file non è un progetto valido'); }
+  },
+  salvaFile: () => salvaFile(false), salvaConNome: () => salvaFile(true),
+  autoFile: async () => {
+    if (!FileProgetto.disponibile()) return avviso('Il salvataggio automatico nel file funziona in Chrome ed Edge. In questo browser il progetto si salva già da solo nel browser a ogni modifica; per avere il file usa «Scarica una copia».');
+    FileProgetto.auto = !FileProgetto.auto;
+    try { localStorage.setItem('prsw-auto-file', FileProgetto.auto ? '1' : '0'); } catch (_) {}
+    if (FileProgetto.auto && !FileProgetto.handle) await salvaFile(false); else if (FileProgetto.auto) await scriviFile(true);
+    mostraStatoFile();
+    avviso(FileProgetto.auto ? 'Salvataggio automatico acceso' + (FileProgetto.handle ? ': ' + FileProgetto.handle.name + ' si aggiorna a ogni modifica' : '') : 'Salvataggio automatico nel file spento');
+  },
   esportaOffline: async () => {
     avviso('Preparo il pacchetto offline: scarico caratteri e immagini…');
     try {
@@ -6507,19 +6607,8 @@ $('#fileJson').addEventListener('change', async e => {
   const f = e.target.files[0];
   e.target.value = '';
   if (!f) return;
-  try {
-    const d = JSON.parse(await f.text());
-    if (!Array.isArray(d.slide)) throw new Error('formato');
-    for (const [id, r] of Object.entries(d.risorse || {})) {
-      if (RISORSE.has(id) || !r.dati) continue;
-      const blob = await (await fetch(r.dati)).blob();
-      try { await Archivio.scrivi(id, { blob, mime: r.mime, nome: r.nome }, 'risorse'); } catch (e2) { /* resta in memoria */ }
-      RISORSE.set(id, { url: URL.createObjectURL(blob), mime: r.mime, nome: r.nome, blob });
-    }
-    delete d.risorse;
-    cambia(() => { if (d.temi) Object.assign(TEMI, d.temi); delete d.temi; doc = d; cur = 0; sel = null; testina = 0; });
-    avviso('Progetto aperto: ' + f.name);
-  } catch (err) { avviso('Questo file non è un progetto valido'); }
+  try { await apriProgettoTesto(await f.text(), f.name); }
+  catch (err) { avviso('Questo file non è un progetto valido'); }
 });
 $('#titolo').addEventListener('input', e => { prepara(); doc.titolo = e.target.value; });
 $('#titolo').addEventListener('change', () => { chiudi(); disegnaBasso(); });
@@ -6933,6 +7022,8 @@ addEventListener('keydown', e => {
   const foglio = [...document.querySelectorAll('.foglio')].find(f => !f.hidden);
   if (foglio) { if (e.key === 'Escape' && !(foglio.id === 'esportaVideo' && statoVideo.lavoro) && !(foglio.id === 'esportaPdf' && statoPdf.lavoro)) { foglio.hidden = true; e.preventDefault(); } return; }
   if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); return apriComandi(); }
+  if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); return salvaFile(e.shiftKey); }
+  if (mod && e.key.toLowerCase() === 'o' && !e.shiftKey) { e.preventDefault(); return AZIONI.apriJson(); }
   if (mod && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); return impostaTemaUI(document.documentElement.dataset.ui === 'chiaro' ? 'scuro' : 'chiaro'); }
   if (inquadra && (e.key === 'Escape' || e.key === 'Enter') && !isTyping(e.target)) { e.preventDefault(); return esciInquadra(); }
   if (e.key === 'Escape') {
@@ -7094,7 +7185,8 @@ function applicaStudio() {
   d.hidden = st !== 'sito';
   d.querySelectorAll('[data-disp]').forEach(b => b.classList.toggle('on', b.dataset.disp === (doc.dispositivo || 'pc')));
   const pg = st === 'sito' ? arch().sito.pagine[arch().sito.pag] : null;
-  $('#statoDoc').textContent = 'Studio ' + STUDI[st].nome + (pg ? ' · ' + pg.nome + (doc.dispositivo === 'tel' ? ' · telefono' : '') : '');
+  $('#statoDoc').dataset.base = 'Studio ' + STUDI[st].nome + (pg ? ' · ' + pg.nome + (doc.dispositivo === 'tel' ? ' · telefono' : '') : '');
+  $('#statoDoc').textContent = $('#statoDoc').dataset.base; mostraStatoFile();
   $('[data-az=menuLayout]').title = 'Nuova ' + STUDI[st].tavola.toLowerCase() + ': vuota o da un layout pronto';
 }
 
@@ -8692,6 +8784,7 @@ function creaDaModello(k2) {
       if (Array.isArray(d.slide) && d.slide.length && d.versione >= 2) { if (d.temi) Object.assign(TEMI, d.temi); delete d.temi; doc = d; doc.versione = 3; }
     }
   } catch (err) { /* primo avvio o archivio non disponibile */ }
+  try { const f = await Archivio.leggi('file'); if (f && f.handle && f.id && f.id === doc.fileId) FileProgetto.handle = f.handle; } catch (_) { /* nessun file ricordato */ }
   await caricaRisorse();
   disegnaTutto();
   apriInizio(true);
