@@ -5198,6 +5198,16 @@ function scriviFinestra(html) {
     finestra.location.replace(u);
     setTimeout(() => URL.revokeObjectURL(u), 120000);
   } catch (e) { finestra.document.open(); finestra.document.write(html); finestra.document.close(); }
+  // il titolo viene riscritto quando la pagina è pronta: alcune versioni di Chrome tengono il nome della finestra vuota
+  const tit = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || 'Presentazione', tmp = document.createElement('textarea');
+  tmp.innerHTML = tit;
+  let n = 0;
+  const t = setInterval(() => {
+    try {
+      if (!finestra || finestra.closed || ++n > 50) return clearInterval(t);
+      if (finestra.deck || finestra.document.readyState === 'complete') { if (finestra.document.title !== tmp.value) finestra.document.title = tmp.value; if (finestra.deck) clearInterval(t); }
+    } catch (_) { clearInterval(t); }
+  }, 100);
 }
 /* ---- modifiche dal vivo: con la presentazione in un'altra finestra l'editor resta usabile.
    Le modifiche si accumulano e vanno in onda con «Manda in onda» (o subito, se scelto); la proiezione resta alla slide
