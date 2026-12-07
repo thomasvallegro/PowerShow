@@ -307,6 +307,14 @@ input, select, textarea { background: var(--ui-campo); border-color: var(--ui-li
 .mini-layout[data-tipo=citazione], .mini-layout[data-tipo=sezione] { background-image: linear-gradient(var(--ui-debole), var(--ui-debole)); background-size: 70% 12%; background-position: 50% 50%; }
 .menu kbd { margin-left: auto; padding-left: 16px; font: 12px var(--ui-font); color: var(--ui-debole); }
 .menu button { display: flex; align-items: center; gap: 6px; border-radius: 6px; }
+.in-onda { position: fixed; top: 64px; left: 50%; translate: -50% 0; z-index: 70; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: #1b1b1f; color: #fff; border: 1px solid #ff3b30; box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 13px; }
+.in-onda .punto { width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; animation: pulsaOnda 1.4s ease-in-out infinite; }
+@keyframes pulsaOnda { 50% { opacity: .3; } }
+.in-onda button { color: #fff; background: #ffffff1a; border: 0; border-radius: 7px; padding: 5px 9px; }
+.in-onda button.primario:not(:disabled) { background: #ff3b30; font-weight: 700; }
+.in-onda button:disabled { opacity: .45; }
+.in-onda .onda-auto { display: flex; gap: 4px; align-items: center; color: #ddd; }
+.presenta .modifica-vivo { right: auto; left: 16px; }
 .menu .scorc { margin-left: auto; padding-left: 18px; opacity: .55; font-size: 12px; }
 .menu button.on::after { content: '✓'; margin-left: auto; padding-left: 12px; }
 .vuoto-ck { display: inline-block; width: 1em; }
@@ -763,11 +771,21 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 <input type="file" id="fileFont" accept=".ttf,.otf,.woff,.woff2,font/*" hidden>
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
 
+<div class="in-onda" id="inOnda" hidden role="region" aria-label="Presentazione in onda">
+  <span class="punto" aria-hidden="true"></span><b>IN ONDA</b><span id="ondaStato">—</span>
+  <button data-az="ondaPrev" title="Indietro nella proiezione">◀</button><button data-az="ondaNext" title="Avanti nella proiezione">▶</button>
+  <button data-az="ondaVai" title="Apri nell'editor la slide che è in onda">Vai alla slide in onda</button>
+  <button data-az="ondaManda" id="ondaManda" class="primario" disabled title="Manda in onda le modifiche (⌥↩)">Manda in onda</button>
+  <label class="onda-auto"><input type="checkbox" id="ondaAuto"> Subito</label>
+  <button data-az="ondaRelatore" id="ondaRel" title="Torna alla vista relatore">Vista relatore</button>
+  <button data-az="esci" title="Chiudi la presentazione">Fine</button>
+</div>
 <div class="presenta" id="presenta" hidden>
   <div style="position:relative;min-width:0" class="presenta-sx">
     <iframe id="schermo" title="Presentazione"></iframe>
     <div class="attuale-box"><div class="att-tit">La presentazione è nell'altra finestra · questa è la slide attuale</div><div class="attuale" id="attuale"></div></div>
     <button class="esci" data-az="esci">Esci (Esc)</button>
+    <button class="esci modifica-vivo" data-az="modificaVivo" title="Torna all'editor senza fermare la presentazione">✎ Modifica dal vivo</button>
   </div>
   <aside class="relatore" id="relatore" aria-label="Vista relatore">
     <div style="display:flex;justify-content:space-between;align-items:center"><span class="orologio" id="orologio">00:00</span><button data-az="azzera">Azzera</button></div>
@@ -1841,6 +1859,42 @@ class Regista {
     Promise.all(tutte.map(an => an.finished)).then(() => { if (this._riavvolgi === fine) fine(); }, () => {});
   }
 
+  // modifiche dal vivo: arrivano dall'editor mentre la presentazione è in onda. Si sostituiscono gli stili e le slide
+  // cambiate; quella in onda resta al clic a cui si era arrivati e la versione nuova compare con una dissolvenza.
+  aggiorna(m) {
+    if (this._riavvolgi) this._riavvolgi();
+    const st = [...document.querySelectorAll('style')].find(x => x.textContent.includes('.slide.attiva'));
+    if (st && m.css != null) st.textContent = m.css;
+    const vecchi = this.slide, corr = vecchi[this.i], idCorr = corr && corr.id, tmp = document.createElement('div');
+    const nuovi = m.sezioni.map((h, i) => { if (h == null) return vecchi[i]; tmp.innerHTML = h; return tmp.firstElementChild; });
+    if (!nuovi.length) return;
+    const genitore = vecchi[0].parentNode;
+    for (const x of vecchi) if (!nuovi.includes(x) && x !== corr) { ferma(x); x.remove(); }
+    for (const x of nuovi) genitore.appendChild(x);
+    this.slide = nuovi;
+    let i = nuovi.findIndex(x => x.id === idCorr);
+    if (i < 0) i = Math.min(Math.max(0, this.i), nuovi.length - 1);
+    this.i = i;
+    const a = nuovi[i];
+    if (a !== corr) {
+      this.passo = Math.min(this.passo, this.passiDi(a));
+      a.classList.add('attiva');
+      for (const el of a.querySelectorAll('.el')) {
+        const via = +el.dataset.escePasso && +el.dataset.escePasso <= this.passo, dentro = (+el.dataset.passo || 0) <= this.passo;
+        el.style.visibility = dentro && !via ? 'visible' : 'hidden';
+        if (dentro && !via) { const r = animaElemento(el, { senzaIngresso: true, statico: true }); r.anims.forEach(an => { const t = an.effect && an.effect.getComputedTiming(); if (t && t.endTime !== Infinity) an.finish(); }); }
+      }
+      caricaPdf(a);
+      if (corr && corr.isConnected) {
+        corr.classList.remove('attiva'); corr.classList.add('uscente');
+        const f = a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease' });
+        f.finished.then(() => { ferma(corr); corr.remove(); }, () => {});
+      }
+      avviaShader(a);
+    } else caricaPdf(document);
+    this.avvisa();
+  }
+
   /* azioni al clic su un elemento */
   azione(el) {
     const [cosa, ...resto] = el.dataset.clic.split(':'), v = resto.join(':');
@@ -2006,6 +2060,7 @@ class Regista {
     addEventListener('message', e => {
       const m = e.data || {};
       if (typeof m.vai === 'number') this.go(m.vai, { subito: true });
+      if (m.aggiorna) this.aggiorna(m.aggiorna);
       if (m.cmd === 'next') this.next();
       if (m.cmd === 'prev') this.prev();
       if (m.cmd === 'mic') this.microfono();
@@ -3368,7 +3423,7 @@ function prepara() {
   storia.avanti = [];
   storia.aperta = true;
 }
-function chiudi() { sincronizzaGruppo(); for (const s2 of doc.slide || []) compattaGruppi(s2); storia.aperta = false; salvaPresto(); }
+function chiudi() { sincronizzaGruppo(); for (const s2 of doc.slide || []) compattaGruppi(s2); storia.aperta = false; salvaPresto(); dopoModificaInOnda(); }
 function cambia(fn) { prepara(); fn(); chiudi(); disegnaTutto(); }
 function annulla() { if (!storia.indietro.length) return; storia.avanti.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.indietro.pop()); }
 function ripeti() { if (!storia.avanti.length) return; storia.indietro.push(JSON.stringify({ doc, cur, sel, tema: TEMI[doc.tema] })); ripristina(storia.avanti.pop()); }
@@ -3379,7 +3434,7 @@ function ripristina(s) {
   cur = Math.min(o.cur, doc.slide.length - 1); sel = o.sel;
   if (o.tema) TEMI[doc.tema] = o.tema;
   storia.aperta = false;
-  salvaPresto(); disegnaTutto();
+  salvaPresto(); disegnaTutto(); dopoModificaInOnda();
 }
 
 /* ---------------------------------------------------------------- salvataggio nel browser */
@@ -5129,6 +5184,52 @@ function htmlDaPresentare() {
   return documento();
 }
 function scriviFinestra(html) { finestra.document.open(); finestra.document.write(html); finestra.document.close(); }
+/* ---- modifiche dal vivo: con la presentazione in un'altra finestra l'editor resta usabile.
+   Le modifiche si accumulano e vanno in onda con «Manda in onda» (o subito, se scelto); la proiezione resta alla slide
+   e al clic a cui era arrivata. */
+const InOnda = { attivo: false, inviato: null, stato: null, auto: (() => { try { return localStorage.getItem('prsw-onda-auto') === '1'; } catch (_) { return false; } })(), t: 0 };
+function sezioniDoc() {
+  const g = genera(false), sez = g.html.match(/<section class="slide"[\s\S]*?<\/section>/g) || [];
+  return { css: g.css, sez, ids: sez.map(x => (x.match(/id="([^"]+)"/) || [])[1]) };
+}
+function avviaInOnda() {
+  if (studio() !== 'slide') return;
+  InOnda.attivo = true; InOnda.inviato = sezioniDoc(); InOnda.stato = null;
+  $('#ondaAuto').checked = InOnda.auto;
+  aggiornaBarraOnda();
+}
+function fermaInOnda() { InOnda.attivo = false; InOnda.inviato = null; $('#inOnda').hidden = true; }
+function modificheInAttesa() {
+  if (!InOnda.attivo || !InOnda.inviato) return 0;
+  const ora = sezioniDoc(), prima = InOnda.inviato;
+  if (ora.ids.join() !== prima.ids.join()) return Math.max(1, Math.abs(ora.ids.length - prima.ids.length));
+  return ora.sez.filter((x, i) => x !== prima.sez[i]).length + (ora.css !== prima.css && ora.sez.every((x, i) => x === prima.sez[i]) ? 1 : 0);
+}
+function mandaInOnda() {
+  if (!InOnda.attivo || !finestra || finestra.closed) return;
+  const ora = sezioniDoc(), prima = InOnda.inviato, stessi = ora.ids.join() === prima.ids.join();
+  const sezioni = stessi ? ora.sez.map((x, i) => x === prima.sez[i] ? null : x) : ora.sez;
+  if (stessi && ora.css === prima.css && sezioni.every(x => x == null)) return;
+  try { finestra.postMessage({ aggiorna: { css: ora.css, sezioni } }, '*'); } catch (_) { return; }
+  InOnda.inviato = ora;
+  aggiornaBarraOnda();
+  if (!InOnda.auto) avviso('In onda: modifiche mandate alla proiezione');
+}
+function aggiornaBarraOnda() {
+  const b = $('#inOnda');
+  if (!InOnda.attivo || !finestra || finestra.closed) { b.hidden = true; return; }
+  b.hidden = !$('#presenta').hidden;   // con la vista relatore aperta la barra non serve
+  const st = InOnda.stato;
+  $('#ondaStato').textContent = st ? 'slide ' + (st.i + 1) + ' di ' + st.n + (st.max ? ' · clic ' + st.passo + ' di ' + st.max : '') : '';
+  const n = InOnda.auto ? 0 : modificheInAttesa(), m = $('#ondaManda');
+  m.disabled = !n; m.textContent = n ? 'Manda in onda (' + n + ')' : 'Manda in onda';
+  $('#ondaRel').hidden = !presenta.conRelatore;
+}
+function dopoModificaInOnda() {
+  if (!InOnda.attivo) return;
+  clearTimeout(InOnda.t);
+  InOnda.t = setTimeout(() => { if (InOnda.auto) mandaInOnda(); aggiornaBarraOnda(); }, 250);
+}
 // la presentazione si apre in una finestra a parte (da portare sul proiettore); con la vista relatore,
 // in questa scheda restano note, orologio, slide attuale e successiva, e i comandi
 function presenta(conRelatore, interno) {
@@ -5137,6 +5238,10 @@ function presenta(conRelatore, interno) {
     if (finestra) {
       scriviFinestra(htmlDaPresentare());
       finestra.focus();
+      presenta.conRelatore = !!conRelatore;
+      avviaInOnda();
+      clearInterval(sorvegliaFinestra);
+      sorvegliaFinestra = setInterval(() => { if (!finestra || finestra.closed) { clearInterval(sorvegliaFinestra); fermaInOnda(); } }, 1000);
       const inizio = cur, t = setInterval(() => {
         try { if (!finestra || finestra.closed) return clearInterval(t); if (finestra.deck) { clearInterval(t); finestra.postMessage({ vai: inizio }, '*'); } } catch (e) { clearInterval(t); }
       }, 60);
@@ -5153,7 +5258,8 @@ function presenta(conRelatore, interno) {
           $('#orologio').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
         }, 500);
         aggiornaRelatore({ i: cur, passo: 0, n: doc.slide.length, max: 0 });
-      } else avviso('Presentazione aperta in una nuova finestra: F per lo schermo intero, Esc per chiuderla');
+      } else avviso('Presentazione aperta in una nuova finestra: F per lo schermo intero. Puoi continuare a modificare qui: le modifiche vanno in onda con «Manda in onda».');
+      aggiornaBarraOnda();
       return;
     }
     avviso('Il browser ha bloccato la nuova finestra: la presentazione si apre qui. Permetti i popup per questo sito per averla a parte.');
@@ -5197,6 +5303,8 @@ function aggiornaRelatore(st) {
   else box.innerHTML = '<div class="vuoto">Fine</div>';
 }
 function esciPresentazione() {
+  if (InOnda.attivo && finestra && !finestra.closed) finestra.close();
+  fermaInOnda();
   if ($('#presenta').classList.contains('esterna') && finestra && !finestra.closed) finestra.close();
   $('#presenta').classList.remove('esterna');
   $('#presenta').hidden = true;
@@ -5207,7 +5315,7 @@ function esciPresentazione() {
 addEventListener('message', e => {
   const m = e.data || {};
   if (m.esci) esciPresentazione();
-  if (m.stato) aggiornaRelatore(m.stato);
+  if (m.stato) { aggiornaRelatore(m.stato); if (InOnda.attivo) { InOnda.stato = m.stato; aggiornaBarraOnda(); } }
   if (m.pagina && studio() === 'sito' && !$('#presenta').hidden) {
     const i = arch().sito.pagine.findIndex(p => p.slug === m.pagina);
     if (i >= 0) { vaiPagina(i); $('#schermo').srcdoc = anteprimaSito(); }
@@ -6397,6 +6505,11 @@ const AZIONI = {
   linea: () => aggiungi({ tipo: 'forma', forma: 'rett', fondo: 'testo', x: 120, y: 536, w: 1680, h: 6, anim: { entrata: 'allunga', durata: 1000, curva: { tipo: 'dolce' } } }),
   penna: () => impostaModo(modo === 'penna' ? null : 'penna'),
   immagine: () => { $('#fileImg').dataset.sostituisci = ''; $('#fileImg').click(); },
+  modificaVivo: () => { $('#presenta').hidden = true; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); aggiornaBarraOnda(); avviso('Modifica dal vivo: la presentazione continua nell\'altra finestra'); },
+  ondaRelatore: () => { $('#presenta').hidden = false; aggiornaBarraOnda(); if (InOnda.stato) aggiornaRelatore(InOnda.stato); },
+  ondaPrev: () => cmdSchermo('prev'), ondaNext: () => cmdSchermo('next'),
+  ondaVai: () => { if (InOnda.stato) { cur = InOnda.stato.i; sel = null; multi = []; disegnaTutto(); } },
+  ondaManda: () => mandaInOnda(),
   sostituisciImg: () => { $('#fileImg').dataset.sostituisci = '1'; $('#fileImg').click(); },
   inquadra: () => { const el = elSel(); if (!el) return; if (inquadra === el.id) esciInquadra(); else entraInquadra(el.id); },
   inquadraCentra: () => { const el = elSel(); if (el) cambia(() => { delete el.inquadra; }); },
@@ -6654,6 +6767,7 @@ document.addEventListener('click', e => {
   if (AZIONI[b.dataset.az]) AZIONI[b.dataset.az](b);
 });
 $('#fileImg').addEventListener('change', e => { caricaImmagine(e.target.files[0], e.target.dataset.sostituisci === '1'); e.target.value = ''; });
+$('#ondaAuto').addEventListener('change', e => { InOnda.auto = e.target.checked; try { localStorage.setItem('prsw-onda-auto', InOnda.auto ? '1' : '0'); } catch (_) {} if (InOnda.auto) mandaInOnda(); aggiornaBarraOnda(); });
 $('#fileMedia').addEventListener('change', e => { caricaMedia(e.target.files[0], e.target.dataset.tipo, e.target.dataset.sostituisci === '1'); e.target.value = ''; });
 $('#fileFont').addEventListener('change', e => { caricaFont(e.target.files[0]); e.target.value = ''; });
 $('#fileJson').addEventListener('change', async e => {
@@ -7150,6 +7264,7 @@ addEventListener('keydown', e => {
   if (foglio) { if (e.key === 'Escape' && !(foglio.id === 'esportaVideo' && statoVideo.lavoro) && !(foglio.id === 'esportaPdf' && statoPdf.lavoro)) { foglio.hidden = true; e.preventDefault(); } return; }
   if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); return apriComandi(); }
   if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); return salvaFile(e.shiftKey); }
+  if (e.altKey && e.key === 'Enter' && InOnda.attivo) { e.preventDefault(); return mandaInOnda(); }
   if (mod && e.key.toLowerCase() === 'o' && !e.shiftKey) { e.preventDefault(); return AZIONI.apriJson(); }
   if (mod && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); return impostaTemaUI(document.documentElement.dataset.ui === 'chiaro' ? 'scuro' : 'chiaro'); }
   if (inquadra && (e.key === 'Escape' || e.key === 'Enter') && !isTyping(e.target)) { e.preventDefault(); return esciInquadra(); }
