@@ -84,6 +84,11 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .scena.inquadra .el { cursor: default; } .scena.inquadra .el.inq-attivo { cursor: grab; }
 .scena .el { cursor: move; }
 .scena .el[contenteditable] { cursor: text; outline: none; }
+.barra-testo { position: fixed; z-index: 60; display: flex; gap: 4px; align-items: center; padding: 5px 6px; border-radius: 10px; background: var(--ui-pannello); border: 1px solid var(--ui-linea); box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.barra-testo button { min-width: 28px; height: 28px; padding: 0 6px; border-radius: 6px; font-weight: 600; }
+.barra-testo .sw { width: 22px; height: 22px; min-width: 0; padding: 0; border-radius: 50%; border: 2px solid var(--ui-linea); }
+.barra-testo .sep { width: 1px; height: 20px; background: var(--ui-linea); margin: 0 2px; }
+.barra-testo input[type=color] { width: 28px; height: 26px; padding: 0; border: 0; background: none; }
 .badge { position: absolute; z-index: 5; display: grid; place-items: center; border-radius: 50%; background: var(--ui-sel); color: #fff; font: 700 1em var(--ui-font); pointer-events: none; }
 .selezione { position: absolute; z-index: 6; border: solid var(--ui-sel); pointer-events: none; }
 .maniglia { position: absolute; background: #fff; border: solid var(--ui-sel); border-radius: 2px; pointer-events: auto; }
@@ -2146,7 +2151,8 @@ const SFONDI = { nessuno: 'Nessuno', plasma: 'Plasma (shader)', nebbia: 'Nebbia 
 /* ---------------------------------------------------------------- testo formattato: **grassetto** *corsivo* ==evidenziato== [[accento]] e «- » per gli elenchi */
 function inlineMd(s) {
   return esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*(?!\s)([^*]+?)\*(?!\*)/g, '$1<i>$2</i>')
-    .replace(/==(.+?)==/g, '<mark>$1</mark>').replace(/\[\[(.+?)\]\]/g, '<span class="acc">$1</span>');
+    .replace(/==(.+?)==/g, '<mark>$1</mark>').replace(/\[\[(.+?)\]\]/g, '<span class="acc">$1</span>')
+    .replace(/\{\{(#[0-9a-fA-F]{3,8}|[a-z0-9]+)\|(.+?)\}\}/g, (m, c, t) => '<span class="col" data-c="' + c + '" style="color:' + colore(c) + '">' + t + '</span>');   // {{colore|testo}}: lettere o parole di un altro colore
 }
 const curvo = el => !!(el && el.tipo === 'testo' && el.curva && el.curva.tipo && el.curva.tipo !== 'nessuna');
 let contaCurve = 0;
@@ -2192,10 +2198,10 @@ function htmlTesto(t) {
     return m ? '<span class="rg li">' + inlineMd(m[1]) + '</span>' : '<span class="rg">' + (inlineMd(r) || '\u200b') + '</span>';
   }).join('');
 }
-function testoPiano(t) { return String(t || '').replace(/^\s*[-•]\s+/gm, '').replace(/\*\*|==|\[\[|\]\]/g, '').replace(/\*/g, ''); }
+function testoPiano(t) { return String(t || '').replace(/^\s*[-•]\s+/gm, '').replace(/\{\{(#[0-9a-fA-F]{3,8}|[a-z0-9]+)\|/g, '').replace(/\}\}/g, '').replace(/\*\*|==|\[\[|\]\]/g, '').replace(/\*/g, ''); }
 function mdDaHtml(n) {
   const conv = x => [...x.childNodes].map(c => c.nodeType === 3 ? c.data : !c.tagName ? '' : /^(B|STRONG)$/.test(c.tagName) ? '**' + conv(c) + '**'
-    : /^(I|EM)$/.test(c.tagName) ? '*' + conv(c) + '*' : c.tagName === 'MARK' ? '==' + conv(c) + '==' : c.classList.contains('acc') ? '[[' + conv(c) + ']]' : c.tagName === 'BR' ? '\n' : conv(c)).join('');
+    : /^(I|EM)$/.test(c.tagName) ? '*' + conv(c) + '*' : c.tagName === 'MARK' ? '==' + conv(c) + '==' : c.classList.contains('acc') ? '[[' + conv(c) + ']]' : c.classList.contains('col') ? '{{' + c.dataset.c + '|' + conv(c) + '}}' : c.tagName === 'BR' ? '\n' : conv(c)).join('');
   const rg = n.querySelectorAll(':scope > .rg');
   if (!rg.length) return conv(n);
   return [...rg].map(r => (r.classList.contains('li') ? '- ' : '') + conv(r).replace(/\u200b/g, '')).join('\n');
@@ -4076,7 +4082,7 @@ function pannelloStile(el) {
     '<div class="pulsanti" style="margin-top:6px"><button data-az="avanti">Avanti</button><button data-az="dietro">Dietro</button><button data-az="duplicaEl">Duplica</button></div>');
   if (el.tipo === 'testo') {
     h += sezione('Testo', '<textarea data-k="testo" rows="4">' + esc(el.testo) + '</textarea>' +
-      '<p class="nota" style="margin:4px 0 0">**grassetto** · *corsivo* · ==evidenziato== · [[colore accento]] · riga che inizia con «- » = elenco puntato</p>' +
+      '<p class="nota" style="margin:4px 0 0">**grassetto** · *corsivo* · ==evidenziato== · [[colore accento]] · {{accento2|altro colore}} · riga che inizia con «- » = elenco puntato. Doppio clic sul testo, seleziona le lettere e scegli il colore nella barra che compare.</p>' +
       '<div class="riga" style="margin-top:8px"><span>Carattere</span><select data-k="font">' + opzioni(scelteFontEl(), el.font || 'corpo') + '</select></div>' +
       '<div class="quattro">' + num('dim', el.dim, 'Dimensione') + num('peso', el.peso || 400, 'Peso', 'step="100" min="100" max="900"') + num('interlinea', el.interlinea || 1.15, 'Interlinea', 'step="0.05"') + num('spaziatura', el.spaziatura || 0, 'Spaziatura', 'step="0.01"') + '</div>' +
       '<div class="seg-riga"><span class="seg" role="group" aria-label="Stile">' +
@@ -6873,12 +6879,67 @@ $('#scena').addEventListener('dblclick', e => {
   n.focus();
   document.getSelection().selectAllChildren(n);
   $('#minibarra').hidden = true;
-  n.addEventListener('blur', () => {
+  apriBarraTesto(n);
+  const fine = ev => {
+    if (ev.relatedTarget && ev.relatedTarget.closest && ev.relatedTarget.closest('#barraTesto')) return;   // la barra (per esempio il selettore di colore) non chiude la modifica
+    n.removeEventListener('blur', fine);
+    chiudiBarraTesto();
     const t = n.innerText.replace(/\n$/, '');
     n.removeAttribute('contenteditable');
     if (t !== el.testo) cambia(() => { el.testo = t; }); else disegnaSelezione();
-  }, { once: true });
+  };
+  n.addEventListener('blur', fine);
 });
+/* barra del testo in modifica: colore, grassetto, corsivo ed evidenziato sulle lettere selezionate.
+   Scrive la stessa sintassi del testo formattato, quindi resta modificabile e si salva nel progetto. */
+const barraT = { nodo: null, range: null, colore: '#ff2600' };
+function apriBarraTesto(n) {
+  chiudiBarraTesto();
+  barraT.nodo = n; barraT.range = null;
+  const b = document.createElement('div');
+  b.id = 'barraTesto'; b.className = 'barra-testo'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Formato delle lettere selezionate');
+  b.innerHTML = '<button data-bt="**" title="Grassetto (⌘B)"><b>B</b></button><button data-bt="*" title="Corsivo (⌘I)"><i>I</i></button><button data-bt="==" title="Evidenziato">▆</button><span class="sep"></span>' +
+    TOKEN.map(k => '<button class="sw" data-btc="' + k + '" title="Colore del tema: ' + k + '" aria-label="Colore ' + k + '" style="background:' + colore(k) + '"></button>').join('') +
+    '<input type="color" id="btColore" value="' + barraT.colore + '" title="Un altro colore" aria-label="Scegli un altro colore"><button class="sw" data-btc="libero" title="Applica il colore scelto" aria-label="Applica il colore scelto" style="background:' + barraT.colore + '"></button>' +
+    '<span class="sep"></span><button data-btc="via" title="Togli il colore dalle lettere selezionate">Togli colore</button>';
+  document.body.append(b);
+  posizionaBarraTesto();
+  b.addEventListener('mousedown', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });   // il clic non toglie la selezione dal testo
+  b.addEventListener('click', e => {
+    const x = e.target.closest('[data-bt], [data-btc]'); if (!x) return;
+    if (x.dataset.bt) return avvolgiTesto(t => x.dataset.bt + t + x.dataset.bt);
+    const c = x.dataset.btc === 'libero' ? barraT.colore : x.dataset.btc;
+    if (c === 'via') return avvolgiTesto(t => togliColore(t));
+    avvolgiTesto(t => '{{' + c + '|' + togliColore(t) + '}}');
+  });
+  b.querySelector('#btColore').addEventListener('input', e => { barraT.colore = e.target.value; b.querySelector('[data-btc=libero]').style.background = e.target.value; });
+  b.querySelector('#btColore').addEventListener('change', e => { barraT.colore = e.target.value; avvolgiTesto(t => '{{' + barraT.colore + '|' + togliColore(t) + '}}'); });
+}
+function posizionaBarraTesto() {
+  const b = $('#barraTesto'), n = barraT.nodo; if (!b || !n) return;
+  const r = n.getBoundingClientRect(), h = b.offsetHeight || 40;
+  b.style.left = Math.max(8, Math.min(innerWidth - b.offsetWidth - 8, r.left)) + 'px';
+  b.style.top = (r.top - h - 10 > 50 ? r.top - h - 10 : Math.min(innerHeight - h - 8, r.bottom + 10)) + 'px';
+}
+function chiudiBarraTesto() { const b = $('#barraTesto'); if (b) b.remove(); barraT.nodo = null; barraT.range = null; }
+const togliColore = t => t.replace(/\{\{(#[0-9a-fA-F]{3,8}|[a-z0-9]+)\|/g, '').replace(/\}\}/g, '');
+document.addEventListener('selectionchange', () => {
+  const n = barraT.nodo, sl = getSelection();
+  if (n && sl.rangeCount && n.contains(sl.getRangeAt(0).commonAncestorContainer)) barraT.range = sl.getRangeAt(0).cloneRange();
+});
+// sostituisce le lettere selezionate con la loro versione formattata, riga per riga (la sintassi vale dentro una riga)
+function avvolgiTesto(f) {
+  const n = barraT.nodo; if (!n) return;
+  n.focus();
+  const sl = getSelection();
+  if (barraT.range) { sl.removeAllRanges(); sl.addRange(barraT.range); }
+  const t = sl.toString();
+  if (!t) return avviso('Seleziona prima le lettere da cambiare');
+  const nuovo = t.split('\n').map(r => r.trim() ? f(r) : r).join('\n');
+  if (!document.execCommand('insertText', false, nuovo)) { const rg = sl.getRangeAt(0); rg.deleteContents(); rg.insertNode(document.createTextNode(nuovo)); }
+}
+addEventListener('resize', posizionaBarraTesto);
+$('#scena').addEventListener('scroll', posizionaBarraTesto, true);
 $('#scena').addEventListener('dragover', e => { if ([...e.dataTransfer.items].some(i => i.kind === 'file')) e.preventDefault(); });
 $('#scena').addEventListener('drop', e => {
   e.preventDefault();
