@@ -85,6 +85,7 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .scena .el { cursor: move; }
 .scena .el[contenteditable] { cursor: text; outline: none; }
 .barra-testo { position: fixed; z-index: 60; display: flex; gap: 4px; align-items: center; padding: 5px 6px; border-radius: 10px; background: var(--ui-pannello); border: 1px solid var(--ui-linea); box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+.barra-testo[hidden] { display: none; }
 .barra-testo button { min-width: 28px; height: 28px; padding: 0 6px; border-radius: 6px; font-weight: 600; }
 .barra-testo .sw { width: 22px; height: 22px; min-width: 0; padding: 0; border-radius: 50%; border: 2px solid var(--ui-linea); }
 .barra-testo .sep { width: 1px; height: 20px; background: var(--ui-linea); margin: 0 2px; }
@@ -308,6 +309,7 @@ input, select, textarea { background: var(--ui-campo); border-color: var(--ui-li
 .menu kbd { margin-left: auto; padding-left: 16px; font: 12px var(--ui-font); color: var(--ui-debole); }
 .menu button { display: flex; align-items: center; gap: 6px; border-radius: 6px; }
 .in-onda { position: fixed; top: 64px; left: 50%; translate: -50% 0; z-index: 70; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: #1b1b1f; color: #fff; border: 1px solid #ff3b30; box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 13px; }
+.in-onda[hidden] { display: none; }
 .in-onda .punto { width: 10px; height: 10px; border-radius: 50%; background: #ff3b30; animation: pulsaOnda 1.4s ease-in-out infinite; }
 @keyframes pulsaOnda { 50% { opacity: .3; } }
 .in-onda button { color: #fff; background: #ffffff1a; border: 0; border-radius: 7px; padding: 5px 9px; }
@@ -1567,7 +1569,7 @@ const GLITCH_SLIDE = [0, 1, 2, 3, 4, 5, 6].map(j => ({
   filter: 'hue-rotate(' + Math.round(caso(j + 5) * 360) + 'deg) saturate(2.5)',
 })).concat([{ clipPath: 'inset(0 0 0 0)', transform: 'none', filter: 'none' }]);
 
-const RELATORE = '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>PowerShow Studio · anteprima</title><style>' +
+const RELATORE = '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Vista relatore</title><style>' +
   'body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#111;color:#eee;display:grid;grid-template-rows:auto 1fr auto;height:100vh}' +
   'header{display:flex;gap:24px;align-items:center;padding:14px 20px;background:#1b1b1f}#t{font:700 34px ui-monospace,monospace;color:#f2a516}' +
   '#n{font-size:20px}main{padding:20px 26px;overflow:auto;font-size:28px;line-height:1.45}#dopo{color:#999;font-size:18px;margin-top:24px}' +
@@ -2929,7 +2931,7 @@ function genera(perMostrare = false, dati = null) {
 function testaDocumento(titolo) {
   const gf = urlGoogle();
   return '<!DOCTYPE html>\n<html lang="it">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-    '<title>PowerShow Studio · anteprima</title>\n<meta name="generator" content="PowerShow (PRSW)">\n<link rel="stylesheet" href="' + FONT_URL + '">\n' + (gf ? '<link rel="stylesheet" href="' + esc(gf) + '">\n' : '');
+    '<title>' + esc(titolo) + '</title>\n<meta name="generator" content="PowerShow (PRSW)">\n<link rel="stylesheet" href="' + FONT_URL + '">\n' + (gf ? '<link rel="stylesheet" href="' + esc(gf) + '">\n' : '');
 }
 function documento(dati = null) {
   const g = genera(false, dati);
@@ -4022,7 +4024,100 @@ function rigaPalette() {
   const t = tema();
   return riga('Palette', '<div class="colori palette" role="group" aria-label="Colori della palette del tema">' +
     TOKEN.map(k => '<label class="pal" title="' + NOMI_TOKEN[k] + ' — clic per cambiarlo ovunque"><input type="color" data-palette="' + k + '" value="' + t[k] + '" aria-label="' + NOMI_TOKEN[k] + '"><span style="background:' + t[k] + '"></span></label>').join('') + '</div>') +
-    '<p class="nota" style="margin-top:-4px">Clic su un colore della palette per cambiarlo: cambiano tutti gli elementi che lo usano, in ogni ' + nomeT().toLowerCase() + '.</p>';
+    '<p class="nota" style="margin-top:-4px">Clic su un colore della palette per cambiarlo: cambiano tutti gli elementi che lo usano, in ogni ' + nomeT().toLowerCase() + '.</p>' +
+    rigaRicolora();
+}
+/* «Ricolora tutto»: con un clic porta il colore principale del documento (tema + colori scritti a mano,
+   sfumature, colori delle lettere) su un'altra tinta. Luminosità invariata, così contrasti e chiaroscuri restano;
+   gli altri colori (es. accenti rossi) restano com'erano, salvo il modo «Tutti i colori». Le immagini non cambiano. */
+const RICOLORA = [['Blu', '#1f8fd6'], ['Azzurro', '#3ec7e6'], ['Verde', '#7cc23a'], ['Smeraldo', '#1fa871'], ['Giallo', '#f2c80f'], ['Arancio', '#f2851f'], ['Rosso', '#e0362b'], ['Rosa', '#e64c9a'], ['Viola', '#8a4fd6'], ['Grigio', '#8a8f99']];
+let modoRicolora = 'principale';
+function rigaRicolora() {
+  const pr = tintaPrincipale();
+  return riga('Ricolora tutto', '<div class="colori" role="group" aria-label="Ricolora tutto il documento">' +
+      RICOLORA.map(([n, c]) => '<button class="sw" data-ricolora="' + c + '" title="' + n + ' — ricolora tutto il documento" aria-label="Ricolora in ' + n + '" style="background:' + c + '"></button>').join('') +
+      '<input type="color" data-ricolora-libero value="' + (pr ? pr.esempio : '#1f8fd6') + '" title="Colore libero"></div>') +
+    riga('Cosa cambia', '<select id="modoRicolora">' + opzioni({ principale: 'Solo il colore principale', tutti: 'Tutti i colori (ruota le tinte)' }, modoRicolora) + '</select>') +
+    '<p class="nota" style="margin-top:-4px">' + (pr ? 'Colore principale trovato: <span style="display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;background:' + pr.esempio + '"></span> tinta ' + Math.round(pr.h) + '°. ' : 'Nessun colore principale trovato (solo grigi). ') +
+    'Un clic cambia tema, elementi, sfumature e lettere colorate in ogni ' + nomeT().toLowerCase() + ', con la stessa luminosità. Le immagini restano uguali. ⌘Z annulla.</p>';
+}
+const RE_COLORE = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*[\d.]+\s*)?\)/gi;
+function hslDa(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const M = Math.max(r, g, b), m = Math.min(r, g, b), l = (M + m) / 2;
+  if (M === m) return [0, 0, l];
+  const d = M - m, s = l > .5 ? d / (2 - M - m) : d / (M + m);
+  const h = M === r ? (g - b) / d + (g < b ? 6 : 0) : M === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function rgbDa(h, s, l) {
+  const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+  return [f(0), f(8), f(4)];
+}
+function leggiColore(c) {
+  let m = c.match(/^#([0-9a-f]{3})$/i);
+  if (m) c = '#' + m[1].split('').map(x => x + x).join('');
+  m = c.match(/^#([0-9a-f]{6})$/i);
+  if (m) return { rgb: [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)), a: null };
+  m = c.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)/i);
+  return m ? { rgb: [+m[1], +m[2], +m[3]], a: m[4] == null ? null : m[4] } : null;
+}
+// visita ogni stringa del documento che può contenere colori (non sorgenti di immagini, tracciati, formule, note)
+function giraColori(f, scrivi = true) {
+  const salta = ['src', 'd', 'note', 'tex', 'mathml', 'icona', 'nome', 'alt', 'id', 'html', 'risorse', 'fileId', 'titolo', 'font', 'titoli', 'corpo'];
+  const giro = o => {
+    for (const k of Object.keys(o)) {
+      if (salta.includes(k)) continue;
+      const x = o[k];
+      if (typeof x === 'string') { const y = k === 'testo' ? x.replace(/\{\{(#[0-9a-f]{3,6})\|/gi, (t, c) => '{{' + f(c) + '|') : x.replace(RE_COLORE, f); if (scrivi) o[k] = y; }
+      else if (x && typeof x === 'object') giro(x);
+    }
+  };
+  for (const parte of [doc.slide, doc.master, doc.archivio]) if (parte) giro(parte);
+  for (const k of ['cssExtra', 'sfondo']) if (typeof doc[k] === 'string') { const y = doc[k].replace(RE_COLORE, f); if (scrivi) doc[k] = y; }
+  const t = { ...tema() };
+  for (const k of TOKEN) if (typeof t[k] === 'string') t[k] = t[k].replace(RE_COLORE, f);
+  return t;
+}
+// tinta principale = la più usata fra i colori saturi (a gruppi di 10°), pesata per quante volte compare
+function tintaPrincipale() {
+  const conta = new Array(36).fill(0), es = {};
+  const conta1 = c => { const v = leggiColore(c); if (v) { const [h, s, l] = hslDa(...v.rgb); if (s > .3 && l > .08 && l < .92) { const b = Math.floor(h / 10) % 36; conta[b]++; es[b] = es[b] || c; } } return c; };
+  giraColori(conta1, false);
+  for (const k of TOKEN) conta1(tema()[k]);   // i colori del tema contano doppio (una volta già in giraColori)
+  let b = -1, max = 0;
+  conta.forEach((n, i) => { const tot = n + .5 * (conta[(i + 35) % 36] + conta[(i + 1) % 36]); if (tot > max) { max = tot; b = i; } });
+  if (b < 0) return null;
+  // centro reale: media delle tinte nel gruppo e nei vicini
+  let sx = 0, sy = 0;
+  for (const j of [b - 1, b, b + 1]) { const i = (j + 36) % 36, a = (i * 10 + 5) * Math.PI / 180; sx += conta[i] * Math.cos(a); sy += conta[i] * Math.sin(a); }
+  const h = (Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360;
+  return { h, esempio: es[b] };
+}
+function ricoloraTutto(destinazione) {
+  const dv = leggiColore(destinazione), pr = tintaPrincipale();
+  if (!dv) return;
+  if (!pr) return avviso('Nel documento non c\'è un colore principale da cambiare (solo grigi, bianco e nero)');
+  const [hD, sD] = hslDa(...dv.rgb), ampiezza = 30, grigio = sD < .12;
+  // saturazione di riferimento della tinta di partenza: media dei colori dentro la fascia
+  let somma = 0, nn = 0;
+  const dist = h => Math.abs(((h - pr.h + 540) % 360) - 180);
+  const misura = c => { const v = leggiColore(c); if (v) { const [h, s] = hslDa(...v.rgb); if (s > .3 && dist(h) <= ampiezza) { somma += s; nn++; } } return c; };
+  giraColori(misura, false);
+  const sP = nn ? somma / nn : .7, k = grigio ? 0 : Math.min(1.6, sD / sP);
+  let n = 0;
+  const muta = c => {
+    const v = leggiColore(c); if (!v) return c;
+    const [h, s, l] = hslDa(...v.rgb);
+    if (s < .12) return c;                                                   // grigi, bianco e nero restano
+    if (modoRicolora === 'principale' && dist(h) > ampiezza) return c;       // gli altri colori restano
+    const h2 = grigio ? h : (hD + (((h - pr.h + 540) % 360) - 180) * (modoRicolora === 'principale' ? .5 : 1) + 360) % 360;
+    const [r, g, b] = rgbDa(h2, Math.min(1, s * k), l);
+    n++;
+    return v.a == null ? '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('') : 'rgba(' + r + ',' + g + ',' + b + ',' + v.a + ')';
+  };
+  cambia(() => { const t = giraColori(muta); TEMI[doc.tema] = t; });
+  avviso(n ? 'Ricolorati ' + n + ' colori in tutto il documento (⌘Z per tornare indietro)' : 'Nessun colore da cambiare');
 }
 const esa6 = c => { const m = String(c || '').trim().toLowerCase().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/); if (!m) return null; return '#' + (m[1].length === 3 ? m[1].split('').map(x => x + x).join('') : m[1]); };
 function sostituisciColore(vecchio, nuovo) {
@@ -4793,12 +4888,15 @@ pn.addEventListener('input', e => {
   aggiornaElemento();
   if (t.dataset.a === 'audio') t.previousElementSibling.querySelector('.valore').textContent = t.value;
 });
+pn.addEventListener('click', e => { const b = e.target.closest('[data-ricolora]'); if (b) ricoloraTutto(b.dataset.ricolora); });
 pn.addEventListener('change', e => {
   if (e.target.hasAttribute('data-curva-da') && e.target.value) {
     const el = elSel(), tr = slideCorr().elementi.find(x => x.id === e.target.value);
     if (el && tr) return cambia(() => { el.curva = { ...el.curva, tipo: 'tracciato', d: tr.d, vb: tr.vb || [tr.w, tr.h] }; Object.assign(el, { x: tr.x, y: tr.y, w: tr.w, h: tr.h, rot: tr.rot || 0 }); });
   }
   if (e.target.dataset.palette) return cambiaPalette(e.target.dataset.palette, e.target.value);
+  if (e.target.hasAttribute('data-ricolora-libero')) return ricoloraTutto(e.target.value);
+  if (e.target.id === 'modoRicolora') { modoRicolora = e.target.value; return; }
   const t = e.target;
   if (t.id === 'multiSfalsa') { sfalsaMulti = Math.max(0, Math.round(+t.value || 0)); return AZIONI.coreoMulti(); }
   if (t.dataset.multi === 'entrata') { if (t.value) { cambia(() => { for (const x of elsSel()) x.anim = { durata: 800, ...x.anim, entrata: t.value }; }); AZIONI.provaMulti(); } return; }
