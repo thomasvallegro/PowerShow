@@ -96,6 +96,7 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .maniglia.nw { cursor: nwse-resize; } .maniglia.se { cursor: nwse-resize; }
 .maniglia.ne { cursor: nesw-resize; } .maniglia.sw { cursor: nesw-resize; }
 .maniglia.ruota { border-radius: 50%; cursor: grab; }
+.ossa-vis { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 7; overflow: visible; }
 .ancora-mk { position: absolute; border: solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .5); pointer-events: auto; cursor: move; z-index: 9; background: radial-gradient(circle, var(--ui-sel) 0 22%, transparent 24%), linear-gradient(#fff, #fff) center / 100% 1px no-repeat, linear-gradient(#fff, #fff) center / 1px 100% no-repeat; }
 .maniglia.n, .maniglia.s { cursor: ns-resize; border-radius: 99px; } .maniglia.e, .maniglia.w { cursor: ew-resize; border-radius: 99px; }
 .guida { position: absolute; z-index: 7; background: #ff3d7f; pointer-events: none; }
@@ -1395,6 +1396,25 @@ function animaElemento(el, opz) {
     }
   }
 
+  // rigging: i movimenti dei genitori (fotogrammi di braccio, avambraccio…) si applicano anche ai figli, attorno al punto
+  // di ancoraggio di ciascun genitore. Ogni genitore è un'animazione «add» prima di quelle dell'elemento: G · P · proprie.
+  const cat = leggi(d.catena);
+  let catena = false;
+  if (cat && cat.g && cat.g.length) {
+    const [ox, oy] = cat.O, rs = cat.rs || 0;
+    cat.g.forEach((g, j) => {
+      const pts = [...g.fg].sort((a, b) => a.t - b.t);
+      if (!pts.length) return;
+      if (pts[0].t > 0) pts.unshift({ t: 0 });
+      if (pts.length === 1) pts.push({ ...pts[0], t: pts[0].t + 1 });
+      const t0 = pts[0].t, tot = Math.max(1, pts[pts.length - 1].t - t0), [px, py] = g.P, pr = g.rs || 0;
+      const kf = pts.map(q => { const sc = q.scala == null ? 1 : q.scala;
+        return { offset: (q.t - t0) / tot, easing: easing(q.curva),
+          transform: 'rotate(' + -rs + 'deg) translate(' + (px - ox) + 'px,' + (py - oy) + 'px) rotate(' + pr + 'deg) translate(' + (q.dx || 0) + 'px,' + (q.dy || 0) + 'px) rotate(' + (q.rot || 0) + 'deg) skewX(' + (q.incl || 0) + 'deg) scale(' + (sc * (q.sx == null ? 1 : q.sx)) + ',' + (sc * (q.sy == null ? 1 : q.sy)) + ') rotate(' + -pr + 'deg) translate(' + (ox - px) + 'px,' + (oy - py) + 'px) rotate(' + rs + 'deg)' }; });
+      p(el, kf, { duration: tot, delay: t0, fill: 'both', composite: catena ? 'add' : 'replace' });
+      catena = true;
+    });
+  }
   // fotogrammi chiave: spostamento, scala, rotazione, opacità, sfocatura nel tempo
   const fg = leggi(d.fotogrammi);
   if (fg && fg.length) {
@@ -1421,7 +1441,7 @@ function animaElemento(el, opz) {
       if (q.rivela != null) k.clipPath = clipRiv(q.rivela);
       return k;
     });
-    p(el, kf, { duration: tot, delay: t0, fill: 'forwards' });
+    p(el, kf, { duration: tot, delay: t0, fill: 'forwards', composite: catena ? 'add' : 'replace' });
     if (pts.some(q => q.tratto)) {
       const linee = [...el.querySelectorAll('path, line, polyline, polygon, circle, ellipse, rect')].filter(x => !x.closest('defs, clipPath, mask'));
       const kt = pts.map(q => { const tr = q.tratto || { i: 0, f: 100 }, i = Math.max(0, Math.min(100, tr.i || 0)) / 100, f = Math.max(0, Math.min(100, tr.f == null ? 100 : tr.f)) / 100;
@@ -2767,6 +2787,26 @@ function ombreTesto(o) {
    e la seguono nei suoi movimenti. Nel DOM i figli stanno dentro il nodo della forma, con posizioni relative. */
 let slideRender = null;
 const slideRif = () => slideRender || slideCorr();
+// rigging: catena dei genitori (non maschere) dalla radice al genitore diretto, con i punti di ancoraggio nelle coordinate del figlio
+function puntoAncora(e) { const a = e.ancora || { x: 50, y: 50 }; return [e.x + e.w * a.x / 100, e.y + e.h * a.y / 100]; }
+function antenati(el) {
+  const s = slideRif(), out = [], visti = new Set([el.id]);
+  let g = el;
+  while (g && g.genitore && !visti.has(g.genitore)) {
+    const pa = s && (s.elementi || []).find(e => e.id === g.genitore);
+    if (!pa) break;
+    visti.add(pa.id); out.unshift(pa); g = pa;
+  }
+  return out;
+}
+function catenaDi(el) {
+  if (!el.genitore || genitoreMaschera(el)) return null;
+  const an = antenati(el).filter(g => !(g.ritaglia && g.tipo === 'forma'));
+  const g = an.filter(x => x.anim && x.anim.fotogrammi && x.anim.fotogrammi.length).map(x => { const [px, py] = puntoAncora(x); return { fg: x.anim.fotogrammi.map(f => ({ t: f.t, dx: f.dx, dy: f.dy, rot: f.rot, scala: f.scala, sx: f.sx, sy: f.sy, incl: f.incl, curva: f.curva })), P: [+(px - el.x).toFixed(2), +(py - el.y).toFixed(2)], rs: x.rot || 0 }; });
+  if (!g.length) return null;
+  const [ox, oy] = puntoAncora(el);
+  return { g, O: [+(ox - el.x).toFixed(2), +(oy - el.y).toFixed(2)], rs: el.rot || 0 };
+}
 function genitoreMaschera(el) {
   if (!el || !el.genitore) return null;
   const s = slideRif(), g = s && (s.elementi || []).find(e => e.id === el.genitore);
@@ -2912,6 +2952,8 @@ function attrsEl(el) {
   if (modo) { o.testo = modo; if (a.sfalsa) o.sfalsa = a.sfalsa; if (a.ordine && a.ordine !== 'normale') o.ordine = a.ordine; }
   if (a.passo) o.passo = a.passo;
   if (a.loop && a.loop.tipo && a.loop.tipo !== 'nessuno') { o.loop = a.loop.tipo; o.loopDur = a.loop.durata || 3; if (a.loop.intensita) o.loopInt = a.loop.intensita; }
+  const cat = catenaDi(el);
+  if (cat) o.catena = JSON.stringify(cat);
   if (a.fotogrammi && a.fotogrammi.length) {
     // i colori dei fotogrammi si scrivono già risolti (le animazioni del browser non sanno interpolare var(--colore))
     o.fotogrammi = JSON.stringify(a.fotogrammi.map(f => f.colore ? { ...f, colore: TOKEN.includes(f.colore) ? tema()[f.colore] : f.colore } : f));
@@ -3614,7 +3656,7 @@ function aggiornaSelUI() {
   disegnaSelezione(); disegnaPannello(); disegnaRighelli();
   if (!$('#basso').hidden) disegnaBasso();
 }
-let registra = false;
+let registra = false, ikAttivo = false;
 let testina = 0, anteprima = null, inRiproduzione = false;
 const storia = { indietro: [], avanti: [], aperta: false };
 const slideCorr = () => inMaster && doc.master ? doc.master : doc.slide[cur];
@@ -3789,6 +3831,7 @@ function disegnaPalco() {
   mappaNodi = new Map();
   for (const n of p.querySelectorAll('.el')) mappaNodi.set(n.dataset.id, n);
   if (griglia) p.insertAdjacentHTML('beforeend', '<div class="griglia-vis"></div>');
+  disegnaOssa(p, s);
   p.insertAdjacentHTML('beforeend', '<div class="fuori"></div>');
   scena.prepend(p);
   adattaPalco();
@@ -4731,6 +4774,18 @@ function pannelloAnima(el) {
       '<label style="grid-column:span 2">Curva verso qui<select data-fgk="curva" data-fgi="' + i + '">' + opzioni({ '': 'Morbida', dolce: 'Dolce', lineare: 'Lineare', accelera: 'Accelera', 'molla:160:12': 'Molla', rimbalzo: 'Rimbalzo', elastica: 'Elastica' }, f.curva || '') + '</select></label>' +
       '</div></div>').join('') + '</div>' +
     '<div class="pulsanti" style="margin-top:8px"><button data-az="aggiungiFg">+ Fotogramma alla testina</button></div>');
+  {
+    const s0 = slideCorr(), discendenti = new Set([el.id]);
+    let cresce = true; while (cresce) { cresce = false; for (const e of s0.elementi) if (e.genitore && discendenti.has(e.genitore) && !discendenti.has(e.id)) { discendenti.add(e.id); cresce = true; } }
+    const scelte = { '': 'Nessuno' }; for (const e of s0.elementi) if (!discendenti.has(e.id)) scelte[e.id] = (e.nome || e.id) + (e.ritaglia ? ' (maschera)' : '');
+    const figli = s0.elementi.filter(e => e.genitore === el.id);
+    h += sezione('Gerarchia e ossa (rigging)', riga('Genitore', '<select data-genitore>' + opzioni(scelte, el.genitore || '') + '</select>') +
+      (figli.length ? '<p class="nota" style="margin:2px 0 6px">Figli: ' + figli.map(e => esc(e.nome || e.id)).join(', ') + '</p>' : '') +
+      '<p class="nota">Il figlio segue i movimenti dei fotogrammi del genitore, ruotando attorno al punto di ancoraggio del genitore (la sua articolazione): spalla → braccio → avambraccio → mano. Le ossa si vedono sul palco come linee tra le articolazioni.</p>' +
+      '<div class="pulsanti"><button data-az="ik" class="' + (ikAttivo ? 'blu' : '') + '" title="Trascina l\'ultimo pezzo di una catena (mano, piede): le due ossa prima si piegano da sole e i fotogrammi si scrivono alla testina">' + (ikAttivo ? '✓ ' : '') + 'Posa con IK</button>' +
+      (studio() === 'movimento' ? '<button data-az="personaggio" title="Un omino con le ossa già montate e un saluto animato">Personaggio d\'esempio</button>' : '') + '</div>' +
+      (ikAttivo ? '<p class="nota">IK attivo: sposta la testina dove vuoi la posa, poi trascina una mano o un piede. Funziona con almeno due genitori (es. avambraccio e braccio).</p>' : ''));
+  }
   const an = el.ancora || { x: 50, y: 50 };
   h += sezione('Punto di ancoraggio', '<div style="display:flex;gap:12px;align-items:center"><div class="griglia-ancora" style="display:grid;grid-template-columns:repeat(3,18px);gap:4px">' +
       [0, 50, 100].flatMap(y => [0, 50, 100].map(x => '<button data-ancora="' + x + ',' + y + '" title="' + x + '% · ' + y + '%" style="width:18px;height:18px;padding:0;border-radius:50%;' + (an.x === x && an.y === y ? 'background:var(--ui-sel);border-color:var(--ui-sel)' : '') + '"></button>')).join('') +
@@ -5191,6 +5246,7 @@ pn.addEventListener('input', e => {
     else f[ch] = numero(t.value);
   }
   if (t.dataset.fgdir != null && el) el.anim = { ...el.anim, rivelaDa: t.value };
+  if (t.dataset.genitore != null && el) { if (t.value) el.genitore = t.value; else delete el.genitore; }
   if (t.dataset.anc && el) el.ancora = { x: 50, y: 50, ...el.ancora, [t.dataset.anc]: numero(t.value) };
   if (t.dataset.clic && el) { el.anim = { ...el.anim, clic: { ...(el.anim && el.anim.clic), [t.dataset.clic]: t.value } }; if (t.dataset.clic === 'azione' && t.value === 'pagina' && !el.anim.clic.valore) el.anim.clic.valore = 'index'; }
   if (t.dataset.slm != null && t.type === 'checkbox') slideCorr().senzaMaster = !t.checked;
@@ -7054,6 +7110,8 @@ const AZIONI = {
   esportaVideo: () => apriEsportaVideo(),
   stampaPdf: () => apriEsportaPdf(),
   creaMenuLibero: () => creaMenuLibero(),
+  ik: () => { ikAttivo = !ikAttivo; disegnaPannello(); avviso(ikAttivo ? 'Posa con IK: trascina una mano o un piede' : 'IK spento: si torna a spostare gli elementi'); },
+  personaggio: () => inserisciPersonaggio(),
   mettiInMaschera: () => {
     const s = slideCorr(), els = elsSel(), forme = els.filter(e => e.tipo === 'forma');
     if (!forme.length || els.length < 2) return avviso('Seleziona una forma e gli elementi da mettere dentro');
@@ -7392,6 +7450,60 @@ document.addEventListener('pointerdown', e => {
   const fine = () => { removeEventListener('pointermove', muovi); removeEventListener('pointerup', fine); chiudi(); aggiornaElemento(); disegnaPannello(); };
   addEventListener('pointermove', muovi); addEventListener('pointerup', fine);
 }, true);
+/* IK a due ossa: il pezzo trascinato (mano) va verso il puntatore, nonno (braccio) e genitore (avambraccio) ruotano
+   attorno alle loro articolazioni; le rotazioni diventano fotogrammi chiave alla testina. */
+// ossa sul palco: una linea da ogni articolazione (ancoraggio del genitore) a quella del figlio
+function disegnaOssa(p, s) {
+  const ossa = (s.elementi || []).filter(e => e.genitore && !e.nascosto && !genitoreMaschera(e)).map(e => [s.elementi.find(g => g.id === e.genitore), e]).filter(([g]) => g);
+  if (!ossa.length) return;
+  const w = 3 / k;
+  p.insertAdjacentHTML('beforeend', '<svg class="ossa-vis" viewBox="0 0 ' + LW() + ' ' + LH() + '" aria-hidden="true">' + ossa.map(([g, e]) => { const a = puntoAncora(g), b = puntoAncora(e);
+    return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#a78bfa" stroke-width="' + w + '" stroke-linecap="round" stroke-dasharray="' + 4 * w + ' ' + 2 * w + '"/><circle cx="' + a[0] + '" cy="' + a[1] + '" r="' + 4 * w + '" fill="#a78bfa"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + 3 * w + '" fill="none" stroke="#a78bfa" stroke-width="' + w + '"/>'; }).join('') + '</svg>');
+}
+// omino d'esempio: busto, testa, braccia e gambe a due pezzi, articolazioni già al loro posto, e un saluto
+function inserisciPersonaggio() {
+  const cx = Math.round(LW() / 2), cy = Math.round(LH() / 2) - 80, suff = nuovoId('x').slice(-4), id = n => 'pg-' + slugDa(n) + '-' + suff;
+  const P = (n, forma, x, y, w, h, fondo, gen, anc, extra = {}) => ({ id: id(n), nome: n, tipo: 'forma', forma, fondo, x: cx + x, y: cy + y, w, h, raggio: Math.min(w, h) / 2, ...(gen ? { genitore: id(gen) } : {}), ancora: anc, anim: {}, ...extra });
+  const els = [
+    P('braccio dietro', 'rett', 40, -150, 36, 150, 'accento2', 'busto', { x: 50, y: 10 }),
+    P('avambraccio dietro', 'rett', 42, -18, 32, 130, 'accento2', 'braccio dietro', { x: 50, y: 8 }),
+    P('coscia dietro', 'rett', 10, 30, 42, 150, 'accento2', 'busto', { x: 50, y: 8 }),
+    P('gamba dietro', 'rett', 12, 165, 38, 150, 'accento2', 'coscia dietro', { x: 50, y: 6 }),
+    P('busto', 'rett', -60, -180, 120, 240, 'accento', null, { x: 50, y: 90 }, { anim: { fotogrammi: [{ t: 0, dy: 0 }, { t: 700, dy: -12, curva: 'dolce' }, { t: 1400, dy: 0, curva: 'dolce' }, { t: 2100, dy: -12, curva: 'dolce' }, { t: 2800, dy: 0, curva: 'dolce' }] } }),
+    P('testa', 'cerchio', -55, -300, 110, 110, 'testo', 'busto', { x: 50, y: 100 }, { anim: { fotogrammi: [{ t: 400, rot: 0 }, { t: 1100, rot: -10, curva: 'dolce' }, { t: 2200, rot: 8, curva: 'dolce' }, { t: 2800, rot: 0, curva: 'dolce' }] } }),
+    P('coscia', 'rett', -50, 30, 42, 150, 'accento', 'busto', { x: 50, y: 8 }),
+    P('gamba', 'rett', -48, 165, 38, 150, 'accento', 'coscia', { x: 50, y: 6 }),
+    P('braccio', 'rett', -76, -150, 36, 150, 'accento', 'busto', { x: 50, y: 10 }, { anim: { fotogrammi: [{ t: 0, rot: 0 }, { t: 600, rot: 145, curva: 'cb:.3,0,.2,1' }, { t: 2400, rot: 145 }, { t: 2900, rot: 0, curva: 'dolce' }] } }),
+    P('avambraccio', 'rett', -74, -18, 32, 130, 'accento', 'braccio', { x: 50, y: 8 }, { anim: { fotogrammi: [{ t: 600, rot: 0 }, { t: 900, rot: 35, curva: 'dolce' }, { t: 1250, rot: -25, curva: 'dolce' }, { t: 1600, rot: 35, curva: 'dolce' }, { t: 1950, rot: -25, curva: 'dolce' }, { t: 2400, rot: 0, curva: 'dolce' }] } }),
+    P('mano', 'cerchio', -80, 105, 44, 44, 'testo', 'avambraccio', { x: 50, y: 15 }),
+  ];
+  cambia(() => { slideCorr().elementi.push(...els); sel = id('mano'); multi = []; schedaPannello = 'anima'; });
+  avviso('Personaggio pronto: ▶ per il saluto. Le ossa viola collegano le articolazioni; con «Posa con IK» trascini la mano.');
+}
+function catenaIK(el) {
+  if (!el || !el.genitore) return null;
+  const an = antenati(el).filter(g => !(g.ritaglia && g.tipo === 'forma'));
+  return an.length >= 2 ? { A: an[an.length - 2], B: an[an.length - 1] } : null;
+}
+function posaIK(g, T) {
+  const { A, B } = g.catena, el = g.el, PA = puntoAncora(A), PB = puntoAncora(B), E = puntoAncora(el);
+  const L1 = Math.hypot(PB[0] - PA[0], PB[1] - PA[1]), L2 = Math.hypot(E[0] - PB[0], E[1] - PB[1]);
+  if (L1 < 1 || L2 < 1) return;
+  const a0 = Math.atan2(PB[1] - PA[1], PB[0] - PA[0]), b0 = Math.atan2(E[1] - PB[1], E[0] - PB[0]);
+  const vx = T.x - PA[0], vy = T.y - PA[1], d = Math.max(Math.abs(L1 - L2) + .5, Math.min(L1 + L2 - .5, Math.hypot(vx, vy))), phi = Math.atan2(vy, vx);
+  const c1 = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
+  // verso della piega: quello attuale del gomito (o quello del disegno a riposo)
+  const fB = ((B.anim && B.anim.fotogrammi) || []).length ? statoA(B, testina).rot : 0;
+  let curva = Math.sin(b0 - a0 + fB * Math.PI / 180); if (Math.abs(curva) < 1e-3) curva = 1;
+  const t1 = phi - Math.sign(curva) * Math.acos(c1);
+  const J = [PA[0] + L1 * Math.cos(t1), PA[1] + L1 * Math.sin(t1)], t2 = Math.atan2(T.y - J[1], T.x - J[0]);
+  const gradi = r => { let x = r * 180 / Math.PI; while (x > 180) x -= 360; while (x < -180) x += 360; return Math.round(x * 10) / 10; };
+  const rA = gradi(t1 - a0), rB = gradi((t2 - b0) - (t1 - a0));
+  trovaOCreaFg(A, testina).rot = rA;
+  trovaOCreaFg(B, testina).rot = rB;
+  g.mosso = true;
+  aggiornaElemento(); vaiA(testina);
+}
 function puntoPalco(e) {
   const p = $('#palcoEd'), r = $('#scena').getBoundingClientRect();
   return { x: (e.clientX - r.left - +p.dataset.ox) / k, y: (e.clientY - r.top - +p.dataset.oy) / k };
@@ -7418,6 +7530,11 @@ $('#scena').addEventListener('pointerdown', e => {
   if (h && !isMulti()) {
     const el = elSel();
     gesto = { tipo: h.dataset.maniglia, pt, el, inizio: { ...el }, mosso: false };
+  } else if (n && ikAttivo && !e.shiftKey && catenaIK(slideCorr().elementi.find(x => x.id === n.dataset.id))) {
+    const el = slideCorr().elementi.find(x => x.id === n.dataset.id);
+    seleziona(el.id); aggiornaSelUI(); prepara();
+    gesto = { tipo: 'ik', el, catena: catenaIK(el) };
+    $('#scena').setPointerCapture(e.pointerId); e.preventDefault(); return;
   } else if (n) {
     const id = n.dataset.id;
     if (e.shiftKey) { seleziona(id, { aggiungi: true, singolo: e.metaKey || e.ctrlKey }); aggiornaSelUI(); return; }
@@ -7455,6 +7572,7 @@ $('#scena').addEventListener('pointermove', e => {
     return;
   }
   if (gesto.tipo === 'scalaMulti') return scalaMulti(e);
+  if (gesto.tipo === 'ik') { posaIK(gesto, puntoPalco(e)); return; }
   const pt = puntoPalco(e), g = gesto, el = g.el, i = g.inizio;
   const dx = pt.x - g.pt.x, dy = pt.y - g.pt.y;
   if (!g.mosso && Math.hypot(dx, dy) * k < 3) return;
@@ -7540,6 +7658,7 @@ $('#scena').addEventListener('pointerup', () => {
   if (tratto) return finisciTratto();
   if (!gesto) return;
   if (gesto.tipo === 'pan') { gesto = null; return dopoVista(); }
+  if (gesto.tipo === 'ik') { gesto = null; chiudi(); disegnaPannello(); disegnaBasso(); return; }
   if (gesto.tipo === 'inquadra' || gesto.tipo === 'inquadraScala') { const g = gesto; gesto = null; if (g.mosso) { chiudi(); disegnaTutto(); } return; }
   if (gesto.tipo === 'riquadro') {
     const g = gesto;
