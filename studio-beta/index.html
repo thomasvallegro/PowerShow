@@ -96,6 +96,8 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .maniglia.nw { cursor: nwse-resize; } .maniglia.se { cursor: nwse-resize; }
 .maniglia.ne { cursor: nesw-resize; } .maniglia.sw { cursor: nesw-resize; }
 .maniglia.ruota { border-radius: 50%; cursor: grab; }
+.spillo-mk { position: absolute; border: solid #fff; border-radius: 50%; background: #ff3b6b; box-shadow: 0 0 0 1px rgb(0 0 0 / .5); z-index: 9; pointer-events: none; }
+.spillo-mk.attivo { pointer-events: auto; cursor: grab; }
 .ossa-vis { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 7; overflow: visible; }
 .ancora-mk { position: absolute; border: solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .5); pointer-events: auto; cursor: move; z-index: 9; background: radial-gradient(circle, var(--ui-sel) 0 22%, transparent 24%), linear-gradient(#fff, #fff) center / 100% 1px no-repeat, linear-gradient(#fff, #fff) center / 1px 100% no-repeat; }
 .maniglia.n, .maniglia.s { cursor: ns-resize; border-radius: 99px; } .maniglia.e, .maniglia.w { cursor: ew-resize; border-radius: 99px; }
@@ -1469,6 +1471,9 @@ function animaElemento(el, opz) {
     }
   }
 
+  // deformazione con spilli (puppet pin): ogni spillo si sposta nel tempo, l'immagine si piega con lui
+  const sp = leggi(d.spilli);
+  if (sp && sp.length) avviaSpilli(el, sp, leggi(d.fotogrammi) || [], p);
   // percorso disegnato a mano
   const pc = leggi(d.percorso);
   if (pc && pc.p && pc.p.length > 1) {
@@ -1520,6 +1525,110 @@ function animaElemento(el, opz) {
   return { anims, fine: fineIngresso };
 }
 
+/* Deformazione con spilli: il contenuto (foto o disegno) viene disegnato su una tela come una griglia di triangoli;
+   ogni vertice si sposta con i «moving least squares rigidi» (Schaefer 2006) rispetto agli spilli, così le parti vicine
+   a uno spillo lo seguono e il resto si piega senza strapparsi. Il tempo lo danno animazioni del browser su nodi
+   invisibili (una per spillo), quindi le curve sono quelle dei fotogrammi e funziona anche nell'esportazione video. */
+function avviaSpilli(el, sp, fg, p) {
+  if (el._spilli) el._spilli.stop();
+  const fonte = el.querySelector(':scope > img') || el.querySelector(':scope > svg.cel');
+  if (!fonte) return;
+  const cv = document.createElement('canvas');
+  cv.className = 'spilli-cv';
+  // la tela è il doppio del riquadro (metà per lato): la figura piegata può uscire dai bordi senza essere tagliata
+  cv.style.cssText = 'position:absolute;left:-50%;top:-50%;width:200%;height:200%;pointer-events:none';
+  el.append(cv);
+  fonte.style.opacity = '0';
+  const ovPrima = el.style.overflow; el.style.overflow = 'visible';
+  const W = el.offsetWidth || 1, H = el.offsetHeight || 1;
+  const pts = [...fg].filter(q => q.sp).sort((a, b) => a.t - b.t);
+  const guide = sp.map((_, i) => {
+    const g = document.createElement('i'); g.style.cssText = 'position:absolute;visibility:hidden;width:0;height:0'; el.append(g);
+    if (pts.length) {
+      const pp = pts[0].t > 0 ? [{ t: 0, sp: [] }, ...pts] : pts, t0 = pp[0].t, tot = Math.max(1, pp[pp.length - 1].t - t0);
+      p(g, pp.map(q => { const o = (q.sp && q.sp[i]) || [0, 0]; return { offset: (q.t - t0) / tot, translate: o[0] + 'px ' + o[1] + 'px', easing: easing(q.curva) }; }), { duration: tot, delay: t0, fill: 'both' });
+    }
+    return g;
+  });
+  const N = 14, base = sp.map(q => [q[0] / 100 * W, q[1] / 100 * H]);
+  const ctx = cv.getContext('2d');
+  let img = null, ultimaChiave = '', vivo = true, svgCache = new Map();
+  const sorgente = () => {
+    if (fonte.tagName === 'IMG') return fonte.complete && fonte.naturalWidth ? fonte : null;
+    const on = [...fonte.querySelectorAll(':scope > .fr')].find(f => +getComputedStyle(f).opacity > .5) || fonte.querySelector('.fr');
+    const k = on ? on.dataset.i : '0';
+    if (!svgCache.has(k)) {
+      const c = fonte.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', W); c.setAttribute('height', H);
+      c.querySelectorAll('.fr').forEach(f => { f.removeAttribute('class'); f.setAttribute('opacity', f.dataset.i === k ? 1 : 0); });
+      const colore = getComputedStyle(el).color;
+      const im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(c.outerHTML.replace(/currentColor/g, colore).replace(/var\(--([\w-]+)\)/g, (m, v) => getComputedStyle(el).getPropertyValue('--' + v).trim() || '#000'));
+      svgCache.set(k, im);
+    }
+    const im = svgCache.get(k);
+    return im.complete && im.naturalWidth ? im : null;
+  };
+  const deforma = (v, q) => {   // MLS rigido
+    let sw = 0, px = 0, py = 0, qx = 0, qy = 0;
+    const w = base.map(b => { const d2 = (b[0] - v[0]) ** 2 + (b[1] - v[1]) ** 2; return 1 / Math.max(1e-3, d2); });
+    w.forEach((wi, i) => { sw += wi; px += wi * base[i][0]; py += wi * base[i][1]; qx += wi * q[i][0]; qy += wi * q[i][1]; });
+    px /= sw; py /= sw; qx /= sw; qy /= sw;
+    if (base.length === 1) return [v[0] + qx - px, v[1] + qy - py];
+    const vx = v[0] - px, vy = v[1] - py;
+    let fx = 0, fy = 0;
+    w.forEach((wi, i) => {
+      const ax = base[i][0] - px, ay = base[i][1] - py, bx = q[i][0] - qx, by = q[i][1] - qy;
+      // A_i = w_i [p̂; -p̂⊥][v-p*; -(v-p*)⊥]ᵀ, con ⊥(x,y) = (-y,x)
+      const a11 = ax * vx + ay * vy, a12 = ax * vy - ay * vx, a21 = ay * vx - ax * vy, a22 = ay * vy + ax * vx;
+      fx += wi * (bx * a11 + by * a21); fy += wi * (bx * a12 + by * a22);
+    });
+    const lf = Math.hypot(fx, fy) || 1, lv = Math.hypot(vx, vy);
+    return [lv * fx / lf + qx, lv * fy / lf + qy];
+  };
+  const triangolo = (im, sx, sy, d0, d1, d2, s0, s1, s2) => {
+    // trasformazione affine che porta il triangolo sorgente (pixel dell'immagine) in quello deformato
+    const [x0, y0] = s0, [x1, y1] = s1, [x2, y2] = s2, [u0, v0] = d0, [u1, v1] = d1, [u2, v2] = d2;
+    const den = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0); if (!den) return;
+    const a = ((u1 - u0) * (y2 - y0) - (u2 - u0) * (y1 - y0)) / den, b = ((u2 - u0) * (x1 - x0) - (u1 - u0) * (x2 - x0)) / den;
+    const c = ((v1 - v0) * (y2 - y0) - (v2 - v0) * (y1 - y0)) / den, dd = ((v2 - v0) * (x1 - x0) - (v1 - v0) * (x2 - x0)) / den;
+    const e = u0 - a * x0 - b * y0, f = v0 - c * x0 - dd * y0;
+    const mx = (u0 + u1 + u2) / 3, my = (v0 + v1 + v2) / 3, ing = q => [q[0] + (q[0] - mx) * .02 + Math.sign(q[0] - mx) * .4, q[1] + (q[1] - my) * .02 + Math.sign(q[1] - my) * .4];   // un filo più grande: niente fessure
+    const [g0, g1, g2] = [ing(d0), ing(d1), ing(d2)];
+    ctx.save(); ctx.beginPath(); ctx.moveTo(g0[0], g0[1]); ctx.lineTo(g1[0], g1[1]); ctx.lineTo(g2[0], g2[1]); ctx.closePath(); ctx.clip();
+    ctx.transform(a, c, b, dd, e, f); ctx.drawImage(im, sx.x, sx.y, sx.w, sx.h, 0, 0, sy.w, sy.h); ctx.restore();
+  };
+  const disegna = () => {
+    if (!vivo) return;
+    if (!el.isConnected) { vivo = false; return; }
+    requestAnimationFrame(disegna);
+    const im = sorgente(); if (!im) return;
+    const off = guide.map(g => { const t = getComputedStyle(g).translate; if (!t || t === 'none') return [0, 0]; const [a, b] = t.split(' ').map(parseFloat); return [a || 0, b || 0]; });
+    const chiave = off.map(o => o.join(',')).join(';') + '|' + (im.src || '').length + '|' + im.naturalWidth;
+    if (chiave === ultimaChiave) return;
+    ultimaChiave = chiave;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), S = Math.min(2, Math.max(1, 1200 / Math.max(W, H))) * dpr;
+    if (cv.width !== Math.round(2 * W * S)) { cv.width = Math.round(2 * W * S); cv.height = Math.round(2 * H * S); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(S, 0, 0, S, S * W / 2, S * H / 2);
+    // la parte di immagine visibile nel riquadro (riempi / intera / adatta, come object-fit)
+    const iw = im.naturalWidth, ih = im.naturalHeight, fit = fonte.tagName === 'IMG' ? getComputedStyle(fonte).objectFit : 'fill';
+    let src = { x: 0, y: 0, w: iw, h: ih }, dst = { w: W, h: H };
+    if (fit === 'cover') { const k2 = Math.max(W / iw, H / ih), cw = W / k2, ch = H / k2; src = { x: (iw - cw) / 2, y: (ih - ch) / 2, w: cw, h: ch }; }
+    else if (fit === 'contain') { const k2 = Math.min(W / iw, H / ih); ctx.translate((W - iw * k2) / 2, (H - ih * k2) / 2); dst = { w: iw * k2, h: ih * k2 }; }
+    const q = base.map((b, i) => [b[0] + off[i][0], b[1] + off[i][1]]);
+    const gw = dst.w, gh = dst.h, V = [];
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const v = [gw * i / N, gh * j / N]; V.push({ s: v, d: deforma(v, q) }); }
+    const id = (i, j) => V[j * (N + 1) + i];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const A = id(i, j), B = id(i + 1, j), C = id(i, j + 1), D = id(i + 1, j + 1);
+      triangolo(im, src, dst, A.d, B.d, C.d, A.s, B.s, C.s);
+      triangolo(im, src, dst, B.d, D.d, C.d, B.s, D.s, C.s);
+    }
+  };
+  if (fonte.tagName === 'IMG' && !fonte.complete) fonte.addEventListener('load', () => { ultimaChiave = ''; }, { once: true });
+  el._spilli = { stop: () => { vivo = false; cv.remove(); guide.forEach(g => g.remove()); fonte.style.opacity = ''; el.style.overflow = ovPrima; delete el._spilli; } };
+  const fermaPrima = el._ferma;
+  el._ferma = () => { if (el._spilli) el._spilli.stop(); if (fermaPrima) fermaPrima(); };
+  requestAnimationFrame(disegna);
+}
 function ferma(radice) {
   radice.getAnimations({ subtree: true }).forEach(a => a.cancel());
   for (const e of radice.querySelectorAll('.el')) { if (e._ferma) e._ferma(); clearTimeout(e._avvio); }
@@ -2974,6 +3083,7 @@ function attrsEl(el) {
   if (modo) { o.testo = modo; if (a.sfalsa) o.sfalsa = a.sfalsa; if (a.ordine && a.ordine !== 'normale') o.ordine = a.ordine; }
   if (a.passo) o.passo = a.passo;
   if (a.loop && a.loop.tipo && a.loop.tipo !== 'nessuno') { o.loop = a.loop.tipo; o.loopDur = a.loop.durata || 3; if (a.loop.intensita) o.loopInt = a.loop.intensita; }
+  if (el.spilli && el.spilli.length && (el.tipo === 'immagine' || el.tipo === 'disegni')) o.spilli = JSON.stringify(el.spilli.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]));
   if (el.tipo === 'disegni') o.cel = (el.fps || 12) + ':' + (el.ciclo === false ? 0 : 1);
   const cat = catenaDi(el);
   if (cat) o.catena = JSON.stringify(cat);
@@ -3694,7 +3804,7 @@ function aggiornaSelUI() {
   disegnaSelezione(); disegnaPannello(); disegnaRighelli();
   if (!$('#basso').hidden) disegnaBasso();
 }
-let registra = false, ikAttivo = false, celAttivo = false, gommaCel = false;
+let registra = false, ikAttivo = false, celAttivo = false, gommaCel = false, spilliAttivo = false;
 const pennello = { c: 'testo', w: 8 };
 let testina = 0, anteprima = null, inRiproduzione = false;
 const storia = { indietro: [], avanti: [], aperta: false };
@@ -4027,7 +4137,13 @@ function disegnaSelezione() {
     Object.assign(h.style, { width: m + 'px', height: m + 'px', borderWidth: 1.5 / k + 'px' });
     box.append(h);
   }
-  if (!(celAttivo && el.tipo === 'disegni') && (studio() === 'movimento' || (el.ancora && (el.ancora.x !== 50 || el.ancora.y !== 50)))) {   // mentre si disegna il mirino non deve intralciare
+  if ((el.spilli || []).length && (el.tipo === 'immagine' || el.tipo === 'disegni')) {
+    const off = spilliA(el, testina), r = (spilliAttivo ? 11 : 7) / k;
+    el.spilli.forEach((q, i) => { const mk = document.createElement('div'); mk.className = 'spillo-mk' + (spilliAttivo ? ' attivo' : ''); mk.dataset.spillo = i; mk.title = 'Spillo ' + (i + 1) + ': trascina (⌥ clic per toglierlo)';
+      Object.assign(mk.style, { left: 'calc(' + q[0] + '% + ' + off[i][0] + 'px)', top: 'calc(' + q[1] + '% + ' + off[i][1] + 'px)', width: 2 * r + 'px', height: 2 * r + 'px', marginLeft: -r + 'px', marginTop: -r + 'px', borderWidth: 2 / k + 'px' });
+      box.append(mk); });
+  }
+  if (!spilliAttivo && !(celAttivo && el.tipo === 'disegni') && (studio() === 'movimento' || (el.ancora && (el.ancora.x !== 50 || el.ancora.y !== 50)))) {   // mentre si disegna il mirino non deve intralciare
     const an = el.ancora || { x: 50, y: 50 }, mk = document.createElement('div'), r = 14 / k;
     mk.className = 'ancora-mk'; mk.title = 'Punto di ancoraggio: trascina (⇧ per agganciare a centro e bordi)';
     Object.assign(mk.style, { left: an.x + '%', top: an.y + '%', width: 2 * r + 'px', height: 2 * r + 'px', marginLeft: -r + 'px', marginTop: -r + 'px', borderWidth: 1.5 / k + 'px' });
@@ -4851,6 +4967,11 @@ function pannelloAnima(el) {
     (studio() === 'sito' && cl.azione && cl.azione !== 'nessuna' && ['pagina', 'link', 'email', 'tel', 'vai'].includes(cl.azione) ? '<p class="nota">Nel sito diventa un link vero (&lt;a href&gt;): Google lo segue, si apre in una nuova scheda con il tasto destro o ⌘ clic.</p>' : '') +
     '<div class="riga"><span>Voce 🎤 <span class="valore">' + (a.audio || 0) + '</span></span><input type="range" data-a="audio" min="0" max="150" value="' + (a.audio || 0) + '"></div>' +
     '<p class="nota">Con la voce > 0 l\'elemento si ingrandisce col volume del microfono durante la presentazione (tasto M, oppure 🎤 nella vista relatore).</p>');
+  if (el.tipo === 'immagine' || el.tipo === 'disegni') {
+    const n = (el.spilli || []).length;
+    h += sezione('Deformazione con spilli', '<div class="pulsanti"><button data-az="spilli" class="' + (spilliAttivo ? 'blu' : '') + '">' + (spilliAttivo ? '✓ ' : '') + '📍 Spilli</button>' + (n ? '<button data-az="togliSpilli">Togli tutti (' + n + ')</button>' : '') + '</div>' +
+      '<p class="nota">' + (spilliAttivo ? 'Clic sull\'immagine = nuovo spillo · trascina uno spillo = lo sposti alla testina (fotogramma chiave) · ⌥ clic = lo togli. ' : '') + 'Metti spilli sulle articolazioni e sulle estremità (testa, mani, coda): spostandone uno, la figura si piega attorno agli altri, che restano fermi. Funziona su foto, PNG e disegni animati; le curve sono quelle dei fotogrammi chiave.</p>');
+  }
   if (studio() === 'sito') {
     const sc = el.scorri || {};
     h += sezione('Allo scorrimento della pagina', riga('Effetto', '<select data-sc="tipo">' + opzioni(SCORRI, sc.tipo || 'nessuno') + '</select>') +
@@ -7187,6 +7308,8 @@ const AZIONI = {
   creaMenuLibero: () => creaMenuLibero(),
   ik: () => { ikAttivo = !ikAttivo; disegnaPannello(); avviso(ikAttivo ? 'Posa con IK: trascina una mano o un piede' : 'IK spento: si torna a spostare gli elementi'); },
   personaggio: () => inserisciPersonaggio(),
+  spilli: () => { spilliAttivo = !spilliAttivo; celAttivo = false; ikAttivo = false; disegnaTutto(); },
+  togliSpilli: () => { const el = elSel(); if (!el) return; cambia(() => { delete el.spilli; for (const f of (el.anim && el.anim.fotogrammi) || []) delete f.sp; if (el.anim && el.anim.fotogrammi) el.anim.fotogrammi = el.anim.fotogrammi.filter(f => Object.keys(f).length > 1); }); },
   cel: () => { aggiungi({ tipo: 'disegni', x: Math.round(LW() / 2 - 300), y: Math.round(LH() / 2 - 300), w: 600, h: 600, fotog: [{ tratti: [] }], corrente: 0, fps: 12, ciclo: true, anim: {} }); celAttivo = true; gommaCel = false; schedaPannello = 'formato'; disegnaTutto(); avviso('Disegna sul riquadro. «+ Vuoto» o «Duplica» per il fotogramma dopo; l\'onion skin mostra quello prima (rosso) e dopo (verde).'); },
   celDisegna: () => { celAttivo = !(celAttivo && !gommaCel); gommaCel = false; disegnaTutto(); },
   celGomma: () => { celAttivo = !(celAttivo && gommaCel); gommaCel = celAttivo; disegnaTutto(); },
@@ -7532,6 +7655,16 @@ document.addEventListener('pointerdown', e => {
 }, true);
 /* IK a due ossa: il pezzo trascinato (mano) va verso il puntatore, nonno (braccio) e genitore (avambraccio) ruotano
    attorno alle loro articolazioni; le rotazioni diventano fotogrammi chiave alla testina. */
+// posizione degli spilli a un certo tempo (per il palco): interpolazione lineare tra i fotogrammi che li muovono
+function spilliA(el, t) {
+  const n = (el.spilli || []).length, zero = () => Array.from({ length: n }, () => [0, 0]);
+  const fg = ((el.anim && el.anim.fotogrammi) || []).filter(f => f.sp).sort((a, b) => a.t - b.t);
+  if (!fg.length) return zero();
+  const v = (f, j) => (f.sp[j] || [0, 0]);
+  if (t <= fg[0].t) return fg[0].t === 0 ? fg[0].sp.map((_, j) => v(fg[0], j)).concat(zero()).slice(0, n) : zero().map((z, j) => fg[0].t ? [v(fg[0], j)[0] * t / fg[0].t, v(fg[0], j)[1] * t / fg[0].t] : z);
+  for (let i = 0; i < fg.length - 1; i++) if (t <= fg[i + 1].t) { const u = (t - fg[i].t) / Math.max(1, fg[i + 1].t - fg[i].t); return Array.from({ length: n }, (_, j) => [v(fg[i], j)[0] + (v(fg[i + 1], j)[0] - v(fg[i], j)[0]) * u, v(fg[i], j)[1] + (v(fg[i + 1], j)[1] - v(fg[i], j)[1]) * u]); }
+  return Array.from({ length: n }, (_, j) => v(fg[fg.length - 1], j));
+}
 // tratto a mano libera: punti → curva morbida (quadratiche tra i punti medi)
 function dTratto(p) {
   const r = n => Math.round(n * 10) / 10;
@@ -7669,6 +7802,23 @@ $('#scena').addEventListener('pointerdown', e => {
   if (h && !isMulti()) {
     const el = elSel();
     gesto = { tipo: h.dataset.maniglia, pt, el, inizio: { ...el }, mosso: false };
+  } else if (spilliAttivo && sel && elSel() && ['immagine', 'disegni'].includes(elSel().tipo) && (e.target.closest('.spillo-mk') || (n && n.dataset.id === sel))) {
+    const el = elSel(), mk = e.target.closest('.spillo-mk');
+    prepara();
+    if (mk && e.altKey) {
+      const i = +mk.dataset.spillo;
+      el.spilli.splice(i, 1);
+      for (const f of (el.anim && el.anim.fotogrammi) || []) if (f.sp) f.sp.splice(i, 1);
+      chiudi(); aggiornaElemento(); disegnaPannello(); return;
+    }
+    if (!mk) {
+      const pt = puntoPalco(e);
+      el.spilli = [...(el.spilli || []), [Math.max(0, Math.min(100, (pt.x - el.x) / el.w * 100)), Math.max(0, Math.min(100, (pt.y - el.y) / el.h * 100))]];
+      chiudi(); aggiornaElemento(); disegnaPannello(); return;
+    }
+    const i = +mk.dataset.spillo, off = spilliA(el, testina)[i];
+    gesto = { tipo: 'spillo', el, i, pt: puntoPalco(e), o0: off };
+    $('#scena').setPointerCapture(e.pointerId); e.preventDefault(); return;
   } else if (n && celAttivo && sel && n.dataset.id === sel && elSel() && elSel().tipo === 'disegni' && !e.shiftKey) {
     const el = elSel(), pt = puntoPalco(e);
     prepara();
@@ -7719,6 +7869,16 @@ $('#scena').addEventListener('pointermove', e => {
   if (gesto.tipo === 'scalaMulti') return scalaMulti(e);
   if (gesto.tipo === 'ik') { posaIK(gesto, puntoPalco(e)); return; }
   if (gesto.tipo === 'gomma') return cancellaTratto(e, gesto);
+  if (gesto.tipo === 'spillo') {
+    const g = gesto, q = puntoPalco(e), f = trovaOCreaFg(g.el, testina), n = g.el.spilli.length;
+    f.sp = Array.from({ length: n }, (_, j) => (f.sp && f.sp[j]) || spilliA(g.el, testina)[j].slice());
+    f.sp[g.i] = [Math.round(g.o0[0] + q.x - g.pt.x), Math.round(g.o0[1] + q.y - g.pt.y)];
+    g.mosso = true;
+    const mk = $('#palcoEd .spillo-mk[data-spillo="' + g.i + '"]'), r0 = g.el.spilli[g.i];
+    if (mk) { mk.style.left = 'calc(' + r0[0] + '% + ' + f.sp[g.i][0] + 'px)'; mk.style.top = 'calc(' + r0[1] + '% + ' + f.sp[g.i][1] + 'px)'; }
+    clearTimeout(g.rif); g.rif = setTimeout(() => { aggiornaElemento(); vaiA(testina); }, 30);
+    return;
+  }
   if (gesto.tipo === 'cel') {
     const q = puntoPalco(e), g = gesto, ul = g.punti[g.punti.length - 1], x = q.x - g.el.x, y = q.y - g.el.y;
     if (Math.hypot(x - ul[0], y - ul[1]) < 1.5 / k) return;
@@ -7814,6 +7974,7 @@ $('#scena').addEventListener('pointerup', () => {
   if (gesto.tipo === 'pan') { gesto = null; return dopoVista(); }
   if (gesto.tipo === 'ik') { gesto = null; chiudi(); disegnaPannello(); disegnaBasso(); return; }
   if (gesto.tipo === 'gomma') { const g = gesto; gesto = null; chiudi(); if (g.mosso) aggiornaElemento(); return; }
+  if (gesto.tipo === 'spillo') { gesto = null; chiudi(); aggiornaElemento(); vaiA(testina); disegnaBasso(); return; }
   if (gesto.tipo === 'cel') {
     const g = gesto; gesto = null;
     const pts = g.punti.length === 1 ? [g.punti[0], [g.punti[0][0] + .1, g.punti[0][1] + .1]] : g.punti;   // un clic = un punto
