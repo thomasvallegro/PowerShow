@@ -96,6 +96,7 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .maniglia.nw { cursor: nwse-resize; } .maniglia.se { cursor: nwse-resize; }
 .maniglia.ne { cursor: nesw-resize; } .maniglia.sw { cursor: nesw-resize; }
 .maniglia.ruota { border-radius: 50%; cursor: grab; }
+.ancora-mk { position: absolute; border: solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / .5); pointer-events: auto; cursor: move; z-index: 9; background: radial-gradient(circle, var(--ui-sel) 0 22%, transparent 24%), linear-gradient(#fff, #fff) center / 100% 1px no-repeat, linear-gradient(#fff, #fff) center / 1px 100% no-repeat; }
 .maniglia.n, .maniglia.s { cursor: ns-resize; border-radius: 99px; } .maniglia.e, .maniglia.w { cursor: ew-resize; border-radius: 99px; }
 .guida { position: absolute; z-index: 7; background: #ff3d7f; pointer-events: none; }
 .guida-misura { position: absolute; z-index: 8; transform: translateX(-50%); background: #ff3d7f; color: #fff; font: 600 12px/1.2 var(--ui-font, system-ui); white-space: nowrap; pointer-events: none; }
@@ -1403,14 +1404,30 @@ function animaElemento(el, opz) {
     if (pts[0].t > t0) pts.unshift({ t: t0 });
     if (pts.length === 1) pts.push({ ...pts[0], t: pts[0].t + 1 });
     const t1 = pts[pts.length - 1].t, tot = Math.max(1, t1 - t0);
-    const kf = pts.map(q => ({
-      offset: (q.t - t0) / tot,
-      transform: 'translate(' + (q.dx || 0) + 'px,' + (q.dy || 0) + 'px) rotate(' + (q.rot || 0) + 'deg) scale(' + (q.scala == null ? 1 : q.scala) + ')',
-      opacity: q.opacita == null ? base : q.opacita,
-      filter: 'blur(' + (q.sfoca || 0) + 'px)',
-      easing: easing(q.curva),
-    }));
+    // oltre a spostamento, scala, rotazione, opacità e sfocatura: scala X e Y separate, inclinazione, colore, angoli,
+    // «rivela» (tendina o iride animata) e «tratto» (inizio e fine della linea di tracciati e icone, il trim path)
+    const forma = el.classList.contains('forma'), riv = d.rivelaDa || 'sinistra';
+    const clipRiv = v => { const c = 100 - Math.max(0, Math.min(100, v)); return riv === 'cerchio' ? 'circle(' + (Math.max(0, Math.min(100, v)) * .75).toFixed(1) + '% at 50% 50%)' : riv === 'centro' ? 'inset(0 ' + (c / 2) + '% 0 ' + (c / 2) + '%)' : 'inset(' + (riv === 'basso' ? c : 0) + '% ' + (riv === 'sinistra' ? c : 0) + '% ' + (riv === 'alto' ? c : 0) + '% ' + (riv === 'destra' ? c : 0) + '%)'; };
+    const kf = pts.map(q => {
+      const sc = q.scala == null ? 1 : q.scala, k = {
+        offset: (q.t - t0) / tot,
+        transform: 'translate(' + (q.dx || 0) + 'px,' + (q.dy || 0) + 'px) rotate(' + (q.rot || 0) + 'deg)' + (q.incl ? ' skewX(' + q.incl + 'deg)' : '') + ' scale(' + (sc * (q.sx == null ? 1 : q.sx)) + ',' + (sc * (q.sy == null ? 1 : q.sy)) + ')',
+        opacity: q.opacita == null ? base : q.opacita,
+        filter: 'blur(' + (q.sfoca || 0) + 'px)',
+        easing: easing(q.curva),
+      };
+      if (q.colore) k[forma ? 'backgroundColor' : 'color'] = q.colore;
+      if (q.raggio != null) k.borderRadius = q.raggio + 'px';
+      if (q.rivela != null) k.clipPath = clipRiv(q.rivela);
+      return k;
+    });
     p(el, kf, { duration: tot, delay: t0, fill: 'forwards' });
+    if (pts.some(q => q.tratto)) {
+      const linee = [...el.querySelectorAll('path, line, polyline, polygon, circle, ellipse, rect')].filter(x => !x.closest('defs, clipPath, mask'));
+      const kt = pts.map(q => { const tr = q.tratto || { i: 0, f: 100 }, i = Math.max(0, Math.min(100, tr.i || 0)) / 100, f = Math.max(0, Math.min(100, tr.f == null ? 100 : tr.f)) / 100;
+        return { offset: (q.t - t0) / tot, strokeDasharray: Math.max(0, f - i).toFixed(4) + ' 2', strokeDashoffset: (-i).toFixed(4), easing: easing(q.curva) }; });
+      for (const l of linee) { l.setAttribute('pathLength', '1'); p(l, kt, { duration: tot, delay: t0, fill: 'forwards' }); }
+    }
   }
 
   // percorso disegnato a mano
@@ -2746,9 +2763,27 @@ function ombreTesto(o) {
   if (o.tipo === '3d') out.push((dx * n * 1.4).toFixed(1) + 'px ' + (dy * n * 1.4).toFixed(1) + 'px ' + n + 'px rgb(0 0 0 / .35)');
   return out;
 }
+/* maschere (track matte): una forma con «ritaglia» contiene i suoi figli (el.genitore), che si vedono solo dentro di lei
+   e la seguono nei suoi movimenti. Nel DOM i figli stanno dentro il nodo della forma, con posizioni relative. */
+let slideRender = null;
+const slideRif = () => slideRender || slideCorr();
+function genitoreMaschera(el) {
+  if (!el || !el.genitore) return null;
+  const s = slideRif(), g = s && (s.elementi || []).find(e => e.id === el.genitore);
+  return g && g.ritaglia && g.tipo === 'forma' ? g : null;
+}
+function annidaMaschere(radice, slide, suffisso = '') {
+  for (const el of slide.elementi || []) {
+    const g = genitoreMaschera(el); if (!g) continue;
+    const n = radice.querySelector('#' + CSS.escape(slide.id + '__' + el.id + suffisso)), pa = radice.querySelector('#' + CSS.escape(slide.id + '__' + g.id + suffisso));
+    if (n && pa && !n.contains(pa)) pa.append(n);
+  }
+}
 function cssProps(el) {
-  const p = [['left', el.x + 'px'], ['top', el.y + 'px'], ['width', el.w + 'px'], ['height', el.h + 'px']];
+  const gm = genitoreMaschera(el);
+  const p = [['left', el.x - (gm ? gm.x : 0) + 'px'], ['top', el.y - (gm ? gm.y : 0) + 'px'], ['width', el.w + 'px'], ['height', el.h + 'px']];
   if (el.rot) p.push(['rotate', el.rot + 'deg']);
+  if (el.ancora && (el.ancora.x !== 50 || el.ancora.y !== 50)) p.push(['transform-origin', (+el.ancora.x).toFixed(1) + '% ' + (+el.ancora.y).toFixed(1) + '%']);   // punto di ancoraggio: centro di rotazione e scala
   if (el.z) { const f = (el.z * -0.06).toFixed(2); p.push(['translate', 'calc(var(--mx, 0) * ' + f + 'px) calc(var(--my, 0) * ' + f + 'px) ' + el.z + 'px']); }
   if (el.opacita != null && el.opacita < 1) p.push(['opacity', el.opacita]);
   const sf = el.sfumatura && el.sfumatura.on ? el.sfumatura : null;
@@ -2790,6 +2825,7 @@ function cssProps(el) {
   if (el.ombra) p.push(['box-shadow', '0 30px 70px rgb(0 0 0 / .35)']);
   if (el.neon > 0) p.push(...cssNeon(el));
   if (conVetro(el)) cssVetro(el, p);
+  if (el.ritaglia && el.tipo === 'forma') { p.push(['overflow', 'hidden']); if (!el.mostraForma) p.push(['background', 'transparent'], ['border-color', 'transparent'], ['box-shadow', 'none']); }
   if (el.tipo === 'testo') {
     const ct = el.contorno && +el.contorno.spessore > 0 ? el.contorno : null;
     if (ct) {
@@ -2876,7 +2912,11 @@ function attrsEl(el) {
   if (modo) { o.testo = modo; if (a.sfalsa) o.sfalsa = a.sfalsa; if (a.ordine && a.ordine !== 'normale') o.ordine = a.ordine; }
   if (a.passo) o.passo = a.passo;
   if (a.loop && a.loop.tipo && a.loop.tipo !== 'nessuno') { o.loop = a.loop.tipo; o.loopDur = a.loop.durata || 3; if (a.loop.intensita) o.loopInt = a.loop.intensita; }
-  if (a.fotogrammi && a.fotogrammi.length) o.fotogrammi = JSON.stringify(a.fotogrammi);
+  if (a.fotogrammi && a.fotogrammi.length) {
+    // i colori dei fotogrammi si scrivono già risolti (le animazioni del browser non sanno interpolare var(--colore))
+    o.fotogrammi = JSON.stringify(a.fotogrammi.map(f => f.colore ? { ...f, colore: TOKEN.includes(f.colore) ? tema()[f.colore] : f.colore } : f));
+    if (a.rivelaDa) o.rivelaDa = a.rivelaDa;
+  }
   if (a.percorso && a.percorso.p && a.percorso.p.length > 1) o.percorso = JSON.stringify(a.percorso);
   if (a.clic && a.clic.azione && a.clic.azione !== 'nessuna') o.clic = a.clic.azione + (a.clic.valore ? ':' + a.clic.valore : '');
   if (a.audio) o.audio = a.audio;
@@ -2982,6 +3022,7 @@ function nodoPalco(slide, opz) {
   if (sst) { p.style.backgroundImage = sst.img; p.style.backgroundSize = sst.dim; }
   const sfa = htmlSfondo(slide);
   if (sfa) p.insertAdjacentHTML('afterbegin', sfa);
+  const prima = slideRender; slideRender = slide;
   for (const el of elementiResi(slide)) {
     if (el.nascosto && opz && opz.mini) continue;
     const n = nodoEl(el, opz);
@@ -2989,6 +3030,8 @@ function nodoPalco(slide, opz) {
     n.id = slide.id + '__' + el.id + (opz && opz.mini ? '--mini' : '');
     p.append(n);
   }
+  annidaMaschere(p, slide, opz && opz.mini ? '--mini' : '');
+  slideRender = prima;
   return p;
 }
 
@@ -3043,6 +3086,7 @@ function genera(perMostrare = false, dati = null) {
       (s.note ? ' data-note="' + esc(s.note) + '"' : '') + (tr.tipo === 'magic' && tr.lettere ? ' data-lettere="1"' : '') + (doc.studio === 'movimento' && !genera.noTempo ? ' data-tempo="' + (s.durata || 6000) + '"' : '') + '>');
     const sfa = htmlSfondo(s);
     if (sfa) html.push('    ' + sfa);
+    slideRender = s;
     for (const el of elementiResi(s)) {
       if (el.nascosto) continue;
       const dom = s.id + '__' + el.id;
@@ -3063,9 +3107,17 @@ function genera(perMostrare = false, dati = null) {
       html.push('    <div class="el ' + el.tipo + (el.tipo === 'tabella' && el.zebra !== false ? ' zebra' : '') + '" id="' + dom + '"' + attr + '>' + dentro + '</div>');
     }
     html.push('  </section>');
+    slideRender = null;
   });
   if (doc.tela) html.push('</div>');
   html.push('</main>');
+  // figli delle maschere dentro il nodo della forma (le loro posizioni sono già relative)
+  if (doc.slide.some(s => (s.elementi || []).some(e => e.genitore && (s.elementi || []).some(g => g.id === e.genitore && g.ritaglia)))) {
+    const tpl = document.createElement('template'); tpl.innerHTML = html.join('\n');
+    for (const s of doc.slide) { slideRender = s; annidaMaschere(tpl.content, s); }
+    slideRender = null;
+    html.length = 0; html.push(tpl.innerHTML);
+  }
   if (doc.cssExtra) css.push('/* CSS personalizzato */', doc.cssExtra);
   const js = $('#motore').textContent.trim() + '\n\nwindow.deck = new Regista();' + (doc.jsExtra ? '\n\n/* JavaScript personalizzato */\ntry {\n' + doc.jsExtra + '\n} catch (e) { console.error(e); }' : '');
   return { html: html.join('\n'), css: css.join('\n'), js };
@@ -3893,6 +3945,12 @@ function disegnaSelezione() {
     Object.assign(h.style, { width: m + 'px', height: m + 'px', borderWidth: 1.5 / k + 'px' });
     box.append(h);
   }
+  if (studio() === 'movimento' || (el.ancora && (el.ancora.x !== 50 || el.ancora.y !== 50))) {
+    const an = el.ancora || { x: 50, y: 50 }, mk = document.createElement('div'), r = 14 / k;
+    mk.className = 'ancora-mk'; mk.title = 'Punto di ancoraggio: trascina (⇧ per agganciare a centro e bordi)';
+    Object.assign(mk.style, { left: an.x + '%', top: an.y + '%', width: 2 * r + 'px', height: 2 * r + 'px', marginLeft: -r + 'px', marginTop: -r + 'px', borderWidth: 1.5 / k + 'px' });
+    box.append(mk);
+  }
   p.append(box);
   posizionaSelezione();
   disegnaMinibarra();
@@ -3909,6 +3967,7 @@ function posizionaSelezione() {
     n: [el.w / 2 - lu / 2, -sp / 2, lu, sp], s: [el.w / 2 - lu / 2, el.h - sp / 2, lu, sp], w: [-sp / 2, el.h / 2 - lu / 2, sp, lu], e: [el.w - sp / 2, el.h / 2 - lu / 2, sp, lu] };
   const piccolo = Math.min(el.w, el.h) * k < 48;
   for (const h of box.children) {
+    if (!h.dataset.maniglia) continue;   // il mirino del punto di ancoraggio si posiziona da solo in %
     const d = h.dataset.maniglia, [x, y, w, hh] = pos[d];
     h.style.left = x - 2 / k + 'px'; h.style.top = y - 2 / k + 'px';
     if (w) { h.style.width = w + 'px'; h.style.height = hh + 'px'; h.hidden = piccolo; }
@@ -4360,6 +4419,7 @@ function pannelloMulti() {
       '<div class="pulsanti" style="margin-top:6px"><button data-al="dO"' + (els.length < 3 ? ' disabled' : '') + '>Distribuisci ↔</button><button data-al="dV"' + (els.length < 3 ? ' disabled' : '') + '>Distribuisci ↕</button></div>' +
       '<div class="pulsanti" style="margin-top:6px"><button data-al="lw">Stessa larghezza</button><button data-al="lh">Stessa altezza</button></div>' +
       '<p class="nota">Il riferimento è l\'ultimo elemento cliccato per le misure, il riquadro di tutti per gli allineamenti.</p>') +
+    (elsSel().some(e => e.tipo === 'forma') ? sezione('Maschera', '<div class="pulsanti"><button data-az="mettiInMaschera">Metti nella maschera</button><button data-az="togliDaMaschera">Togli dalla maschera</button></div><p class="nota">La forma più in alto della selezione diventa la maschera: gli altri elementi si vedono solo dentro di lei.</p>') : '') +
     sezione('Disponi in griglia', '<div class="quattro"><label>Colonne<input type="number" id="grCol" value="' + grigliaOpz.col + '" min="1" max="8"></label><label>Spazio px<input type="number" id="grGap" value="' + grigliaOpz.gap + '" min="0" step="4"></label></div>' +
       '<div class="pulsanti" style="margin-top:6px"><button data-az="disponiGriglia">Disponi</button></div>' +
       '<p class="nota">Mette gli elementi selezionati in righe e colonne della stessa larghezza, dentro lo spazio che occupano ora (o tutta la pagina con «Tutta la larghezza»). Quello che sta sopra ognuno (testi su una scheda) si sposta con lui. Utile per sistemare il tablet (2 colonne) e il telefono (1).</p>' +
@@ -4431,6 +4491,7 @@ function disegnaPannello() {
   if (filtro) pn.querySelectorAll('.sezione').forEach(x => { if (!filtro(x.dataset.sez || '')) x.remove(); });
   pn.scrollTop = scroll;
   if (pn.querySelector('#curvaEd')) disegnaCurva();
+  if (pn.querySelector('#curvaFg')) disegnaCurvaFg();
   if (pn.querySelector('#mappa')) disegnaMappa();
 }
 function nomeEl(el) {
@@ -4473,6 +4534,9 @@ function pannelloStile(el) {
         : '<div class="quattro">' + num('raggio', el.raggio || 0, 'Angoli') + num('bordo', el.bordo || 0, 'Bordo') + '</div>') +
       riga('Col. bordo', campoColore('coloreBordo', el.coloreBordo || 'testo')) +
       (POLIGONI[el.forma] ? '<p class="nota">Nelle forme poligonali il bordo viene ritagliato dalla forma.</p>' : ''));
+    h += sezione('Maschera', '<label style="display:flex;gap:8px;color:var(--ui-debole);margin-bottom:4px"><input type="checkbox" data-k="ritaglia"' + (el.ritaglia ? ' checked' : '') + '> Ritaglia i suoi figli (track matte)</label>' +
+      (el.ritaglia ? '<label style="display:flex;gap:8px;color:var(--ui-debole);margin-bottom:6px"><input type="checkbox" data-k="mostraForma"' + (el.mostraForma ? ' checked' : '') + '> Mostra anche la forma</label>' +
+        '<p class="nota">Figli: ' + (slideCorr().elementi.filter(e => e.genitore === el.id).map(e => esc(e.nome || e.id)).join(', ') || 'nessuno') + '. Per mettere elementi dentro: selezionali insieme alla forma e premi «Metti nella maschera» (o scegli il genitore in Anima). Si vedono solo dentro la forma e la seguono quando si muove: per una scritta che sale dentro una finestra ferma, anima la scritta e lascia ferma la forma.</p>' : ''));
     h += sezioneSfumatura(el);
   } else if (el.tipo === 'video') {
     const r = el.src && el.src.startsWith('asset:') ? RISORSE.get(el.src.slice(6)) : null;
@@ -4663,9 +4727,15 @@ function pannelloAnima(el) {
       fgCampo(i, 't', f.t, 'Tempo ms', 'step="50" min="0"') + fgCampo(i, 'dx', f.dx || 0, 'Sposta X') + fgCampo(i, 'dy', f.dy || 0, 'Sposta Y') +
       fgCampo(i, 'scala', f.scala == null ? 1 : f.scala, 'Scala', 'step="0.05"') + fgCampo(i, 'rot', f.rot || 0, 'Ruota °') + fgCampo(i, 'sfoca', f.sfoca || 0, 'Sfoca px', 'min="0"') +
       fgCampo(i, 'opacita', f.opacita == null ? '' : f.opacita, 'Opacità', 'step="0.05" min="0" max="1" placeholder="—"') +
+      (selFg === i ? fgAvanzati(el, f, i) : '<button class="fg-piu" data-fgapri="' + i + '" style="grid-column:span 2">Altre proprietà, curva…</button>') +
       '<label style="grid-column:span 2">Curva verso qui<select data-fgk="curva" data-fgi="' + i + '">' + opzioni({ '': 'Morbida', dolce: 'Dolce', lineare: 'Lineare', accelera: 'Accelera', 'molla:160:12': 'Molla', rimbalzo: 'Rimbalzo', elastica: 'Elastica' }, f.curva || '') + '</select></label>' +
       '</div></div>').join('') + '</div>' +
     '<div class="pulsanti" style="margin-top:8px"><button data-az="aggiungiFg">+ Fotogramma alla testina</button></div>');
+  const an = el.ancora || { x: 50, y: 50 };
+  h += sezione('Punto di ancoraggio', '<div style="display:flex;gap:12px;align-items:center"><div class="griglia-ancora" style="display:grid;grid-template-columns:repeat(3,18px);gap:4px">' +
+      [0, 50, 100].flatMap(y => [0, 50, 100].map(x => '<button data-ancora="' + x + ',' + y + '" title="' + x + '% · ' + y + '%" style="width:18px;height:18px;padding:0;border-radius:50%;' + (an.x === x && an.y === y ? 'background:var(--ui-sel);border-color:var(--ui-sel)' : '') + '"></button>')).join('') +
+      '</div><div class="quattro" style="flex:1"><label>X %<input type="number" data-anc="x" value="' + an.x + '" step="1"></label><label>Y %<input type="number" data-anc="y" value="' + an.y + '" step="1"></label></div></div>' +
+    '<p class="nota">Il punto attorno a cui l\'elemento ruota e si ingrandisce (anche nei fotogrammi). Sul palco è il mirino ⊕: trascinalo. Fuori dall\'elemento va bene: per esempio la spalla per un braccio.</p>');
   h += sezione('Interazione e reattività', riga('Al clic', '<select data-clic="azione">' + opzioni(AZIONI_CLIC, cl.azione || 'nessuna') + '</select>') +
     (cl.azione === 'pagina' ? riga('Pagina', '<select data-clic="valore">' + opzioni(Object.fromEntries(((arch().sito || {}).pagine || [{ slug: 'index', nome: 'Home' }]).map(p => [p.slug, p.nome])), cl.valore || 'index') + '</select>') : '') +
     (['vai', 'link', 'email', 'tel'].includes(cl.azione) ? riga({ vai: studio() === 'sito' ? 'Sezione n°' : 'Slide n°', link: 'Indirizzo', email: 'Email', tel: 'Numero' }[cl.azione], '<input data-clic="valore" value="' + esc(cl.valore || '') + '" placeholder="' + ({ vai: '1', link: 'https://…', email: 'nome@esempio.it', tel: '+39 …' }[cl.azione]) + '">') : '') +
@@ -4686,6 +4756,32 @@ function pannelloAnima(el) {
   h += sezione('Magic Move', riga('Nome', '<input data-nome value="' + esc(el.nome || el.id) + '">') +
     '<p class="nota">Lo stesso nome nella slide successiva + transizione Magic Move = l\'elemento si trasforma tra le due slide. Il modo più semplice: duplica la slide e modifica la copia.</p>');
   return h;
+}
+// proprietà avanzate del fotogramma selezionato: scala X/Y, inclinazione, colore, angoli, rivela, tratto e curva disegnata
+function fgAvanzati(el, f, i) {
+  const vuoto = (v, d) => v == null ? '' : v, a = el.anim || {}, cb = typeof f.curva === 'string' && f.curva.startsWith('cb:');
+  return fgCampo(i, 'sx', vuoto(f.sx), 'Scala X', 'step="0.05" placeholder="1"') + fgCampo(i, 'sy', vuoto(f.sy), 'Scala Y', 'step="0.05" placeholder="1"') +
+    fgCampo(i, 'incl', vuoto(f.incl), 'Inclina °', 'placeholder="0"') +
+    (el.tipo === 'forma' || el.tipo === 'testo' ? fgCampo(i, 'raggio', vuoto(f.raggio), 'Angoli px', 'min="0" placeholder="—"') : '') +
+    '<label style="grid-column:span 2">Colore ' + (el.tipo === 'forma' ? 'del riempimento' : 'del testo e dei tratti') + '<span style="display:flex;gap:6px;align-items:center"><input type="color" data-fgk="colore" data-fgi="' + i + '" value="' + valoreColore(f.colore || (el.tipo === 'forma' ? el.fondo : el.colore) || 'accento') + '">' + (f.colore ? '<button data-fgk-via="colore" data-fgi="' + i + '" title="Non animare il colore">✕</button>' : '<span class="nota" style="margin:0">non animato</span>') + '</span></label>' +
+    fgCampo(i, 'rivela', vuoto(f.rivela), 'Rivela %', 'min="0" max="100" placeholder="—"') +
+    '<label>Da<select data-fgdir>' + opzioni({ sinistra: 'Sinistra →', destra: '← Destra', alto: 'Alto ↓', basso: 'Basso ↑', centro: 'Dal centro', cerchio: 'Cerchio (iride)' }, a.rivelaDa || 'sinistra') + '</select></label>' +
+    (['tracciato', 'icona', 'connettore', 'forma'].includes(el.tipo) ? fgCampo(i, 'tratto.i', f.tratto ? f.tratto.i || 0 : '', 'Tratto da %', 'min="0" max="100" placeholder="0"') + fgCampo(i, 'tratto.f', f.tratto ? (f.tratto.f == null ? 100 : f.tratto.f) : '', 'Tratto a %', 'min="0" max="100" placeholder="100"') : '') +
+    '<label style="grid-column:span 2">Curva verso qui: ' + (cb ? 'disegnata' : 'trascina i punti per disegnarla') + '<svg class="curva-ed" id="curvaFg" data-fgi="' + i + '" viewBox="-10 -40 180 180"></svg></label>' +
+    '<p class="nota" style="grid-column:span 2;margin:0">I campi vuoti non si animano. «Rivela» è una tendina o un\'iride animata (0 = nascosto, 100 = tutto); «Tratto» accorcia la linea dei tracciati e delle icone (trim path).</p>';
+}
+function disegnaCurvaFg() {
+  const svg = $('#curvaFg'), el = elSel();
+  if (!svg || !el) return;
+  const f = (el.anim.fotogrammi || [])[+svg.dataset.fgi]; if (!f) return;
+  const X = x => x * 160, Y = y => (1 - y) * 100, e = easing(f.curva);
+  const m = e.match(/^cubic-bezier\(([^)]+)\)$/), cb = m ? m[1].split(',').map(Number) : [.2, .8, .2, 1];
+  let path = m ? 'M0 100 C' + X(cb[0]) + ' ' + Y(cb[1]) + ' ' + X(cb[2]) + ' ' + Y(cb[3]) + ' 160 0' : 'M0 100 L160 0';
+  if (!m && e.startsWith('linear(')) { const v = e.slice(7, -1).split(',').map(Number); path = 'M' + v.map((y, j) => X(j / (v.length - 1)).toFixed(1) + ' ' + Y(y).toFixed(1)).join(' L'); }
+  svg.innerHTML = '<rect x="0" y="0" width="160" height="100" fill="none" stroke="#2e2e35"/><line x1="0" y1="100" x2="160" y2="0" stroke="#2e2e35" stroke-dasharray="3 3"/><path d="' + path + '" fill="none" stroke="#f2a516" stroke-width="2.5"/>' +
+    '<line x1="0" y1="100" x2="' + X(cb[0]) + '" y2="' + Y(cb[1]) + '" stroke="#888"/><line x1="160" y1="0" x2="' + X(cb[2]) + '" y2="' + Y(cb[3]) + '" stroke="#888"/>' +
+    '<circle class="maniglia-c" data-cbf="0" cx="' + X(cb[0]) + '" cy="' + Y(cb[1]) + '" r="6" fill="#3b82f6"/><circle class="maniglia-c" data-cbf="1" cx="' + X(cb[2]) + '" cy="' + Y(cb[3]) + '" r="6" fill="#3b82f6"/>' +
+    '<text x="2" y="114" fill="#8f8b85" font-size="9">tempo →</text><text x="-8" y="-6" fill="#8f8b85" font-size="9">valore</text>';
 }
 function fgCampo(i, chiave, val, etichetta, extra = '') {
   return '<label>' + etichetta + '<input type="number" data-fgk="' + chiave + '" data-fgi="' + i + '" value="' + val + '" ' + extra + '></label>';
@@ -4822,14 +4918,29 @@ $('#pannello').addEventListener('pointerup', () => {
   const s2 = scrub; scrub = null;
   if (s2.mosso) s2.inp.dispatchEvent(new Event('change', { bubbles: true })); else s2.inp.focus();
 });
-let maniglaCurva = null;
+let maniglaCurva = null, manigliaFg = null;
 $('#pannello').addEventListener('pointerdown', e => {
+  const mf = e.target.closest('[data-cbf]');
+  if (mf) {
+    manigliaFg = +mf.dataset.cbf; prepara(); e.target.setPointerCapture(e.pointerId); e.preventDefault();
+    const f = elSel().anim.fotogrammi[+$('#curvaFg').dataset.fgi], m = easing(f.curva).match(/^cubic-bezier\(([^)]+)\)$/);
+    f.curva = 'cb:' + (m ? m[1].split(',').map(Number) : [.2, .8, .2, 1]).join(',');
+    return;
+  }
   const m = e.target.closest('[data-cb]');
   if (m) { maniglaCurva = +m.dataset.cb; prepara(); e.target.setPointerCapture(e.pointerId); e.preventDefault(); return; }
   const r = e.target.closest('#mappa [data-slide]');
   if (r) iniziaTrascinaMappa(e, +r.dataset.slide);
 });
 $('#pannello').addEventListener('pointermove', e => {
+  if (manigliaFg != null) {
+    const svg = $('#curvaFg'), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(svg.getScreenCTM().inverse()), f = elSel().anim.fotogrammi[+svg.dataset.fgi];
+    const cb = f.curva.slice(3).split(',').map(Number);
+    cb[manigliaFg * 2] = +Math.max(0, Math.min(1, q.x / 160)).toFixed(2); cb[manigliaFg * 2 + 1] = +Math.max(-0.6, Math.min(1.6, 1 - q.y / 100)).toFixed(2);
+    f.curva = 'cb:' + cb.join(',');
+    return disegnaCurvaFg();
+  }
   if (maniglaCurva == null) return;
   const svg = $('#curvaEd'), pt = svg.createSVGPoint();
   pt.x = e.clientX; pt.y = e.clientY;
@@ -4841,6 +4952,7 @@ $('#pannello').addEventListener('pointermove', e => {
   disegnaCurva();
 });
 $('#pannello').addEventListener('pointerup', () => {
+  if (manigliaFg != null) { manigliaFg = null; chiudi(); aggiornaElemento(); disegnaBasso(); return; }
   if (maniglaCurva == null) return;
   maniglaCurva = null;
   chiudi();
@@ -5007,6 +5119,12 @@ pn.addEventListener('click', e => {
   if (d) return disponi(d.dataset.disponi);
   const del = e.target.closest('[data-fgdel]');
   if (del) { const i = +del.dataset.fgdel; selFg = null; return cambia(() => { elSel().anim.fotogrammi.splice(i, 1); }); }
+  const ab = e.target.closest('[data-ancora]');
+  if (ab) { const [x, y] = ab.dataset.ancora.split(',').map(Number); return cambia(() => { elSel().ancora = { x, y }; }); }
+  const fa = e.target.closest('[data-fgapri]');
+  if (fa) { selFg = +fa.dataset.fgapri; vaiA(elSel().anim.fotogrammi[selFg].t); disegnaPannello(); disegnaBasso(); return; }
+  const fv = e.target.closest('[data-fgk-via]');
+  if (fv) return cambia(() => { delete elSel().anim.fotogrammi[+fv.dataset.fgi][fv.dataset.fgkVia]; });
   const fgb = e.target.closest('.fg[data-fg]');
   if (fgb && !e.target.closest('input,select')) { selFg = +fgb.dataset.fg; vaiA(elSel().anim.fotogrammi[selFg].t); disegnaPannello(); disegnaBasso(); }
 });
@@ -5067,9 +5185,13 @@ pn.addEventListener('input', e => {
   if (t.dataset.fgk && el) {
     const f = el.anim.fotogrammi[+t.dataset.fgi], ch = t.dataset.fgk;
     if (ch === 'curva') { if (t.value) f.curva = t.value; else delete f.curva; }
-    else if (ch === 'opacita' && t.value === '') delete f.opacita;
+    else if (ch === 'colore') f.colore = t.value;
+    else if (ch.startsWith('tratto.')) { f.tratto = { i: 0, f: 100, ...f.tratto }; if (t.value === '') { delete f.tratto; } else f.tratto[ch.slice(7)] = Math.max(0, Math.min(100, numero(t.value))); }
+    else if (['opacita', 'sx', 'sy', 'incl', 'raggio', 'rivela'].includes(ch) && t.value === '') delete f[ch];
     else f[ch] = numero(t.value);
   }
+  if (t.dataset.fgdir != null && el) el.anim = { ...el.anim, rivelaDa: t.value };
+  if (t.dataset.anc && el) el.ancora = { x: 50, y: 50, ...el.ancora, [t.dataset.anc]: numero(t.value) };
   if (t.dataset.clic && el) { el.anim = { ...el.anim, clic: { ...(el.anim && el.anim.clic), [t.dataset.clic]: t.value } }; if (t.dataset.clic === 'azione' && t.value === 'pagina' && !el.anim.clic.valore) el.anim.clic.valore = 'index'; }
   if (t.dataset.slm != null && t.type === 'checkbox') slideCorr().senzaMaster = !t.checked;
   if (t.dataset.texes != null && el && t.value) { el.tex = t.value; aggiornaFormula(el.tex); }
@@ -6932,6 +7054,14 @@ const AZIONI = {
   esportaVideo: () => apriEsportaVideo(),
   stampaPdf: () => apriEsportaPdf(),
   creaMenuLibero: () => creaMenuLibero(),
+  mettiInMaschera: () => {
+    const s = slideCorr(), els = elsSel(), forme = els.filter(e => e.tipo === 'forma');
+    if (!forme.length || els.length < 2) return avviso('Seleziona una forma e gli elementi da mettere dentro');
+    const m = forme.sort((a, b) => s.elementi.indexOf(b) - s.elementi.indexOf(a))[0];
+    cambia(() => { m.ritaglia = true; for (const e of els) if (e !== m) e.genitore = m.id; });
+    avviso('«' + (m.nome || m.id) + '» è la maschera: ' + (els.length - 1) + ' elementi si vedono solo dentro di lei');
+  },
+  togliDaMaschera: () => cambia(() => { for (const e of elsSel()) { if (genitoreMaschera(e)) delete e.genitore; } }),
   modulo: () => aggiungi({ tipo: 'modulo', campi: ['nome', 'email', 'messaggio'], servizio: 'formspree', x: Math.round(LW() / 2 - 320), y: Math.round((studio() === 'sito' ? topFascia(fasciaSel) + altF(fasce()[fasciaSel], telOn()) / 2 : LH() / 2) - 260), w: 640, h: 520, dim: 22, anim: { entrata: 'sale', durata: 800 } }),
   mappa: () => {
     const ind = prompt('Indirizzo o luogo da mostrare sulla mappa (es. «Via Nizza 8, Imperia»):', '');
@@ -7244,6 +7374,24 @@ function muoviInquadra(e) {
   g.mosso = true;
   aggiornaInquadraVivo(el);
 }
+// trascina il punto di ancoraggio: coordinate del palco riportate nel sistema (ruotato) dell'elemento, in %
+document.addEventListener('pointerdown', e => {
+  const mk = e.target.closest && e.target.closest('.ancora-mk');
+  if (!mk) return;
+  e.stopPropagation(); e.preventDefault();
+  const el = elSel(); if (!el) return;
+  prepara();
+  const muovi = ev => {
+    const q = puntoPalco(ev), cx = el.x + el.w / 2, cy = el.y + el.h / 2, a = -(el.rot || 0) * Math.PI / 180;
+    const lx = (q.x - cx) * Math.cos(a) - (q.y - cy) * Math.sin(a), ly = (q.x - cx) * Math.sin(a) + (q.y - cy) * Math.cos(a);
+    let x = (lx / el.w + .5) * 100, y = (ly / el.h + .5) * 100;
+    if (ev.shiftKey) { x = Math.round(x / 50) * 50; y = Math.round(y / 50) * 50; }
+    el.ancora = { x: Math.round(x), y: Math.round(y) };
+    mk.style.left = el.ancora.x + '%'; mk.style.top = el.ancora.y + '%';
+  };
+  const fine = () => { removeEventListener('pointermove', muovi); removeEventListener('pointerup', fine); chiudi(); aggiornaElemento(); disegnaPannello(); };
+  addEventListener('pointermove', muovi); addEventListener('pointerup', fine);
+}, true);
 function puntoPalco(e) {
   const p = $('#palcoEd'), r = $('#scena').getBoundingClientRect();
   return { x: (e.clientX - r.left - +p.dataset.ox) / k, y: (e.clientY - r.top - +p.dataset.oy) / k };
