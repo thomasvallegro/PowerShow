@@ -126,6 +126,10 @@ Copia separata per le funzioni grandi in sviluppo: lo Studio in /studio resta in
 - **Movimento · cartooning**: c'è un nuovo elemento **Disegno** (Forma → «Disegno» o ⌘K) per l'animazione fotogramma per fotogramma. Si disegna a mano con pennello (colore, spessore) e gomma, e con **onion skin** (il fotogramma precedente in rosso, il successivo in verde). Si possono aggiungere, duplicare, riordinare ed eliminare fotogrammi, e scegliere fotogrammi al secondo e ciclo. Anche le **immagini** (PNG da Procreate o Affinity) possono diventare fotogrammi. **Scambio di disegni**: «Mostra il n° X dalla testina» scrive un fotogramma chiave che sceglie quale disegno si vede (bocche, occhi, mani). **Lip sync da audio**: il volume della voce sceglie la bocca 12 volte al secondo e l'audio entra nella composizione. Va a volume, non legge le sillabe.
 - **Movimento · deformazione con spilli** (Anima › Deformazione con spilli, su foto, PNG e disegni animati): con 📍 Spilli un clic mette uno spillo, trascinarlo alla testina scrive un fotogramma chiave e ⌥ clic lo toglie. La figura si piega attorno agli spilli fermi con i «moving least squares» rigidi (griglia di 14×14 celle, disegnata su una tela) e può uscire dal riquadro. Le curve sono quelle dei fotogrammi chiave.
 
+## Esempi
+
+- `esempi/Computer_Networks_and_the_Internet.json` — ricostruzione in PowerShow del deck HTML «Computer Networks & the Internet» (31 slide, tema «Neon Network»: Unbounded, Outfit, JetBrains Mono). Si apre con **Apri progetto** in Studio o Studio beta. Usa CSS e JavaScript personalizzati per la rete di particelle delle slide di apertura e per il clic sulle risposte del quiz.
+
 ## Comandi
 
 | Editor | | Presentazione | |
