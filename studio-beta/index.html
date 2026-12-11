@@ -514,6 +514,8 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 .pagine-sito button { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--ui-linea); background: var(--ui-campo); color: var(--ui-testo); font: 500 12px var(--ui-font); }
 details.fondo-fascia { margin: 4px 0 10px; }
 details.fondo-fascia > summary { cursor: pointer; color: var(--ui-debole); font-size: 12px; margin-bottom: 6px; }
+.palco .el.sequenza { overflow: hidden; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--studio) 10%, transparent) 0 12px, transparent 12px 24px); }
+.palco .el.sequenza .seq-badge { position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font: 600 18px system-ui, sans-serif; }
 .modelli-sez .cella { gap: 4px; }
 .modelli-sez .ms-ic { font-size: 22px; line-height: 1; }
 .pagine-sito button.pag-master { border-style: dashed; }
@@ -714,7 +716,7 @@ details.fondo-fascia > summary { cursor: pointer; color: var(--ui-debole); font-
 
 <div class="menu griglia-menu" id="menuInserisci" hidden>
   <div class="gm-tit" id="gmForme">Forme</div><div class="gm-griglia"><button class="cella" data-az="rett"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v12H4z"/></svg><span>Rettangolo</span></button><button class="cella" data-az="cerchio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16"/></svg><span>Cerchio</span></button><button class="cella" data-az="triangolo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/></svg><span>Triangolo</span></button><button class="cella" data-az="stella"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Stella</span></button><button class="cella" data-az="freccia"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h11V6l7 6-7 6v-4H3z"/></svg><span>Freccia</span></button><button class="cella" data-az="esagono"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8l4 8-4 8H8l-4-8z"/></svg><span>Esagono</span></button><button class="cella" data-az="rombo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 9-9 9-9-9z"/></svg><span>Rombo</span></button><button class="cella" data-az="fumetto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v10H10l-4 4v-4H4z"/></svg><span>Fumetto</span></button><button class="cella" data-az="pillola"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7"/></svg><span>Pillola</span></button><button class="cella" data-az="vetroPannello" title="Pannello di vetro liquido: sfoca e deforma ciò che sta dietro"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="5"/><path d="M6.5 9.5c1-1.2 2.4-1.8 4-1.8"/></svg>Vetro</button><button class="cella" data-az="cel" title="Disegno animato: fotogrammi disegnati a mano, onion skin, lip sync"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="13" rx="2"/><path d="M8 5V3h13v13h-2"/><path d="M6.5 14.5c1.5-3 3-4 5-3.5"/></svg>Disegno</button><button class="cella" data-az="linea"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L20 4"/></svg><span>Linea</span></button><button class="cella" data-az="penna"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/></svg><span>Disegna</span></button></div>
-  <div class="gm-tit" id="gmMedia">Media e dati</div><div class="gm-griglia"><button class="cella" data-az="immagine"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 18l6-6 4 4 3-3 4 4"/></svg><span>Immagine</span></button><button class="cella" data-az="cercaFoto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5"/></svg><span>Cerca foto</span></button><button class="cella" data-az="segnaposto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 8V4M12 9v6M9 12h6"/></svg><span>Riquadro foto</span></button><button class="cella" data-az="video"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg><span>Video</span></button><button class="cella" data-az="videoUrl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>Video da link</span></button><button class="cella" data-az="audio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></svg><span>Audio</span></button><button class="cella" data-az="pdf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg><span>PDF</span></button><button class="cella" data-az="incorpora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span>Incorpora</span></button><button class="cella" data-az="mappa" title="Mappa da un indirizzo (Google Maps, senza chiavi)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Mappa</button><button class="cella" data-az="modulo" title="Modulo di contatto (Formspree, Netlify o email)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h4"/></svg>Modulo</button><button class="cella" data-az="emoji"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8.5 14.5c1.8 2 5.2 2 7 0M9 9.5h.01M15 9.5h.01"/></svg><span>Emoji</span></button><button class="cella" data-az="icona"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Icona</span></button><button class="cella" data-az="formula"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 4H7l6 8-6 8h10"/></svg><span>Formula</span></button><button class="cella" data-az="collega"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h5v5H3zM16 14h5v5h-5zM8 7.5c6 0 4 9 8 9M13 14l3 2.5-3 2"/></svg><span>Freccia tra due</span></button><button class="cella" data-az="grafico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Grafico</span></button><button class="cella" data-az="tabella"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M9 10v9"/></svg><span>Tabella</span></button></div>
+  <div class="gm-tit" id="gmMedia">Media e dati</div><div class="gm-griglia"><button class="cella" data-az="sequenza" data-studi="sito" title="Fotogrammi che avanzano con lo scroll (GSAP ScrollTrigger)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4"/></svg><span>Sequenza scroll</span></button><button class="cella" data-az="immagine"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 18l6-6 4 4 3-3 4 4"/></svg><span>Immagine</span></button><button class="cella" data-az="cercaFoto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M16 16l5 5"/></svg><span>Cerca foto</span></button><button class="cella" data-az="segnaposto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 8V4M12 9v6M9 12h6"/></svg><span>Riquadro foto</span></button><button class="cella" data-az="video"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h13v12H3zM16 10l5-3v10l-5-3"/></svg><span>Video</span></button><button class="cella" data-az="videoUrl"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>Video da link</span></button><button class="cella" data-az="audio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6"/></svg><span>Audio</span></button><button class="cella" data-az="pdf"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h4"/></svg><span>PDF</span></button><button class="cella" data-az="incorpora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg><span>Incorpora</span></button><button class="cella" data-az="mappa" title="Mappa da un indirizzo (Google Maps, senza chiavi)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.4-6-10a6 6 0 0 1 12 0c0 4.6-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Mappa</button><button class="cella" data-az="modulo" title="Modulo di contatto (Formspree, Netlify o email)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 12.5h8M8 16h4"/></svg>Modulo</button><button class="cella" data-az="emoji"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M8.5 14.5c1.8 2 5.2 2 7 0M9 9.5h.01M15 9.5h.01"/></svg><span>Emoji</span></button><button class="cella" data-az="icona"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Icona</span></button><button class="cella" data-az="formula"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 4H7l6 8-6 8h10"/></svg><span>Formula</span></button><button class="cella" data-az="collega"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h5v5H3zM16 14h5v5h-5zM8 7.5c6 0 4 9 8 9M13 14l3 2.5-3 2"/></svg><span>Freccia tra due</span></button><button class="cella" data-az="grafico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Grafico</span></button><button class="cella" data-az="tabella"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M9 10v9"/></svg><span>Tabella</span></button></div>
 </div>
 <div class="menu" id="menuVista" hidden></div>
 <div class="demo-velo inizio-velo" id="inizio" hidden role="dialog" aria-modal="true" aria-labelledby="inizioTit">
@@ -3178,6 +3180,16 @@ function nodoEl(el, opz) {
   for (const [k, v] of cssProps(el)) d.style.setProperty(k, v);
   if (el.tipo === 'testo') d.innerHTML = contenutoTesto(el);
   if (el.tipo === 'tabella') d.innerHTML = htmlTabella(el);
+  if (el.tipo === 'sequenza') {
+    const fr = el.fotogrammi || [], vis = Math.round(LW() * .5625);
+    if (!fr.length) d.innerHTML = '<div class="ph">🎞 Sequenza di immagini con lo scroll<br>Aggiungi i fotogrammi dal pannello</div>';
+    else {
+      const i = new Image(); i.src = srcDi(fr[Math.max(0, Math.min(fr.length - 1, el.anteprima || 0))]); i.alt = ''; i.draggable = false;
+      i.style.cssText = 'display:block;width:100%;height:' + Math.min(el.h, vis) + 'px;object-fit:' + (el.adatta || 'cover');
+      d.append(i);
+    }
+    d.insertAdjacentHTML('beforeend', '<span class="seq-badge">🎞 ' + fr.length + ' fotogrammi · ' + Math.max(0, el.h - vis) + ' px di scorrimento</span>');
+  }
   if (el.tipo === 'immagine') {
     if (!el.src) d.innerHTML = '<div class="ph">🖼 Trascina qui una foto<br>o doppio clic</div>';
     else { const i = new Image(); i.src = srcDi(el.src); i.alt = el.alt || ''; i.draggable = false; d.append(i); }
@@ -3302,6 +3314,8 @@ function genera(perMostrare = false, dati = null) {
       if (el.tipo === 'modulo') dentro = htmlModulo(el, perMostrare);
       if (el.tipo === 'disegni') dentro = htmlDisegni(el, dati, false, false, perMostrare);
       if (el.tipo === 'immagine') dentro = el.src ? '<img src="' + esc(risolvi(el.src, dati, perMostrare)) + '" alt="' + esc(el.alt || '') + '">' : '';
+      if (el.tipo === 'sequenza') dentro = '<canvas class="seq-tela" role="img" aria-label="' + esc(el.alt || 'Animazione che avanza con lo scorrimento') + '" data-adatta="' + (el.adatta || 'cover') + '"></canvas><script type="application/json" class="seq-dati">' +
+        JSON.stringify((el.fotogrammi || []).map(f => risolvi(f, dati, perMostrare))).replace(/</g, '\\u003c') + '<\/script>';
       if (['video', 'audio', 'incorpora', 'grafico', 'pdf'].includes(el.tipo)) dentro = htmlMedia(el.tipo === 'pdf' && el.copertina ? { ...el, copertina: risolvi(el.copertina, dati, perMostrare) } : el, risolvi(el.src, dati, perMostrare), false);
       html.push('    <div class="el ' + el.tipo + (el.tipo === 'tabella' && el.zebra !== false ? ' zebra' : '') + '" id="' + dom + '"' + attr + '>' + dentro + '</div>');
     }
@@ -4814,6 +4828,17 @@ function pannelloStile(el) {
       ((el.anim && (el.anim.fotogrammi || []).some(f => f.disegno != null)) ? '<div class="pulsanti"><button data-az="celTogliScambi">Togli gli scambi</button></div>' : '') +
       '<div class="pulsanti" style="margin-top:6px"><label class="btn-file" style="cursor:pointer;padding:4px 10px;border:1px solid var(--ui-linea);border-radius:6px">Lip sync da un audio…<input type="file" accept="audio/*" data-lipsync hidden></label></div>' +
       '<p class="nota">Disegna le bocche in ordine dalla più chiusa alla più aperta (2–6 fotogrammi): il volume della voce sceglie la bocca, 12 volte al secondo, e l\'audio viene aggiunto alla composizione. È un lip sync a volume, non legge le sillabe.</p>');
+  } else if (el.tipo === 'sequenza') {
+    const n = (el.fotogrammi || []).length, vis = Math.round(LW() * .5625);
+    h += sezione('Sequenza con lo scroll', '<p class="nota" style="margin-top:0"><b>' + n + ' fotogrammi.</b> Nel sito l\'immagine resta ferma a tutto schermo e i fotogrammi avanzano mentre scorri (GSAP ScrollTrigger). Più l\'elemento è alto, più è lento: ora ' + Math.max(0, el.h - vis) + ' px di scorrimento.</p>' +
+      '<div class="pulsanti"><label class="btn-file" style="cursor:pointer;padding:4px 10px;border:1px solid var(--ui-linea);border-radius:6px">Immagini…<input type="file" accept="image/*" multiple data-seqimg hidden></label>' +
+      '<label class="btn-file" style="cursor:pointer;padding:4px 10px;border:1px solid var(--ui-linea);border-radius:6px">Da un video…<input type="file" accept="video/*" data-seqvid hidden></label></div>' +
+      riga('Dal video', '<select data-seqn>' + opzioni({ 30: '30 fotogrammi', 60: '60 fotogrammi', 90: '90 fotogrammi', 120: '120 fotogrammi', 180: '180 fotogrammi' }, String(el.seqN || 90)) + '</select>') +
+      (n ? '<div class="riga"><span>Anteprima <span class="valore">' + ((el.anteprima || 0) + 1) + '/' + n + '</span></span><input type="range" data-k="anteprima" min="0" max="' + (n - 1) + '" value="' + (el.anteprima || 0) + '"></div>' : '') +
+      riga('Adatta', '<select data-k="adatta">' + opzioni({ cover: 'Riempi lo schermo (ritaglia)', contain: 'Intera' }, el.adatta || 'cover') + '</select>') +
+      riga('Alt', '<input data-k="alt" value="' + esc(el.alt || '') + '" placeholder="Cosa si vede, per chi non vede">') +
+      riga('Scorrimento', '<select data-seqlung>' + opzioni({ '': 'Cambia…', 1: '1 schermata', 2: '2 schermate', 3: '3 schermate', 5: '5 schermate', 8: '8 schermate' }, '') + '</select>') +
+      '<p class="nota">Le immagini si ordinano per nome del file (001, 002…). Da un video l\'editor estrae i fotogrammi da solo. Meglio 60–120 fotogrammi larghi 1600 px: più sono, più è fluido ma più pesa il sito.</p>');
   } else if (el.tipo === 'modulo') {   // i suoi comandi sono nella sezione «Modulo di contatto» qui sotto
   } else {
     h += sezione('Immagine', riga('Adatta', '<select data-k="adatta">' + opzioni({ cover: 'Riempi (ritaglia)', contain: 'Intera' }, el.adatta || 'cover') + '</select>') +
@@ -5510,6 +5535,10 @@ pn.addEventListener('change', e => {
   }
   if (e.target.dataset.palette) return cambiaPalette(e.target.dataset.palette, e.target.value);
   if (e.target.dataset.siimg && e.target.files && e.target.files[0]) return impostaImmagineSito(e.target.dataset.siimg, e.target.files[0]);
+  if (e.target.dataset.seqimg != null && e.target.files && e.target.files.length) return sequenzaDaImmagini(e.target.files);
+  if (e.target.dataset.seqvid != null && e.target.files && e.target.files[0]) return sequenzaDaVideo(e.target.files[0]);
+  if (e.target.dataset.seqn != null) { const el = elSel(); if (el) cambia(() => { el.seqN = +e.target.value; }); return; }
+  if (e.target.dataset.seqlung != null) return lunghezzaSequenza(e.target.value);
   if (e.target.hasAttribute('data-celimg') && e.target.files.length) return immaginiFotogrammi([...e.target.files]);
   if (e.target.hasAttribute('data-lipsync') && e.target.files[0]) return lipSync(e.target.files[0]);
   if (e.target.hasAttribute('data-ricolora-libero')) return ricoloraTutto(e.target.value);
@@ -7393,6 +7422,7 @@ const AZIONI = {
   invertiFreccia: () => { const el = elSel(); if (el && el.tipo === 'connettore') cambia(() => { [el.da, el.a] = [el.a, el.da]; }); }, chiudiDemo: () => { $('#demo').hidden = true; },
   eliminaPagina: () => eliminaPagina(),
   rifaiTel: () => rifaiTel(),
+  sequenza: () => aggiungiSequenza(),
   vaiMaster: () => vaiMaster(), fineMasterSito: () => fineMasterSito(),
   fasciaInCimaMaster: () => fasciaNelMaster('testa'), fasciaInFondoMaster: () => fasciaNelMaster('piede'),
   nuovaFascia: () => nuovaFascia(), menuSezioni: b => menuSezioni(b), duplicaFascia: () => duplicaFascia(), eliminaFascia: () => eliminaFascia(),
@@ -9302,6 +9332,90 @@ function creaSitoDaModello(k2) {
   avviso('Sito «' + def.nome + '» aperto: menu e piè di pagina sono nel ◆ Master. Cambia testi, foto e colori come vuoi. ⌘Z riporta quello di prima.');
 }
 
+/* ---------------------------------------------------------------- sequenza di immagini con lo scroll (stile Apple)
+   Nel sito: tela a tutto schermo ferma (sticky) dentro un elemento alto; GSAP ScrollTrigger lega lo scorrimento al
+   fotogramma. Se GSAP non si carica (offline) basta lo scroll del browser. */
+function aggiungiSequenza() {
+  if (studio() !== 'sito') return avviso('La sequenza con lo scroll è per i siti: aprila nello studio Sito');
+  if (bloccaTel()) return;
+  const s = slideCorr(), y0 = topFascia(fasciaSel, false, s), h = Math.round(LW() * .5625 * 3);
+  cambia(() => { const f = slideCorr().sezioni[fasciaSel]; if (f && f.h < h) applicaAltezza(slideCorr(), fasciaSel, h, false); misureSito(); });
+  aggiungi.fermo = true;
+  aggiungi({ tipo: 'sequenza', fotogrammi: [], x: 0, y: y0, w: LW(), h, adatta: 'cover', alt: '', anim: {} });
+  avviso('Sequenza aggiunta: scegli le immagini o un video dal pannello');
+}
+const ordinaNomi = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+async function sequenzaDaImmagini(files) {
+  const el = elSel(); if (!el || el.tipo !== 'sequenza') return;
+  const lista = [...files].filter(f => f.type.startsWith('image/')).sort(ordinaNomi), out = [];
+  for (let i = 0; i < lista.length; i++) { out.push(await salvaRisorsa(lista[i], lista[i].name)); if (i % 10 === 0) avviso('Fotogrammi: ' + (i + 1) + '/' + lista.length); }
+  cambia(() => { el.fotogrammi = out; el.anteprima = 0; });
+  avviso(out.length + ' fotogrammi caricati');
+}
+async function sequenzaDaVideo(file) {
+  const el = elSel(); if (!el || el.tipo !== 'sequenza') return;
+  const n = +(el.seqN || 90), v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
+  try { await new Promise((ok, ko) => { v.onloadeddata = ok; v.onerror = ko; }); } catch (e) { return avviso('Questo video non si apre nel browser: prova un MP4 (H.264)'); }
+  const W = Math.min(1600, v.videoWidth), H = Math.round(v.videoHeight * W / v.videoWidth), c = document.createElement('canvas'), x = c.getContext('2d'), out = [];
+  c.width = W; c.height = H;
+  for (let i = 0; i < n; i++) {
+    v.currentTime = Math.min(v.duration - .01, v.duration * i / Math.max(1, n - 1));
+    await new Promise(ok => { v.onseeked = ok; });
+    x.drawImage(v, 0, 0, W, H);
+    let b = await new Promise(ok => c.toBlob(ok, 'image/webp', .8));
+    if (!b || b.type !== 'image/webp') b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .82));
+    out.push(await salvaRisorsa(b, 'fotogramma-' + String(i + 1).padStart(3, '0') + (b.type === 'image/webp' ? '.webp' : '.jpg')));
+    if (i % 10 === 0) avviso('Estraggo i fotogrammi: ' + (i + 1) + '/' + n);
+  }
+  URL.revokeObjectURL(v.src);
+  cambia(() => { el.fotogrammi = out; el.anteprima = 0; });
+  avviso(n + ' fotogrammi estratti dal video');
+}
+function lunghezzaSequenza(schermate) {
+  const el = elSel(); if (!el || el.tipo !== 'sequenza' || !schermate) return;
+  cambia(() => {
+    const s = slideCorr(), vis = Math.round(LW() * .5625), h = vis * (1 + +schermate), i = bandaIdx(el, false, s), f = s.sezioni[i];
+    el.h = h;
+    const serve = el.y + h - topFascia(i, false, s);
+    if (f && f.h < serve) applicaAltezza(s, i, serve, false);
+    misureSito();
+  });
+}
+const CSS_SEQUENZA = ['html { overflow-x: clip; } body { overflow: visible !important; }', '.slide { overflow: clip !important; }', '.el.sequenza { overflow: visible !important; }',
+  '.el.sequenza .seq-tela { position: sticky; top: 0; display: block; width: 100%; height: 100vh; height: 100svh; }'];
+const JS_SEQUENZA = `(function () {
+  const els = [...document.querySelectorAll('.el.sequenza')];
+  if (!els.length) return;
+  const avvia = () => els.forEach(el => {
+    const c = el.querySelector('canvas'), x = c.getContext('2d'), urls = JSON.parse(el.querySelector('.seq-dati').textContent || '[]'), fit = c.dataset.adatta;
+    if (!urls.length) return;
+    const imgs = urls.map((u, i) => { const im = new Image(); im.decoding = 'async'; if (i < 2) im.fetchPriority = 'high'; im.src = u; im.onload = () => { if (Math.round(st.f) === i) disegna(true); }; return im; });
+    const st = { f: 0 }; let ultimo = -1;
+    function disegna(forza) {
+      let i = Math.max(0, Math.min(urls.length - 1, Math.round(st.f)));
+      while (i > 0 && !(imgs[i].complete && imgs[i].naturalWidth)) i--;
+      if (i === ultimo && !forza) return;
+      const im = imgs[i]; if (!im.complete || !im.naturalWidth) return;
+      const r = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+      if (c.width !== Math.round(W * r) || c.height !== Math.round(H * r)) { c.width = Math.round(W * r); c.height = Math.round(H * r); }
+      const k = (fit === 'contain' ? Math.min : Math.max)(c.width / im.naturalWidth, c.height / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+      x.clearRect(0, 0, c.width, c.height); x.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h); ultimo = i;
+    }
+    addEventListener('resize', () => disegna(true));
+    if (window.gsap && window.ScrollTrigger) {
+      gsap.registerPlugin(ScrollTrigger);
+      gsap.to(st, { f: urls.length - 1, ease: 'none', onUpdate: () => disegna(), scrollTrigger: { trigger: el, start: 'top top', end: 'bottom bottom', scrub: .4, invalidateOnRefresh: true } });
+    } else {
+      const su = () => { const b = el.getBoundingClientRect(), tot = b.height - innerHeight; st.f = (tot > 0 ? Math.min(1, Math.max(0, -b.top / tot)) : 0) * (urls.length - 1); disegna(); };
+      addEventListener('scroll', su, { passive: true }); su();
+    }
+  });
+  // GSAP e ScrollTrigger dal CDN; se non arrivano (offline) si usa lo scroll del browser
+  const carica = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.append(s); });
+  carica('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js').then(() => carica('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js')).then(avvia, avvia);
+})();`;
+
 /* ---------------------------------------------------------------- master del sito
    Come il master delle slide, ma per il sito: una tavola a parte con le sezioni che vanno in cima (intestazione,
    menu) e in fondo (piè di pagina) a tutte le pagine. Si disegna una volta sola, con gli stessi strumenti di una
@@ -9775,6 +9889,7 @@ function documentoPagina(d, si, p, dati, anteprima) {
         ...tav.elementi.filter(el => el.scorri && el.scorri.tipo && el.scorri.tipo !== 'nessuno').map(el => '#' + tav.id + '__' + el.id + ' { translate: var(--sx, 0px) var(--sy, 0px); scale: var(--ss, 1); rotate: calc(' + (el.rot || 0) + 'deg + var(--sr, 0deg)); filter: blur(var(--sb, 0px)); will-change: translate, scale; }'),
         si.barra ? '.barra-lettura { position: fixed; z-index: 50; left: 0; top: 0; width: 100%; height: 4px; background: var(--accento); transform-origin: 0 50%; scale: 0 1; pointer-events: none; }' : '',
         '@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }',
+        ...(tav.elementi.some(el => el.tipo === 'sequenza' && !el.nascosto) ? CSS_SEQUENZA : []),
       ].join('\n');
       const motore = $('#motore').textContent.trim();
       const js = motore + '\n\n/* sito */\n' + [
@@ -9831,7 +9946,7 @@ function documentoPagina(d, si, p, dati, anteprima) {
         '  else if (cosa === "link" && /^https?:\\/\\//.test(v)) window.open(v, "_blank", "noopener");',
         '});',
         anteprima ? 'addEventListener("keydown", e => { if (e.key !== "Escape") return; if (parent !== window) parent.postMessage({ esci: true }, "*"); else if (opener && !document.fullscreenElement) window.close(); });' : '',
-      ].join('\n') + (doc.jsExtra ? '\n\ntry {\n' + doc.jsExtra + '\n} catch (e) { console.error(e); }' : '');
+      ].join('\n') + (tav.elementi.some(el => el.tipo === 'sequenza' && !el.nascosto) ? '\n\n/* sequenza con lo scroll */\n' + JS_SEQUENZA : '') + (doc.jsExtra ? '\n\ntry {\n' + doc.jsExtra + '\n} catch (e) { console.error(e); }' : '');
       const titolo = (p.slug === 'index' ? '' : p.nome + ' · ') + (doc.titolo || 'Sito');
       const dom = (si.dominio || '').trim().replace(/\/+$/, '');
       const pagUrl = dom ? (/^https?:\/\//.test(dom) ? dom : 'https://' + dom) + '/' + (p.slug === 'index' ? '' : p.slug + '.html') : '';
