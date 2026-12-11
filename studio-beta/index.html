@@ -532,6 +532,9 @@ details.fondo-fascia > summary { cursor: pointer; color: var(--ui-debole); font-
 .presenta.iphone > .presenta-sx::before { content: ""; position: absolute; z-index: 2; left: 50%; top: 25px; translate: -50% 0; width: 124px; height: 36px; border-radius: 20px; background: #000; pointer-events: none; }
 .presenta.iphone > .presenta-sx::after { content: ""; position: absolute; z-index: 2; left: 50%; bottom: 22px; translate: -50% 0; width: 136px; height: 5px; border-radius: 3px; background: rgb(0 0 0 / .55); pointer-events: none; }
 .presenta.iphone .esci { position: fixed; opacity: .7; }
+.nav-tela { position: absolute; left: 0; right: 0; height: 820px; container: navtela / inline-size; z-index: 30; pointer-events: none; }
+.nav-tela .menu-sito { pointer-events: auto; cursor: pointer; }
+.nav-tela .menu-sito .voci a, .nav-tela .menu-sito .marchio { cursor: pointer; }
 .qr-iphone { position: fixed; right: 40px; top: 50%; translate: 0 -50%; width: 260px; z-index: 5; padding: 18px; border-radius: 18px; background: rgb(28 28 32 / .92); color: #eee; font: 13px/1.45 -apple-system, system-ui, sans-serif; box-shadow: 0 20px 60px rgb(0 0 0 / .5); }
 .qr-iphone b { font-size: 15px; }
 .qr-iphone .qr-img { margin: 12px 0; padding: 6px; border-radius: 12px; background: #fff; }
@@ -4047,7 +4050,7 @@ function disegnaPalco() {
     for (const el of sc.elementi) { if (el.nascosto) continue; const n = nodoEl(el); n.classList.add('ombra-slide'); n.dataset.id = 'ombra-' + el.id; fr.append(n); }
     p.insertBefore(fr, p.querySelector('.el'));
   }
-  if (studio() === 'sito' && s.sezioni) { k = kAdatta() * vista.zoom; decoraPalcoSito(p, s); ombreMasterSito(p, s); }
+  if (studio() === 'sito' && s.sezioni) { k = kAdatta() * vista.zoom; decoraPalcoSito(p, s); ombreMasterSito(p, s); ombraMenuSito(p, s); }
   mappaNodi = new Map();
   for (const n of p.querySelectorAll('.el')) mappaNodi.set(n.dataset.id, n);
   if (griglia) p.insertAdjacentHTML('beforeend', '<div class="griglia-vis"></div>');
@@ -5535,7 +5538,7 @@ pn.addEventListener('input', e => {
   if (t.dataset.fa === 'fissa') { const f = fasce()[fasciaSel]; if (t.checked) f.fissa = true; else delete f.fissa; }
   if (t.dataset.fa === 'h' && +t.value >= 80) { applicaAltezza(slideCorr(), fasciaSel, Math.round(+t.value)); misureSito(); }
   if (t.dataset.si) arch().sito[t.dataset.si] = t.type === 'checkbox' ? t.checked : t.value;
-  if (t.dataset.nav) { const si = arch().sito; navSito(si); si.nav[t.dataset.nav] = t.type === 'checkbox' ? t.checked : t.type === 'number' || t.type === 'range' ? +t.value : t.value; }
+  if (t.dataset.nav) { const si = arch().sito; navSito(si); si.nav[t.dataset.nav] = t.type === 'checkbox' ? t.checked : t.type === 'number' && t.value === '' ? null : t.type === 'number' || t.type === 'range' ? +t.value : t.value; }
   if (t.dataset.voce) { const si = arch().sito, v = vociMenu(si), [i, k] = t.dataset.voce.split(':'), x = v[+i]; if (x) { if (k === 'on') x.off = !t.checked; else if (k === 'cta') x.cta = t.checked; else x[k] = t.value; } }
   if (t.dataset.tr) {
     const s = slideCorr();
@@ -5591,6 +5594,7 @@ pn.addEventListener('change', e => {
     if (el && tr) return cambia(() => { el.curva = { ...el.curva, tipo: 'tracciato', d: tr.d, vb: tr.vb || [tr.w, tr.h] }; Object.assign(el, { x: tr.x, y: tr.y, w: tr.w, h: tr.h, rot: tr.rot || 0 }); });
   }
   if (e.target.dataset.palette) return cambiaPalette(e.target.dataset.palette, e.target.value);
+  if (e.target.hasAttribute('data-navpreset')) { if (e.target.value) applicaStileMenu(e.target.value); return; }
   if (e.target.dataset.siimg && e.target.files && e.target.files[0]) return impostaImmagineSito(e.target.dataset.siimg, e.target.files[0]);
   if (e.target.dataset.seqimg != null && e.target.files && e.target.files.length) return sequenzaDaImmagini(e.target.files);
   if (e.target.dataset.seqvid != null && e.target.files && e.target.files[0]) return sequenzaDaVideo(e.target.files[0]);
@@ -7621,6 +7625,7 @@ const AZIONI = {
   rifaiTel: () => rifaiTel(),
   sequenza: () => aggiungiSequenza(),
   correggiContrasti: () => correggiContrasti(),
+  salvaStileMenu: () => salvaStileMenu(), gestisciStiliMenu: () => gestisciStiliMenu(), temaMenu: () => temaMenu(),
   copiaLinkTel: () => { navigator.clipboard.writeText(URL_BETA_CLAUDE).then(() => avviso('Link copiato'), () => avviso(URL_BETA_CLAUDE)); },
   listaSito: () => { const v = !$('#area').classList.contains('lista-stretta'); try { localStorage.setItem('prsw-lista-stretta', v ? '1' : '0'); } catch (e) { } $('#area').classList.toggle('lista-stretta', v); setTimeout(() => AZIONI.zoomAdatta && AZIONI.zoomAdatta(), 60); },
   vociSezioni: () => vociSezioni(), vociSezioniLibero: () => vociSezioniLibero(), anteprimaIphone: () => anteprimaIphone(),
@@ -10062,9 +10067,69 @@ function metaSocial(si, p, dati, pagUrl) {
    Quattro stili pronti (pillola, barra, vetro liquido, solo testo) con posizione, colori, carattere, comportamento e telefono,
    oppure «libero»: il menu è l'intestazione condivisa, disegnata come una sezione qualsiasi (il «master» delle pagine). */
 const STILI_MENU = { pillola: 'Pillola', barra: 'Barra intera', vetro: 'Vetro liquido', testo: 'Solo testo', libero: 'Libero (disegnato da te)', nessuno: 'Nessun menu' };
+// stili pronti della navbar per tipo di sito: toccano solo l'aspetto (colori = token del tema, quindi seguono il tema)
+const PRESET_MENU = {
+  portfolio: { nome: 'Portfolio · solo testo, maiuscolo', stile: 'testo', pos: 'alto-destra', sfondo: 'sfondo', testo: 'testo', attivo: 'accento', attivoStile: 'sottolineato', hover: 'sottolinea', font: 'corpo', dim: 13, peso: 600, maiuscolo: true, spaz: 14, gap: 6, vociY: 55, vociX: 90, bordoW: 0, ombra: 'auto', sfoc: 14, raggio: null, spazio: null, margine: 24, opacita: 70 },
+  evento: { nome: 'Evento · pillola scura con pulsante', stile: 'pillola', pos: 'alto-centro', sfondo: 'testo', testo: 'sfondo', attivo: 'accento', attivoStile: 'pieno', hover: 'pillola', font: 'titoli', dim: 15, peso: 700, maiuscolo: false, spaz: 0, gap: 2, vociY: 60, vociX: 110, bordoW: 0, ombra: 'forte', sfoc: 14, raggio: null, spazio: 6, margine: null, opacita: 92 },
+  attivita: { nome: 'Attività locale · barra chiara con bordo', stile: 'barra', pos: 'alto-destra', sfondo: 'sfondo', testo: 'testo', attivo: 'accento', attivoStile: 'colore', hover: 'colore', font: 'corpo', dim: 15, peso: 500, maiuscolo: false, spaz: 0, gap: 8, vociY: 55, vociX: 90, bordoW: 0, ombra: 'leggera', sfoc: 10, raggio: null, spazio: null, margine: null, opacita: 96 },
+  associazione: { nome: 'Associazione o lista · vetro liquido', stile: 'vetro', pos: 'alto-centro', sfondo: 'sfondo', testo: 'testo', attivo: 'accento', attivoStile: 'pieno', hover: 'pillola', font: 'corpo', dim: 15, peso: 600, maiuscolo: false, spaz: 0, gap: 4, vociY: 55, vociX: 105, bordoW: 0, ombra: 'auto', sfoc: 14, raggio: null, spazio: null, margine: null, opacita: 70 },
+  editoriale: { nome: 'Editoriale · barra con titoli e filo', stile: 'barra', pos: 'alto-centro', sfondo: 'sfondo', testo: 'testo', attivo: 'accento', attivoStile: 'sottolineato', hover: 'sottolinea', font: 'titoli', dim: 16, peso: 600, maiuscolo: false, spaz: 2, gap: 6, vociY: 50, vociX: 90, bordoW: 0, ombra: 'nessuna', sfoc: 0, raggio: 0, spazio: null, margine: null, opacita: 100 },
+  minimale: { nome: 'Minimale · piccolo, senza fondo', stile: 'testo', pos: 'alto-sinistra', sfondo: 'sfondo', testo: 'debole', attivo: 'testo', attivoStile: 'colore', hover: 'colore', font: 'corpo', dim: 14, peso: 500, maiuscolo: false, spaz: 0, gap: 2, vociY: 45, vociX: 80, bordoW: 0, ombra: 'auto', sfoc: 14, raggio: null, spazio: null, margine: 20, opacita: 70 },
+};
+// chiavi dell'aspetto: quelle che uno stile pronto o salvato cambia (non voci, marchio, logo)
+const CHIAVI_ASPETTO_MENU = ['stile', 'pos', 'sfondo', 'opacita', 'testo', 'attivo', 'attivoStile', 'hover', 'font', 'dim', 'peso', 'maiuscolo', 'spaz', 'gap', 'vociY', 'vociX', 'bordoW', 'bordoC', 'ombra', 'sfoc', 'raggio', 'spazio', 'margine', 'logoH', 'nascondi', 'compatta', 'hamb'];
+function stiliMenuMiei() { try { const a = JSON.parse(localStorage.getItem('prsw-stili-menu') || '[]'); return Array.isArray(a) ? a.filter(x => x && x.nome && x.nav) : []; } catch (e) { return []; } }
+function scriviStiliMenu(a) { try { localStorage.setItem('prsw-stili-menu', JSON.stringify(a)); return true; } catch (e) { avviso('Il browser non lascia salvare gli stili (memoria del sito bloccata)'); return false; } }
+function applicaStileMenu(v) {
+  const si = arch().sito, [t, k] = String(v).split(':'), src = t === 'p' ? PRESET_MENU[k] : (stiliMenuMiei()[+k] || {}).nav;
+  if (!src) return;
+  cambia(() => { navSito(si); for (const c of CHIAVI_ASPETTO_MENU) if (c in src) si.nav[c] = src[c]; });
+  avviso('Stile «' + (t === 'p' ? src.nome.split(' · ')[0] : stiliMenuMiei()[+k].nome) + '» applicato (⌘Z annulla)');
+}
+function salvaStileMenu() {
+  const nome = (prompt('Nome del tuo stile di menu:', 'Il mio menu') || '').trim();
+  if (!nome) return;
+  const nav = navSito(arch().sito), a = stiliMenuMiei().filter(x => x.nome !== nome);
+  a.push({ nome, nav: Object.fromEntries(CHIAVI_ASPETTO_MENU.map(c => [c, nav[c]])) });
+  if (scriviStiliMenu(a)) { avviso('Stile «' + nome + '» salvato: lo trovi in «Stile pronto › I miei stili», anche negli altri progetti di questo browser'); disegnaPannello(); }
+}
+function gestisciStiliMenu() {
+  const a = stiliMenuMiei();
+  const n = prompt('I tuoi stili:\n' + a.map((x, i) => (i + 1) + '. ' + x.nome).join('\n') + '\n\nScrivi il numero da eliminare (vuoto = niente):', '');
+  const i = parseInt(n, 10) - 1;
+  if (!(i >= 0 && i < a.length)) return;
+  const via = a.splice(i, 1)[0];
+  if (scriviStiliMenu(a)) { avviso('Stile «' + via.nome + '» eliminato'); disegnaPannello(); }
+}
+function temaMenu() {
+  const si = arch().sito;
+  cambia(() => { navSito(si); const n = si.nav; const tok = (k, d) => { if (!TOKEN.includes(n[k])) n[k] = d; };
+    tok('sfondo', 'sfondo'); tok('testo', n.sfondo === 'testo' ? 'sfondo' : 'testo'); tok('attivo', 'accento'); tok('bordoC', 'testo');
+    if (n.font !== 'titoli') n.font = 'corpo'; });
+  avviso('Il menu ora usa i colori e i caratteri del tema: cambiando tema cambia anche lui');
+}
+// la navbar disegnata sulla tela dell'editor, come sarà nel sito (stesso HTML e CSS; «fixed» diventa relativo alla pagina)
+function ombraMenuSito(p, s) {
+  const si = arch().sito;
+  if (!si || si.editMaster || si.navTela === false) return;
+  const nav = navSito(si);
+  if (nav.stile === 'nessuno' || nav.stile === 'libero') return;
+  let html = '', css = '';
+  try { html = htmlMenu(si, si.pagine[si.pag], sl => '#' + sl, null); const tutte = cssMenu(si, s), da = tutte.findIndex(r => /^\.menu-sito \{ position/.test(r)); css = tutte.slice(Math.max(0, da)).filter(Boolean).join('\n'); } catch (e) { console.error(e); return; }
+  if (!html) return;
+  css = css.replace(/position: fixed/g, 'position: absolute').replace(/@media all\b/g, '@container navtela (min-width: 0px)').replace(/@media (\([^{]*\))/g, '@container navtela $1')
+    .replace(/\(hover: hover\)/g, '(min-width: 0px)');
+  const m = masterInVista(s), HT = m ? m.sezioni.filter(f => ruoloMaster(f) !== 'piede').reduce((a, f) => a + f.h, 0) : 0;
+  const box = document.createElement('div'); box.className = 'nav-tela'; box.style.top = -HT + 'px';
+  box.innerHTML = '<style>' + css + '</style>' + html;
+  box.addEventListener('pointerdown', e => { if (!e.target.closest('.menu-sito')) return; e.stopPropagation(); e.preventDefault(); scegliIspettore('documento'); avviso('Menu: si modifica in Documento › Menu e Aspetto del menu'); setTimeout(() => { const x = document.querySelector('#pannello [data-sez="Menu"]'); if (x) x.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); }, true);
+  box.addEventListener('click', e => { if (e.target.closest('.menu-sito')) e.preventDefault(); }, true);
+  p.append(box);
+}
 function navSito(si) {
   if (!si.nav) si.nav = { stile: si.menu === false ? 'nessuno' : 'pillola' };
-  return { pos: 'alto-centro', sfondo: 'sfondo', opacita: 70, testo: 'testo', attivo: 'accento', attivoStile: '', font: 'corpo', dim: 15, peso: 600, marchio: '', nascondi: false, compatta: false, tel: 'tab', ...si.nav, hamb: (si.nav && si.nav.hamb) || (si.nav && si.nav.tel === 'menu' ? 'tel' : 'nessuno') };
+  return { pos: 'alto-centro', sfondo: 'sfondo', opacita: 70, testo: 'testo', attivo: 'accento', attivoStile: '', font: 'corpo', dim: 15, peso: 600, marchio: '', nascondi: false, compatta: false, tel: 'tab',
+    logoH: 28, hover: 'sfondo', maiuscolo: false, spaz: 0, gap: 4, vociY: 55, vociX: 105, bordoW: 0, bordoC: 'testo', ombra: 'auto', sfoc: 14, raggio: null, spazio: null, margine: null, ...si.nav, hamb: (si.nav && si.nav.hamb) || (si.nav && si.nav.tel === 'menu' ? 'tel' : 'nessuno') };
 }
 // dove compare il pulsante ☰ (scelto dal pannello Menu)
 const MQ_HAMB = { tel: '(max-width: 700px)', teltab: '(max-width: 1180px)', sempre: 'all' };
@@ -10083,11 +10148,19 @@ function vociMenu(si) {
   return v;
 }
 function attivoDi(nav) { return nav.attivoStile || (nav.stile === 'barra' || nav.stile === 'testo' ? 'sottolineato' : 'pieno'); }
-function htmlMenu(si, p, url) {
+// il logo della navbar: versione per sfondi chiari o scuri scelta dal colore dietro, e una per il telefono
+function logoMenu(si, nav, dati) {
+  const dietro = hexDi(nav.stile === 'testo' ? 'sfondo' : nav.sfondo), scuro = dietro ? lumRel(dietro) < .2 : false;
+  const pc = scuro ? nav.logoScuro || nav.logo : nav.logo || nav.logoScuro;
+  if (!pc && !nav.logoTel) return '';
+  const alt = esc(si.nomeSito || 'Logo'), img = (src, cl) => { const u = risolvi(src, dati, false); return u ? '<img class="' + cl + '" src="' + esc(u) + '" alt="' + (nav.marchio ? '' : alt) + '" height="' + (+nav.logoH || 28) + '">' : ''; };
+  return (pc ? img(pc, 'logo' + (nav.logoTel ? ' logo-pc' : '')) : '') + (nav.logoTel ? img(nav.logoTel, 'logo logo-tel') : '');
+}
+function htmlMenu(si, p, url, dati) {
   const nav = navSito(si);
   if (nav.stile === 'nessuno' || nav.stile === 'libero') return '';
-  const voci = vociMenu(si).filter(x => !x.off);
-  if (!voci.length && !nav.marchio) return '';
+  const voci = vociMenu(si).filter(x => !x.off), logo = logoMenu(si, nav, dati);
+  if (!voci.length && !nav.marchio && !logo) return '';
   const a = voci.map(x => {
     if (x.t === 'p') { const q = si.pagine.find(q => q.slug === x.slug); return '<a href="' + url(q.slug) + '" data-pagina="' + esc(q.slug) + '"' + (q === p ? ' aria-current="page"' : '') + '>' + esc(x.nome || q.nome) + '</a>'; }
     if (x.t === 's') { const z = sezioneDiVoce(si, x), u = url(z.q.slug), qui = z.q.slug === p.slug;
@@ -10096,13 +10169,15 @@ function htmlMenu(si, p, url) {
     return '<a href="' + esc(h) + '"' + (x.cta ? ' class="cta"' : '') + (/^https?:/i.test(h) ? ' target="_blank" rel="noopener"' : '') + '>' + esc(x.nome || x.dest) + '</a>';
   }).join('');
   return '<nav class="menu-sito st-' + nav.stile + ' pos-' + nav.pos + ' att-' + attivoDi(nav) + ' tel-' + (nav.hamb !== 'nessuno' ? 'menu' : 'tab') + '" aria-label="Menu">' +
-    (nav.marchio ? '<a class="marchio" href="' + url('index') + '" data-pagina="index">' + esc(nav.marchio) + '</a>' : '') +
+    (nav.marchio || logo ? '<a class="marchio" href="' + url('index') + '" data-pagina="index">' + logo + (nav.marchio ? '<span>' + esc(nav.marchio) + '</span>' : '') + '</a>' : '') +
     '<div class="voci" id="voci-menu">' + a + '</div>' +
     (nav.hamb !== 'nessuno' ? '<button class="hamb" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="voci-menu"><span></span><span></span><span></span></button>' : '') + '</nav>\n';
 }
 function cssMenu(si, tav) {
   const nav = navSito(si), fissa = tav.sezioni[0] && tav.sezioni[0].fissa;
-  const c = k => colore(nav[k]), bg = 'color-mix(in srgb, ' + c('sfondo') + ' ' + nav.opacita + '%, transparent)', ff = 'var(--f-' + (nav.font === 'titoli' ? 'titoli' : 'corpo') + ')';
+  const c = k => colore(nav[k]), bg = 'color-mix(in srgb, ' + c('sfondo') + ' ' + nav.opacita + '%, transparent)', ff = nav.font === 'titoli' || nav.font === 'corpo' || !nav.font ? 'var(--f-' + (nav.font === 'titoli' ? 'titoli' : 'corpo') + ')' : nav.font;
+  const num = (v, d) => v == null || v === '' || !Number.isFinite(+v) ? d : +v, mv = num(nav.margine, 14), mo = num(nav.margine, 16);
+  const OMBRE = { auto: '0 8px 30px rgb(0 0 0 / .25)', nessuna: 'none', leggera: '0 2px 10px rgb(0 0 0 / .12)', media: '0 8px 30px rgb(0 0 0 / .25)', forte: '0 18px 50px rgb(0 0 0 / .45)' };
   const r = [
     // comportamento (vale anche per il menu libero, cioè l'intestazione fissa)
     '.menu-sito, .testa-fissa { transition: transform .35s cubic-bezier(.2,.8,.2,1), padding .3s, background .3s; }',
@@ -10121,13 +10196,17 @@ function cssMenu(si, tav) {
     'html.menu-aperto .voci-libero { opacity: 1; pointer-events: auto; } html.menu-aperto { overflow: hidden; }',
     '@media ' + MQ_HAMB[nav.hamb] + ' { .testa-fissa .el.in-hamb { display: none !important; } .hamb-libero { display: grid; } .voci-libero { display: flex; } }');
   if (nav.stile === 'nessuno' || nav.stile === 'libero') return r;
-  const pos = nav.pos, basso = pos.startsWith('basso'), oriz = pos.endsWith('sinistra') ? 'left: 16px;' : pos.endsWith('destra') ? 'right: 16px;' : 'left: 50%; translate: -50% 0;';
+  const pos = nav.pos, basso = pos.startsWith('basso'), oriz = pos.endsWith('sinistra') ? 'left: ' + mo + 'px;' : pos.endsWith('destra') ? 'right: ' + mo + 'px;' : 'left: 50%; translate: -50% 0;';
+  const vy = num(nav.vociY, 55) / 100, vx = num(nav.vociX, 105) / 100, gap = num(nav.gap, 4);
   r.push(
-    '.menu-sito { position: fixed; z-index: 40; ' + (basso ? 'bottom: 16px;' : 'top: ' + (fissa && nav.stile !== 'barra' ? 14 : 14) + 'px;') + ' ' + oriz + ' display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 999px; background: ' + bg + '; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px rgb(0 0 0 / .25); font: ' + nav.peso + ' ' + nav.dim + 'px ' + ff + '; }',
-    '.menu-sito .voci { display: flex; align-items: center; gap: 4px; }',
-    '.menu-sito a { padding: .55em 1.05em; border-radius: 999px; color: ' + c('testo') + '; text-decoration: none; white-space: nowrap; transition: background .2s, color .2s, padding .3s; }',
+    '.menu-sito { position: fixed; z-index: 40; ' + (basso ? 'bottom: ' + (mv + 2) + 'px;' : 'top: ' + mv + 'px;') + ' ' + oriz + ' display: flex; align-items: center; gap: ' + gap + 'px; padding: 5px; border-radius: 999px; background: ' + bg + '; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px rgb(0 0 0 / .25); font: ' + nav.peso + ' ' + nav.dim + 'px ' + ff + '; }',
+    '.menu-sito .voci { display: flex; align-items: center; gap: ' + gap + 'px; }',
+    '.menu-sito a { padding: ' + vy + 'em ' + vx + 'em; border-radius: 999px; color: ' + c('testo') + '; text-decoration: none; white-space: nowrap; transition: background .2s, color .2s, padding .3s; }',
     '.menu-sito a:hover { background: color-mix(in srgb, ' + c('attivo') + ' 18%, transparent); }',
-    '.menu-sito .marchio { font-weight: 800; font-family: var(--f-titoli); padding-right: 1.3em; }',
+    (nav.maiuscolo || num(nav.spaz, 0) ? '.menu-sito .voci a { ' + (nav.maiuscolo ? 'text-transform: uppercase; ' : '') + 'letter-spacing: ' + num(nav.spaz, 0) / 100 + 'em; }' : ''),
+    '.menu-sito .marchio { display: inline-flex; align-items: center; gap: .55em; font-weight: 800; font-family: var(--f-titoli); padding-right: 1.3em; }',
+    '.menu-sito .marchio .logo { display: block; height: ' + num(nav.logoH, 28) + 'px; width: auto; max-width: 40vw; object-fit: contain; }',
+    '.menu-sito .marchio .logo-tel { display: none; }',
     '.menu-sito .marchio:hover { background: none; }',
     '.menu-sito a.cta { background: ' + c('attivo') + '; color: ' + colore('sfondo') + '; }',
     '.menu-sito.att-pieno .voci a[aria-current] { background: ' + c('attivo') + '; color: ' + colore('sfondo') + '; }',
@@ -10145,6 +10224,23 @@ function cssMenu(si, tav) {
     '.menu-sito.st-vetro { background: color-mix(in srgb, ' + c('sfondo') + ' ' + Math.round(nav.opacita / 3) + '%, transparent); backdrop-filter: blur(12px) saturate(1.8) brightness(1.05); -webkit-backdrop-filter: blur(12px) saturate(1.8) brightness(1.05); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .55), inset 0 -1px 0 rgb(255 255 255 / .2), inset 0 0 0 1px rgb(255 255 255 / .25), 0 12px 40px rgb(0 0 0 / .25); background-image: linear-gradient(135deg, rgb(255 255 255 / .28), rgb(255 255 255 / .04) 40%, rgb(255 255 255 / 0) 60%, rgb(255 255 255 / .1)); }',
     'html.rifrazione .menu-sito.st-vetro { backdrop-filter: url(#vetro-r60) blur(12px) saturate(1.8) brightness(1.05); }');
   if (nav.stile === 'testo') r.push('.menu-sito.st-testo { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }', '.menu-sito.st-testo a:hover { background: none; color: ' + c('attivo') + '; }');
+  // regolazioni dal pannello (dopo lo stile, così vincono): forma, bordo, ombra, sfocatura, effetto al passaggio
+  const ov = [];
+  if (nav.raggio != null && nav.raggio !== '') ov.push('border-radius: ' + num(nav.raggio, 999) + 'px');
+  if (nav.spazio != null && nav.spazio !== '') ov.push('padding: ' + num(nav.spazio, 5) + 'px' + (nav.stile === 'barra' ? ' ' + Math.max(num(nav.spazio, 5), 16) + 'px' : ''));
+  if (num(nav.bordoW, 0) > 0) ov.push('border: ' + num(nav.bordoW, 0) + 'px solid ' + c('bordoC'));
+  if (nav.ombra && nav.ombra !== 'auto') ov.push('box-shadow: ' + OMBRE[nav.ombra]);
+  if (num(nav.sfoc, 14) !== 14 && nav.stile !== 'testo') { const f = 'blur(' + num(nav.sfoc, 14) + 'px)' + (nav.stile === 'vetro' ? ' saturate(1.8) brightness(1.05)' : ''); ov.push('backdrop-filter: ' + f + '; -webkit-backdrop-filter: ' + f); }
+  if (ov.length) r.push('.menu-sito.menu-sito { ' + ov.join('; ') + '; }');
+  if (nav.raggio != null && nav.raggio !== '') r.push('.menu-sito a { border-radius: ' + Math.max(0, num(nav.raggio, 999) - 4) + 'px; }');
+  const sottoL = 'position: absolute; left: ' + vx + 'em; right: ' + vx + 'em; bottom: ' + Math.max(.15, vy - .25).toFixed(2) + 'em; height: 2px; border-radius: 2px; background: ' + c('attivo') + '; content: ""; transform: scaleX(0); transform-origin: left; transition: transform .3s cubic-bezier(.2,.8,.2,1);';
+  if (nav.hover === 'colore') r.push('.menu-sito.menu-sito a:hover { background: none; color: ' + c('attivo') + '; }');
+  if (nav.hover === 'nessuno') r.push('.menu-sito.menu-sito a:hover { background: none; }');
+  if (nav.hover === 'sottolinea') r.push('.menu-sito.menu-sito a:hover { background: none; }', '.menu-sito .voci a { position: relative; } .menu-sito .voci a::after { ' + sottoL + ' }', '.menu-sito .voci a:hover::after, .menu-sito .voci a:focus-visible::after { transform: scaleX(1); }');
+  if (nav.hover === 'pillola') r.push('.menu-sito .voci { position: relative; } .menu-sito .voci a { position: relative; z-index: 1; }', '.menu-sito.menu-sito .voci a:hover { background: none; }',
+    '.menu-sito .ind { position: absolute; z-index: 0; border-radius: inherit; background: color-mix(in srgb, ' + c('attivo') + ' 20%, transparent); opacity: 0; pointer-events: none; transition: left .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), opacity .2s; }',
+    '@media (prefers-reduced-motion: reduce) { .menu-sito .ind { transition: opacity .2s; } }');
+  if (nav.logoTel) r.push('@media (max-width: 700px) { .menu-sito .marchio .logo-pc { display: none; } .menu-sito .marchio .logo-tel { display: block; } }');
   // tablet: con l'intestazione fissa il menu centrato va a destra
   if (fissa && pos === 'alto-centro' && nav.stile !== 'barra') r.push('@media (min-width: 701px) and (max-width: 1180px) { .menu-sito { left: auto; right: 16px; translate: none; } }');
   // telefono: tab bar in basso, oppure ☰ che apre le voci a tutto schermo
@@ -10174,6 +10270,7 @@ function jsMenu(si) {
     '  const hb = menuEl.querySelector(".hamb");',
     '  if (hb) { hb.addEventListener("click", () => { const ap = menuEl.classList.toggle("aperto"); hb.setAttribute("aria-expanded", ap); hb.setAttribute("aria-label", ap ? "Chiudi il menu" : "Apri il menu"); }); menuEl.querySelectorAll(".voci a").forEach(a => a.addEventListener("click", () => { menuEl.classList.remove("aperto"); hb.setAttribute("aria-expanded", false); })); addEventListener("keydown", e => { if (e.key === "Escape") { menuEl.classList.remove("aperto"); hb.setAttribute("aria-expanded", false); } }); }',
     '}',
+    nav.hover === 'pillola' ? '// pillola che segue il mouse tra le voci\nconst vociM = document.querySelector(".menu-sito .voci");\nif (vociM && matchMedia("(hover: hover)").matches) { const ind = document.createElement("span"); ind.className = "ind"; ind.setAttribute("aria-hidden", "true"); vociM.prepend(ind);\n  const su = a => { ind.style.left = a.offsetLeft + "px"; ind.style.top = a.offsetTop + "px"; ind.style.width = a.offsetWidth + "px"; ind.style.height = a.offsetHeight + "px"; ind.style.opacity = 1; };\n  vociM.addEventListener("mouseover", e => { const a = e.target.closest("a"); if (a && !a.classList.contains("cta")) su(a); }); vociM.addEventListener("mouseleave", () => { ind.style.opacity = 0; }); }' : '',
     '// ☰ del menu libero: la lista sta fuori dall\'intestazione, si apre con html.menu-aperto',
     'const hbL = document.querySelector(".hamb-libero");',
     'if (hbL) { const chiudiL = () => { document.documentElement.classList.remove("menu-aperto"); hbL.setAttribute("aria-expanded", false); hbL.setAttribute("aria-label", "Apri il menu"); };',
@@ -10266,15 +10363,42 @@ function pannelloMenu(si) {
     chk('nascondi', 'Si nasconde scorrendo giù, torna scorrendo su') + riga('Menu ☰', '<select data-nav="hamb">' + opzioni({ nessuno: 'Mai', tel: 'Solo telefono', teltab: 'Telefono e tablet', sempre: 'Sempre, anche su computer' }, nav.hamb) + '</select>') +
     '<p class="nota">' + (nav.hamb === 'nessuno' ? 'Sul telefono e sul tablet usa la sua impaginazione: passa a Tablet o Telefono in alto per sistemarla.' : 'Dove scegli tu, i testi del master segnati «Nel menu ☰» (pannello dell\'elemento) spariscono e finiscono nella lista a tutto schermo; marchio e il resto restano.') + '</p>' +
     '<div class="pulsanti"><button data-az="vociSezioniLibero" title="Aggiunge al menu del master una voce per ogni sezione di questa pagina">+ Voci per le sezioni</button></div>');
-  h += riga('Posizione', '<select data-nav="pos">' + opzioni({ 'alto-centro': 'In alto al centro', 'alto-sinistra': 'In alto a sinistra', 'alto-destra': 'In alto a destra', 'basso-centro': 'In basso al centro', 'basso-sinistra': 'In basso a sinistra', 'basso-destra': 'In basso a destra' }, nav.pos) + '</select>') +
-    riga('Marchio', '<input data-nav="marchio" value="' + esc(nav.marchio) + '" placeholder="es. ✦ Il mio sito (vuoto = niente)">') +
+  const num = (k, min, max, step, ph) => '<input type="number" data-nav="' + k + '" value="' + (nav[k] == null ? '' : esc(String(nav[k]))) + '"' + (min != null ? ' min="' + min + '"' : '') + (max != null ? ' max="' + max + '"' : '') + (step ? ' step="' + step + '"' : '') + (ph ? ' placeholder="' + ph + '"' : '') + ' style="width:72px">';
+  const miei = stiliMenuMiei();
+  h += riga('Stile pronto', '<select data-navpreset><option value="">Scegli…</option><optgroup label="Per tipo di sito">' + Object.entries(PRESET_MENU).map(([k, v]) => '<option value="p:' + k + '">' + esc(v.nome) + '</option>').join('') + '</optgroup>' +
+      (miei.length ? '<optgroup label="I miei stili">' + miei.map((m, i) => '<option value="m:' + i + '">' + esc(m.nome) + '</option>').join('') + '</optgroup>' : '') + '</select>') +
+    '<p class="nota">Lo stile pronto cambia l\'aspetto (forma, colori del tema, caratteri, effetto); voci, marchio e logo restano. ⌘Z annulla.</p>' +
+    '<div class="pulsanti"><button data-az="salvaStileMenu" title="Salva l\'aspetto di questo menu per usarlo in altri progetti (in questo browser)">Salva come mio stile…</button>' + (miei.length ? '<button data-az="gestisciStiliMenu">I miei stili…</button>' : '') + '</div>' +
+    riga('Posizione', '<select data-nav="pos">' + opzioni({ 'alto-centro': 'In alto al centro', 'alto-sinistra': 'In alto a sinistra', 'alto-destra': 'In alto a destra', 'basso-centro': 'In basso al centro', 'basso-sinistra': 'In basso a sinistra', 'basso-destra': 'In basso a destra' }, nav.pos) + '</select>') +
+    riga('Logo', campoImmagineSito('navLogo', nav.logo, 'Nessuno')) +
+    (nav.logo || nav.logoScuro ? riga('Su sfondo scuro', campoImmagineSito('navLogoScuro', nav.logoScuro, 'Lo stesso')) : '') +
+    (nav.logo || nav.logoTel ? riga('Sul telefono', campoImmagineSito('navLogoTel', nav.logoTel, 'Lo stesso')) : '') +
+    (nav.logo || nav.logoScuro || nav.logoTel ? riga('Altezza logo', num('logoH', 12, 120, 1)) + '<p class="nota">Il logo «su sfondo scuro» si usa da solo quando il fondo del menu è scuro. SVG o PNG trasparente rendono meglio.</p>' : '') +
+    riga('Marchio (testo)', '<input data-nav="marchio" value="' + esc(nav.marchio) + '" placeholder="' + (nav.logo ? 'accanto al logo (vuoto = solo logo)' : 'es. ✦ Il mio sito (vuoto = niente)') + '">') +
+    '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:3px 0"><input type="checkbox" data-si="navTela"' + (si.navTela !== false ? ' checked' : '') + '> Mostra il menu sulla tela</label>' +
+    chk('nascondi', 'Si nasconde scorrendo giù, torna scorrendo su') + chk('compatta', 'Più compatto dopo l\'inizio della pagina') +
+    riga('Menu ☰', '<select data-nav="hamb">' + opzioni({ nessuno: 'Mai', tel: 'Solo telefono', teltab: 'Telefono e tablet', sempre: 'Sempre, anche su computer' }, nav.hamb) + '</select>') + (nav.hamb === 'nessuno' ? '<p class="nota">Sul telefono il menu diventa una barra in basso, come un\'app.</p>' : '<p class="nota">Dove scegli tu, le voci si chiudono in un pulsante ☰ che apre la lista a tutto schermo.</p>');
+  { const m = masterSito(si); if (m && m.sezioni.some(f => ruoloMaster(f) === 'testa') && m.elementi.some(e => bandaIdx(e, false, m) === 0 && e.anim && e.anim.clic && e.anim.clic.azione === 'pagina')) h += '<p class="nota" style="color:var(--ui-avviso, #e0a000)">Il ◆ Master ha già un\'intestazione con voci di menu: con questo stile avresti due menu. Togli quelle voci dal master oppure torna allo stile «Libero».</p>'; }
+  const font = { corpo: 'Del testo (tema)', titoli: 'Dei titoli (tema)', ...scelteFont() };
+  const aspetto = sezione('Aspetto del menu',
+    '<div class="pulsanti"><button data-az="temaMenu" title="Sfondo, testo, pagina attiva e bordo prendono i colori del tema; il carattere quello del tema">Usa colori e caratteri del tema</button></div>' +
+    '<p class="nota">Con i colori del tema (i pallini) il menu cambia da solo quando cambi tema o palette. Un colore scelto a mano resta fisso.</p>' +
     riga('Sfondo', campoColore('nav:sfondo', nav.sfondo)) + '<div class="riga"><span>Opacità sfondo <span class="valore">' + nav.opacita + '%</span></span><input type="range" data-nav="opacita" min="0" max="100" value="' + nav.opacita + '"></div>' +
     riga('Testo', campoColore('nav:testo', nav.testo)) + riga('Pagina attiva', campoColore('nav:attivo', nav.attivo)) +
     riga('Segno attivo', '<select data-nav="attivoStile">' + opzioni({ '': 'Automatico', pieno: 'Pillola piena', sottolineato: 'Sottolineato', colore: 'Solo colore' }, nav.attivoStile) + '</select>') +
-    riga('Carattere', '<select data-nav="font">' + opzioni({ corpo: 'Del testo', titoli: 'Dei titoli' }, nav.font) + '</select>') +
-    '<div class="quattro">' + '<label>Dimensione<input type="number" data-nav="dim" value="' + nav.dim + '" min="10" max="40"></label><label>Peso<input type="number" data-nav="peso" value="' + nav.peso + '" min="300" max="900" step="100"></label></div>' +
-    chk('nascondi', 'Si nasconde scorrendo giù, torna scorrendo su') + chk('compatta', 'Più compatto dopo l\'inizio della pagina') +
-    riga('Menu ☰', '<select data-nav="hamb">' + opzioni({ nessuno: 'Mai', tel: 'Solo telefono', teltab: 'Telefono e tablet', sempre: 'Sempre, anche su computer' }, nav.hamb) + '</select>') + (nav.hamb === 'nessuno' ? '<p class="nota">Sul telefono il menu diventa una barra in basso, come un\'app.</p>' : '<p class="nota">Dove scegli tu, le voci si chiudono in un pulsante ☰ che apre la lista a tutto schermo.</p>');
+    riga('Al passaggio', '<select data-nav="hover">' + opzioni({ sfondo: 'Sfondo leggero', pillola: 'Pillola che segue il mouse', sottolinea: 'Sottolineatura che scorre', colore: 'Cambia colore', nessuno: 'Nessun effetto' }, nav.hover) + '</select>') +
+    '<p class="nota" style="margin:12px 0 4px"><b>Forma</b> — vuoto = come lo stile</p>' +
+    '<div class="quattro"><label>Angoli px' + num('raggio', 0, 999, 1, 'auto') + '</label><label>Spazio interno' + num('spazio', 0, 60, 1, 'auto') + '</label><label>Dal bordo' + num('margine', 0, 80, 1, 'auto') + '</label><label>Tra le voci' + num('gap', 0, 60, 1) + '</label></div>' +
+    '<div class="quattro"><label>Altezza voci %' + num('vociY', 0, 200, 5) + '</label><label>Larghezza voci %' + num('vociX', 0, 300, 5) + '</label></div>' +
+    '<p class="nota" style="margin:12px 0 4px"><b>Bordo, ombra, sfocatura</b></p>' +
+    '<div class="quattro"><label>Bordo px' + num('bordoW', 0, 12, 1) + '</label></div>' + (+nav.bordoW > 0 ? riga('Colore bordo', campoColore('nav:bordoC', nav.bordoC)) : '') +
+    riga('Ombra', '<select data-nav="ombra">' + opzioni({ auto: 'Come lo stile', nessuna: 'Nessuna', leggera: 'Leggera', media: 'Media', forte: 'Forte' }, nav.ombra) + '</select>') +
+    '<div class="riga"><span>Sfocatura dietro <span class="valore">' + nav.sfoc + ' px</span></span><input type="range" data-nav="sfoc" min="0" max="40" value="' + nav.sfoc + '"></div>' +
+    '<p class="nota" style="margin:12px 0 4px"><b>Testo delle voci</b></p>' +
+    riga('Carattere', '<select data-nav="font">' + opzioni(font, font[nav.font] ? nav.font : 'corpo') + '</select>') +
+    '<div class="quattro">' + '<label>Dimensione<input type="number" data-nav="dim" value="' + nav.dim + '" min="10" max="40"></label><label>Peso<input type="number" data-nav="peso" value="' + nav.peso + '" min="300" max="900" step="100"></label><label>Spaziatura<input type="number" data-nav="spaz" value="' + (nav.spaz || 0) + '" min="-10" max="60" step="1" title="Spazio tra le lettere, in centesimi di em"></label></div>' +
+    chk('maiuscolo', 'Tutto maiuscolo') +
+    '<p class="nota">Per un carattere Google: Documento › Caratteri › aggiungi il nome, poi sceglilo qui.</p>');
   h += '<p class="nota" style="margin:10px 0 4px"><b>Voci</b> — ordine con ↑ ↓, nome a scelta, spunta per mostrarle. «Evidenzia» fa un pulsante pieno (es. Contattaci).</p>' +
     voci.map((v, i) => { const q = v.t === 'p' ? si.pagine.find(q => q.slug === v.slug) : null;
       return '<div style="display:flex;gap:4px;align-items:center;margin:3px 0"><input type="checkbox" data-voce="' + i + ':on"' + (v.off ? '' : ' checked') + ' title="Mostra"><input data-voce="' + i + ':nome" value="' + esc(v.nome || (q ? q.nome : '')) + '" placeholder="' + esc(q ? q.nome : 'Nome') + '" style="flex:1;min-width:0">' +
@@ -10282,7 +10406,7 @@ function pannelloMenu(si) {
         '<button data-voce-az="su:' + i + '" title="Su"' + (i ? '' : ' disabled') + '>↑</button><button data-voce-az="giu:' + i + '" title="Giù"' + (i < voci.length - 1 ? '' : ' disabled') + '>↓</button>' + (q ? '' : '<button data-voce-az="via:' + i + '" title="Togli">✕</button>') + '</div>'; }).join('') +
     '<div class="pulsanti"><button data-voce-az="nuovo">+ Link</button><button data-az="vociSezioni" title="Una voce per ogni sezione di questa pagina: al clic il sito scorre lì">+ Sezioni</button><button data-az="creaMenuLibero" title="Trasforma il menu in un\'intestazione da disegnare liberamente">Disegnalo da te…</button></div>' +
     '<p class="nota">Il menu si vede in ▶ Riproduci e nel sito esportato.</p>';
-  return sezione('Menu', h);
+  return sezione('Menu', h) + aspetto;
 }
 // transizione tra le pagine (View Transitions tra documenti): dissolvenza o Magic Move con gli elementi dallo stesso nome
 function cssTransizioniSito(si, p, tav, condiv) {
@@ -10325,6 +10449,7 @@ async function impostaImmagineSito(chi, file) {
     if (chi === 'pagina') { if (a) p.immagine = a; else delete p.immagine; }
     else if (chi === 'sito') { if (a) si.immagine = a; else delete si.immagine; }
     else if (chi === 'favicon') { if (a) si.favicon = a; else delete si.favicon; }
+    else if (/^navLogo/.test(chi)) { navSito(si); const k = { navLogo: 'logo', navLogoScuro: 'logoScuro', navLogoTel: 'logoTel' }[chi]; if (a) si.nav[k] = a; else delete si.nav[k]; }
     else if (chi === 'articolo') { if (p.articolo) { if (a) p.articolo.copertina = a; else delete p.articolo.copertina; } }
     else if (chi === 'fascia') { const f = fasce()[fasciaSel]; if (f) { if (a) f.immagine = a; else delete f.immagine; } }
   });
@@ -10379,7 +10504,7 @@ function documentoPagina(d, si, p, dati, anteprima) {
       let y = 0;
       const fasceHtml = tav.sezioni.map((f, i) => { const r = '<div class="fascia' + (f.fissa ? ' fissa' : '') + '" id="sez-' + f.id + '" style="top:' + y + 'px;height:' + f.h + 'px;' + esc(stileFascia(f, tav, false, dati)) + '"><span class="ancora" id="sezione-' + (i + 1 - condiv.n) + '"></span></div>'; y += f.h; return r; }).join('');
       const url = sl => anteprima ? '#' + sl : (sl === 'index' ? 'index.html' : sl + '.html');
-      const menu = htmlMenu(si, p, url);
+      const menu = htmlMenu(si, p, url, dati);
       const html = (si.barra ? '<div class="barra-lettura" aria-hidden="true"></div>' : '') + menu + webVero(g.html.replace(/(<section class="slide"[^>]*>)/, '$1' + fasceHtml), tav, si, anteprima);
       let yt = 0;
       const css = g.css + '\n/* sito: pagina continua, larghezza responsive */\n' + [
