@@ -514,6 +514,8 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 .pagine-sito button { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--ui-linea); background: var(--ui-campo); color: var(--ui-testo); font: 500 12px var(--ui-font); }
 details.fondo-fascia { margin: 4px 0 10px; }
 details.fondo-fascia > summary { cursor: pointer; color: var(--ui-debole); font-size: 12px; margin-bottom: 6px; }
+.modelli-sez .cella { gap: 4px; }
+.modelli-sez .ms-ic { font-size: 22px; line-height: 1; }
 .pagine-sito button.pag-master { border-style: dashed; }
 .palco .el.ombra-master { pointer-events: none; opacity: .78; }
 .palco .fascia-master { opacity: .78; }
@@ -7393,7 +7395,7 @@ const AZIONI = {
   rifaiTel: () => rifaiTel(),
   vaiMaster: () => vaiMaster(), fineMasterSito: () => fineMasterSito(),
   fasciaInCimaMaster: () => fasciaNelMaster('testa'), fasciaInFondoMaster: () => fasciaNelMaster('piede'),
-  nuovaFascia: () => nuovaFascia(), duplicaFascia: () => duplicaFascia(), eliminaFascia: () => eliminaFascia(),
+  nuovaFascia: () => nuovaFascia(), menuSezioni: b => menuSezioni(b), duplicaFascia: () => duplicaFascia(), eliminaFascia: () => eliminaFascia(),
   nuovoProgetto: () => cambia(() => { doc = { versione: 3, titolo: 'Nuova presentazione', tema: doc.tema, formato: doc.formato, slide: [slideVuota()] }; cur = 0; sel = null; testina = 0; }),
   menuInserisci: b => apriMenu('#menuInserisci', b),
   menuForme: b => { apriMenu('#menuInserisci', b); $('#menuInserisci').scrollTop = 0; },
@@ -7411,6 +7413,7 @@ const AZIONI = {
   comandi: () => apriComandi(),
   cercaFoto: () => apriCercaFoto(),
   menuLayout: b => {
+    if (studio() === 'sito') return menuSezioni(b);
     $('#menuLayout').className = 'menu griglia-menu';
     $('#menuLayout').innerHTML = '<div class="gm-tit">Nuova slide</div><div class="gm-griglia layout">' + Object.entries(LAYOUT).map(([k2, n]) => '<button class="cella" data-layout="' + k2 + '"><span class="mini-layout" data-tipo="' + k2 + '"></span><span>' + n + '</span></button>').join('') + '</div>';
     apriMenu('#menuLayout', b);
@@ -7526,10 +7529,12 @@ document.addEventListener('click', e => {
   if (isp) { $('#area').classList.remove('senza-pannello'); return scegliIspettore(isp.dataset.isp); }
   const tu = e.target.closest('[data-tema-ui]');
   if (tu) { document.querySelectorAll('.menu').forEach(x => { x.hidden = true; }); return impostaTemaUI(tu.dataset.temaUi); }
+  const ms = e.target.closest('[data-modsez]');
+  if (ms) { document.querySelectorAll('.menu').forEach(x => { x.hidden = true; }); return ms.dataset.modsez === 'vuota' ? nuovaFascia() : inserisciModelloFascia(ms.dataset.modsez); }
   const ly = e.target.closest('[data-layout]');
   if (ly) { document.querySelectorAll('.menu').forEach(x => { x.hidden = true; }); return nuovaSlideLayout(ly.dataset.layout); }
-  const inb = e.target.closest('[data-inizio], [data-nuovo], [data-modello]');
-  if (inb) return inb.dataset.nuovo ? creaNuovo(inb.dataset.nuovo) : inb.dataset.modello ? creaDaModello(inb.dataset.modello) : chiudiInizio();
+  const inb = e.target.closest('[data-inizio], [data-nuovo], [data-modello], [data-modsito]');
+  if (inb) return inb.dataset.nuovo ? creaNuovo(inb.dataset.nuovo) : inb.dataset.modello ? creaDaModello(inb.dataset.modello) : inb.dataset.modsito ? creaSitoDaModello(inb.dataset.modsito) : chiudiInizio();
   if (e.target.id === 'inizio') return chiudiInizio();
   const emb = e.target.closest('[data-emoji]');
   if (emb) return inserisciEmoji(emb.dataset.emoji, emb.title);
@@ -9056,7 +9061,7 @@ function listaSito() {
     '<div class="riga-fascia' + (i === fasciaSel ? ' on' : '') + '" data-fl="' + i + '"><span class="sw-f" style="background:' + coloreFascia(f, slideCorr(), true) + '"></span>' +
     '<span class="nf">' + esc(f.nome) + '</span><span class="hf">' + altF(f, tel) + '</span>' +
     '<button data-fm="-1" data-i="' + i + '" title="Sposta su" aria-label="Sposta su"' + (i === 0 ? ' disabled' : '') + '>↑</button><button data-fm="1" data-i="' + i + '" title="Sposta giù" aria-label="Sposta giù"' + (i === fasce().length - 1 ? ' disabled' : '') + '>↓</button></div>').join('') +
-    '</div><button class="agg-slide" data-az="nuovaFascia">+ Aggiungi sezione</button>' +
+    '</div><button class="agg-slide" data-az="menuSezioni">+ Aggiungi sezione…</button>' +
     '<p class="nota" style="margin:12px 2px">La pagina è un\'unica tela: le sezioni sono fasce una sotto l\'altra. Larghezza della pagina: ' + LW() + ' px.</p>';
 }
 function pannelloFascia() {
@@ -9077,6 +9082,224 @@ function pannelloFascia() {
     '<div class="pulsanti"><button data-az="nuovaFascia">+ Sezione sotto</button><button data-az="duplicaFascia">Duplica</button><button data-az="eliminaFascia">Elimina</button></div>' +
     '<div class="pulsanti"><button data-inviaf="slide">Copia in Slide</button><button data-inviaf="movimento">Copia in Movimento</button></div>' +
     '<p class="nota">Trascina il bordo basso della sezione sulla tela per cambiarne l\'altezza: quello che c\'è sotto scende con lei. Trascina il bordo destro della pagina per provare un\'altra larghezza.</p>');
+}
+
+/* ---------------------------------------------------------------- modelli del sito: sezioni pronte e siti interi da modificare
+   Coordinate pensate per una pagina larga 1440 px: all'inserimento x e w seguono la larghezza vera della pagina.
+   Le y sono relative alla cima della sezione. Ogni testo, colore e animazione si cambia poi come al solito. */
+const MT = (id, testo, x, y, w, h, dim, o = {}) => ({ id, tipo: 'testo', testo, x, y, w, h, dim, peso: 400, font: 'corpo', colore: 'testo', allinea: 'left', ...o });
+const MTit = (id, testo, x, y, w, h, dim, o = {}) => MT(id, testo, x, y, w, h, dim, { peso: 800, font: 'titoli', anim: { entrata: 'sale', durata: 800 }, ...o });
+const MBtn = (id, testo, x, y, w, verso, o = {}) => MT(id, testo, x, y, w, 62, 26, { peso: 600, interlinea: 2.3, allinea: 'center', colore: 'sfondo', fondo: 'accento', stileExtra: 'border-radius: 999px', hover: { tipo: 'illumina' },
+  anim: { entrata: 'zoom', durata: 700, ritardo: 700, curva: { tipo: 'elastica' }, clic: verso ? (/^(https?:|mailto:|tel:)/.test(verso) ? { azione: 'link', valore: verso } : verso.startsWith('#') ? { azione: 'vai', valore: verso } : { azione: 'pagina', valore: verso }) : undefined } , ...o });
+const MForma = (id, x, y, w, h, fondo, o = {}) => ({ id, tipo: 'forma', forma: 'rett', fondo, x, y, w, h, raggio: 28, ...o });
+const MImg = (id, x, y, w, h, o = {}) => ({ id, tipo: 'immagine', src: '', alt: o.alt || 'Foto', x, y, w, h, adatta: 'cover', raggio: 24, stileExtra: 'background: color-mix(in srgb, var(--testo) 9%, transparent)', anim: { entrata: 'sfocatura', durata: 1000 }, ...o });
+const rit = (o, r) => ({ ...o, anim: { ...(o.anim || {}), ritardo: r } });
+
+const MODELLI_SEZIONE = {
+  hero: { nome: 'Apertura', icona: '✦', descr: 'Titolo grande, frase e due pulsanti', h: 820, crea: t => [
+    MTit('tit', t.titolo || 'Il titolo che ti presenta', 120, 250, 1200, 150, 112, { allinea: 'center', anim: { entrata: 'sale', durata: 900, testo: 'parole', sfalsa: 90 } }),
+    MT('sotto', t.sotto || 'Una frase che spiega in poche parole chi sei, cosa fai e perché vale la pena restare.', 270, 430, 900, 90, 32, { colore: 'debole', allinea: 'center', interlinea: 1.4, anim: { entrata: 'dissolvenza', durata: 800, ritardo: 500 } }),
+    MBtn('btn1', t.btn1 || 'Scopri di più', 470, 580, 240, t.verso1 || '#sezione-2'),
+    MBtn('btn2', t.btn2 || 'Contatti', 730, 580, 240, t.verso2 || 'contatti', { fondo: 'nessuno', colore: 'testo', stileExtra: 'border-radius: 999px; box-shadow: inset 0 0 0 2px currentColor', anim: { entrata: 'zoom', durata: 700, ritardo: 820, curva: { tipo: 'elastica' } } }),
+  ] },
+  heroDiviso: { nome: 'Apertura con foto', icona: '◧', descr: 'Testo a sinistra, foto a destra', h: 760, crea: t => [
+    MT('kicker', t.kicker || 'BENVENUTI', 120, 200, 560, 40, 20, { peso: 700, colore: 'accento', spaziatura: .2, anim: { entrata: 'dissolvenza', durata: 600 } }),
+    MTit('tit', t.titolo || 'Un titolo che resta in mente', 120, 250, 600, 220, 76, { interlinea: 1.05 }),
+    MT('sotto', t.sotto || 'Due righe per dire cosa offri e a chi. Il resto lo raccontano le sezioni qui sotto.', 120, 500, 560, 100, 28, { colore: 'debole', interlinea: 1.45, anim: { entrata: 'dissolvenza', durata: 800, ritardo: 400 } }),
+    MBtn('btn1', t.btn1 || 'Inizia', 120, 630, 220, t.verso1 || '#sezione-2'),
+    MImg('foto', 780, 110, 540, 560, { alt: t.alt || 'Foto principale', anim: { entrata: 'sfocatura', durata: 1100, ritardo: 200 }, scorri: { tipo: 'parallasse', forza: 40 } }),
+  ] },
+  servizi: { nome: 'Tre schede', icona: '▦', descr: 'Servizi, punti di forza o caratteristiche', h: 820, sfondo: 'superficie', crea: t => {
+    const v = t.schede || [['✶', 'Primo punto', 'Una frase breve che spiega il vantaggio in modo concreto.'], ['◎', 'Secondo punto', 'Un dettaglio che ti distingue dagli altri: dillo in semplice.'], ['❖', 'Terzo punto', 'Chiudi con qualcosa che fa venire voglia di contattarti.']];
+    const els = [MTit('tit', t.titolo || 'Cosa facciamo', 120, 110, 1200, 90, 60, { allinea: 'center' })];
+    v.forEach(([ic, tt, d], i) => {
+      const x = 120 + i * 420;
+      els.push(MForma('scheda' + i, x, 270, 360, 440, 'sfondo', { hover: { tipo: 'solleva' }, anim: { entrata: 'sale', durata: 800, ritardo: 200 + i * 150 } }));
+      els.push(MForma('icona' + i, x + 40, 310, 76, 76, 'accento', { forma: 'cerchio', anim: { entrata: 'zoom', durata: 600, ritardo: 350 + i * 150 } }));
+      els.push(MT('iconaT' + i, ic, x + 40, 324, 76, 50, 34, { allinea: 'center', colore: 'sfondo', anim: { entrata: 'zoom', durata: 600, ritardo: 350 + i * 150 } }));
+      els.push(MT('schedaT' + i, tt, x + 40, 410, 290, 80, 30, { peso: 700, font: 'titoli', interlinea: 1.15, anim: { entrata: 'sale', durata: 800, ritardo: 400 + i * 150 } }));
+      els.push(MT('schedaD' + i, d, x + 40, 500, 290, 170, 24, { colore: 'debole', interlinea: 1.45, anim: { entrata: 'dissolvenza', durata: 800, ritardo: 550 + i * 150 } }));
+    });
+    return els;
+  } },
+  galleria: { nome: 'Galleria', icona: '▤', descr: 'Sei foto in griglia, si ingrandiscono al passaggio', h: 1000, crea: t => {
+    const els = [MTit('tit', t.titolo || 'Galleria', 120, 100, 1200, 90, 60, { allinea: 'center' })];
+    for (let i = 0; i < 6; i++) els.push(MImg('foto' + i, 120 + (i % 3) * 410, 240 + Math.floor(i / 3) * 360, 380, 330, { alt: 'Foto ' + (i + 1), hover: { tipo: 'ingrandisci' }, anim: { entrata: 'sfocatura', durata: 900, ritardo: 150 + i * 100 } }));
+    return els;
+  } },
+  numeri: { nome: 'Numeri', icona: '#', descr: 'Quattro numeri grandi con etichetta', h: 460, sfondo: 'accento', crea: t => {
+    const v = t.numeri || [['120+', 'progetti'], ['15', 'anni di esperienza'], ['98%', 'clienti soddisfatti'], ['24h', 'per risponderti']];
+    const els = [];
+    v.forEach(([n, et], i) => {
+      els.push(MT('num' + i, n, 120 + i * 310, 130, 280, 120, 96, { peso: 800, font: 'titoli', colore: 'sfondo', allinea: 'center', anim: { entrata: 'sale', durata: 800, ritardo: i * 120 } }));
+      els.push(MT('numE' + i, et, 120 + i * 310, 260, 280, 50, 24, { colore: 'sfondo', allinea: 'center', opacita: .85, anim: { entrata: 'dissolvenza', durata: 700, ritardo: 250 + i * 120 } }));
+    });
+    return els;
+  } },
+  citazione: { nome: 'Citazione', icona: '❝', descr: 'Una testimonianza o una frase forte', h: 620, crea: t => [
+    MT('virg', '“', 620, 60, 200, 200, 220, { font: 'titoli', peso: 800, colore: 'accento', allinea: 'center', anim: { entrata: 'zoom', durata: 800 } }),
+    MT('frase', t.frase || 'Una frase di qualcuno che ha lavorato con te: vale più di dieci pagine di descrizione.', 170, 220, 1100, 200, 44, { font: 'titoli', peso: 600, allinea: 'center', interlinea: 1.3, anim: { entrata: 'sale', durata: 900, testo: 'parole', sfalsa: 40 } }),
+    MT('chi', t.chi || '— Nome Cognome, ruolo', 370, 460, 700, 50, 24, { colore: 'debole', allinea: 'center', anim: { entrata: 'dissolvenza', durata: 800, ritardo: 900 } }),
+  ] },
+  prezzi: { nome: 'Prezzi', icona: '€', descr: 'Tre pacchetti, quello centrale in evidenza', h: 1000, sfondo: 'superficie', crea: t => {
+    const v = t.piani || [['Base', '19 €', 'Per iniziare\nUn servizio\nSupporto via email'], ['Completo', '49 €', 'Il più scelto\nTre servizi\nSupporto prioritario'], ['Su misura', 'Chiedi', 'Per esigenze speciali\nTutto quello che serve\nConsulenza dedicata']];
+    const els = [MTit('tit', t.titolo || 'Prezzi semplici', 120, 100, 1200, 90, 60, { allinea: 'center' })];
+    v.forEach(([n, p, d], i) => {
+      const x = 120 + i * 420, top = i === 1 ? 240 : 270, hi = i === 1 ? 600 : 560, forte = i === 1;
+      els.push(MForma('piano' + i, x, top, 360, hi, forte ? 'accento' : 'sfondo', { hover: { tipo: 'solleva' }, anim: { entrata: 'sale', durata: 800, ritardo: 150 + i * 150 } }));
+      els.push(MT('pianoN' + i, n, x + 40, top + 40, 280, 44, 28, { peso: 700, colore: forte ? 'sfondo' : 'testo', anim: { entrata: 'dissolvenza', durata: 600, ritardo: 300 + i * 150 } }));
+      els.push(MT('pianoP' + i, p, x + 40, top + 100, 280, 90, 72, { peso: 800, font: 'titoli', colore: forte ? 'sfondo' : 'accento', anim: { entrata: 'sale', durata: 700, ritardo: 400 + i * 150 } }));
+      els.push(MT('pianoD' + i, d.split('\n').map(r => '- ' + r).join('\n'), x + 40, top + 220, 280, 200, 24, { colore: forte ? 'sfondo' : 'debole', interlinea: 1.7, anim: { entrata: 'dissolvenza', durata: 700, ritardo: 500 + i * 150 } }));
+      els.push(MBtn('pianoB' + i, 'Scegli', x + 40, top + hi - 100, 280, t.verso || 'contatti', forte ? { fondo: 'sfondo', colore: 'testo' } : {}));
+    });
+    return els;
+  } },
+  faq: { nome: 'Domande frequenti', icona: '?', descr: 'Quattro domande con la risposta', h: 960, crea: t => {
+    const v = t.domande || [['Quanto tempo serve?', 'Dipende dal progetto: di solito una o due settimane dal primo incontro.'], ['Come si paga?', 'Bonifico o carta, metà all\'inizio e metà alla consegna.'], ['Posso modificare dopo?', 'Sì: il progetto resta tuo e lo puoi cambiare quando vuoi.'], ['Dove siete?', 'Ci trovi in sede su appuntamento, oppure online.']];
+    const els = [MTit('tit', t.titolo || 'Domande frequenti', 120, 100, 1200, 90, 60, { allinea: 'center' })];
+    v.forEach(([d, r], i) => {
+      const y = 250 + i * 170;
+      els.push(MForma('faqL' + i, 220, y + 150, 1000, 2, 'debole', { raggio: 0, opacita: .3, anim: { entrata: 'allunga', durata: 800, ritardo: 200 + i * 120 } }));
+      els.push(MT('faqD' + i, d, 220, y, 1000, 50, 32, { peso: 700, font: 'titoli', anim: { entrata: 'sale', durata: 700, ritardo: 150 + i * 120 } }));
+      els.push(MT('faqR' + i, r, 220, y + 60, 1000, 80, 24, { colore: 'debole', interlinea: 1.45, anim: { entrata: 'dissolvenza', durata: 700, ritardo: 300 + i * 120 } }));
+    });
+    return els;
+  } },
+  squadra: { nome: 'Squadra', icona: '☺', descr: 'Quattro persone con foto, nome e ruolo', h: 720, crea: t => {
+    const v = t.persone || [['Nome Cognome', 'Ruolo'], ['Nome Cognome', 'Ruolo'], ['Nome Cognome', 'Ruolo'], ['Nome Cognome', 'Ruolo']];
+    const els = [MTit('tit', t.titolo || 'Chi siamo', 120, 100, 1200, 90, 60, { allinea: 'center' })];
+    v.forEach(([n, r], i) => {
+      const x = 150 + i * 300;
+      els.push(MImg('pers' + i, x + 20, 250, 220, 220, { maschera: 'cerchio', alt: n, hover: { tipo: 'ingrandisci' }, anim: { entrata: 'zoom', durata: 800, ritardo: 150 + i * 120 } }));
+      els.push(MT('persN' + i, n, x - 20, 500, 300, 44, 28, { peso: 700, allinea: 'center', anim: { entrata: 'sale', durata: 700, ritardo: 300 + i * 120 } }));
+      els.push(MT('persR' + i, r, x - 20, 548, 300, 40, 22, { colore: 'debole', allinea: 'center', anim: { entrata: 'dissolvenza', durata: 700, ritardo: 400 + i * 120 } }));
+    });
+    return els;
+  } },
+  invito: { nome: 'Invito all\'azione', icona: '➜', descr: 'Riquadro colorato con frase e pulsante', h: 520, crea: t => [
+    MForma('box', 120, 90, 1200, 340, 'accento', { raggio: 40, anim: { entrata: 'zoom', durata: 900 } }),
+    MT('tit', t.titolo || 'Pronto a cominciare?', 200, 170, 760, 100, 60, { peso: 800, font: 'titoli', colore: 'sfondo', anim: { entrata: 'sale', durata: 800, ritardo: 200 } }),
+    MT('sotto', t.sotto || 'Scrivici: rispondiamo entro un giorno.', 200, 280, 760, 50, 26, { colore: 'sfondo', opacita: .85, anim: { entrata: 'dissolvenza', durata: 700, ritardo: 400 } }),
+    MBtn('btn', t.btn || 'Scrivici', 1000, 230, 240, t.verso || 'contatti', { fondo: 'sfondo', colore: 'testo' }),
+  ] },
+  contatti: { nome: 'Contatti e modulo', icona: '✉', descr: 'Recapiti a sinistra, modulo a destra', h: 900, crea: t => [
+    MTit('tit', t.titolo || 'Contatti', 120, 110, 560, 90, 64),
+    MT('info', t.info || '**Indirizzo**\nVia Roma 1, 18100 Imperia\n\n**Telefono**\n[0183 000000](tel:+390183000000)\n\n**Email**\n[ciao@esempio.it](mailto:ciao@esempio.it)', 120, 240, 520, 420, 26, { interlinea: 1.5, colore: 'debole', anim: { entrata: 'dissolvenza', durata: 800, ritardo: 300 } }),
+    { id: 'modulo', tipo: 'modulo', campi: ['nome', 'email', 'messaggio'], servizio: 'formspree', dest: '', x: 700, y: 120, w: 620, h: 600, dim: 22, anim: { entrata: 'sale', durata: 800, ritardo: 200 } },
+  ] },
+  mappa: { nome: 'Mappa', icona: '⌖', descr: 'Dove siamo, con la mappa di Google', h: 760, crea: t => [
+    MTit('tit', t.titolo || 'Dove siamo', 120, 100, 1200, 90, 60, { allinea: 'center' }),
+    { id: 'mappa', tipo: 'incorpora', url: 'mappa:' + (t.indirizzo || 'Piazza Dante, Imperia'), alt: 'Mappa', x: 120, y: 230, w: 1200, h: 440, raggio: 28, anim: { entrata: 'sale', durata: 900, ritardo: 200 } },
+  ] },
+  piede: { nome: 'Piè di pagina', icona: '▁', descr: 'Nome, link utili e contatti in tre colonne', h: 320, sfondo: 'superficie', crea: t => [
+    MT('pNome', t.nome || '✦ Il mio sito', 120, 70, 400, 50, 32, { peso: 800, font: 'titoli', anim: { entrata: 'dissolvenza', durata: 600 } }),
+    MT('pFrase', t.frase || 'Una riga su chi sei.', 120, 130, 400, 80, 22, { colore: 'debole', interlinea: 1.5, anim: { entrata: 'dissolvenza', durata: 600 } }),
+    MT('pLink', t.link || '**Pagine**\n[Home](index)\n[Contatti](contatti)', 620, 70, 300, 160, 22, { colore: 'debole', interlinea: 1.7, anim: { entrata: 'dissolvenza', durata: 600 } }),
+    MT('pCont', t.contatti || '**Contatti**\n[ciao@esempio.it](mailto:ciao@esempio.it)\nImperia', 980, 70, 340, 160, 22, { colore: 'debole', interlinea: 1.7, anim: { entrata: 'dissolvenza', durata: 600 } }),
+    MT('pCopy', t.copy || '© 2026 · Fatto con PowerShow Studio', 120, 260, 1200, 36, 18, { colore: 'debole', opacita: .7, anim: { entrata: 'dissolvenza', durata: 600 } }),
+  ] },
+};
+// elementi di un modello già pronti per la pagina: id unici, x/w sulla larghezza vera, y dalla cima della sezione
+function elementiModello(k2, testi, W, y0, usati) {
+  const m = MODELLI_SEZIONE[k2], f = W / 1440;
+  return clona(m.crea(testi || {})).map(e => {
+    let id = k2 + '-' + e.id; while (usati.has(id)) id = nuovoId(); usati.add(id);
+    if (e.anim && e.anim.clic === undefined) delete e.anim.clic;
+    return { ...e, id, x: Math.round(e.x * f), w: Math.round(e.w * f), y: e.y + y0 };
+  });
+}
+function inserisciModelloFascia(k2) {
+  if (bloccaTel()) return;
+  const m = MODELLI_SEZIONE[k2];
+  if (!m) return;
+  cambia(() => {
+    const s = slideCorr(), i = s.sezioni.length ? fasciaSel + 1 : 0, y = topFascia(i, false, s);
+    sposta(s, y, m.h, false);
+    s.sezioni.splice(i, 0, { id: nuovoId('f'), nome: m.nome, h: m.h, sfondo: m.sfondo || 'pagina', ...(arch().sito.editMaster && k2 === 'piede' ? { condivisa: 'piede' } : {}) });
+    s.elementi.push(...elementiModello(k2, {}, LW(), y, new Set(s.elementi.map(e => e.id))));
+    fasciaSel = i; sel = null; multi = [];
+    misureSito();
+  });
+  selezionaFascia(fasciaSel, true);
+  avviso('Sezione «' + m.nome + '» aggiunta: cambia testi, foto e colori come vuoi');
+}
+function menuSezioni(b) {
+  const menu = $('#menuLayout');
+  menu.className = 'menu griglia-menu';
+  menu.innerHTML = '<div class="gm-tit">Nuova sezione</div><div class="gm-griglia modelli-sez"><button class="cella" data-modsez="vuota"><span class="ms-ic">＋</span><span>Vuota</span></button>' +
+    Object.entries(MODELLI_SEZIONE).map(([k2, m]) => '<button class="cella" data-modsez="' + k2 + '" title="' + esc(m.descr) + '"><span class="ms-ic">' + m.icona + '</span><span>' + esc(m.nome) + '</span></button>').join('') + '</div>';
+  apriMenu('#menuLayout', b);
+}
+
+// siti interi: pagine fatte di sezioni pronte + master con menu e piè di pagina
+function sitoDaModello(def) {
+  const W = 1440, si = { pagine: [], pag: 0, formato: 'sito', larghezza: W, cur: 0, menu: true, lingua: 'it', dominio: '', favicon: def.favicon || '✦', transizione: 'magic', barra: false, nomeSito: def.nome,
+    nav: { stile: 'libero' } };
+  for (const pd of def.pagine) {
+    const t = { ...slideVuota(), sezioni: [], elementi: [] }, usati = new Set();
+    let y = 0;
+    for (const [k2, testi] of pd.sezioni) {
+      const m = MODELLI_SEZIONE[k2];
+      t.sezioni.push({ id: nuovoId('f'), nome: m.nome, h: m.h, sfondo: m.sfondo || 'pagina' });
+      t.elementi.push(...elementiModello(k2, testi, W, y, usati));
+      y += m.h;
+    }
+    si.pagine.push({ id: nuovoId('p'), nome: pd.nome, slug: pd.slug, descr: pd.descr || '', slide: [t] });
+  }
+  // master: menu fisso in cima con marchio, una voce per pagina e un pulsante; piè di pagina in fondo
+  const m = nuovoMasterSito(), H = 88, voci = si.pagine.map(p => [p.nome, p.slug]);
+  m.sezioni.push({ id: nuovoId('f'), nome: 'Menu', h: H, sfondo: 'pagina', condivisa: 'testa', fissa: true });
+  m.elementi.push(MT('menu-marchio', def.marchio || '✦ ' + def.nome, 40, 20, 420, 48, 28, { peso: 800, font: 'titoli', ruolo: 'p', vinc: 'sinistra', anim: { entrata: 'dissolvenza', durata: 600, clic: { azione: 'pagina', valore: 'index' } } }));
+  let x = W - 40 - 200;
+  m.elementi.push(MBtn('menu-cta', def.cta || 'Contatti', x, 13, 200, def.ctaVerso || 'contatti', { dim: 20, interlinea: 3.1, vinc: 'destra', anim: { entrata: 'dissolvenza', durata: 600, clic: { azione: 'pagina', valore: def.ctaVerso || 'contatti' } } }));
+  [...voci].reverse().forEach(([n, slug], i) => {
+    const w = Math.round(n.length * 12 + 36); x -= w + 8;
+    m.elementi.push(MT('menu-' + slug, n, x, 26, w, 36, 20, { peso: 600, allinea: 'center', ruolo: 'p', vinc: 'destra', hover: { tipo: 'illumina' }, anim: { entrata: 'dissolvenza', durata: 500, clic: { azione: 'pagina', valore: slug } } }));
+  });
+  const piede = MODELLI_SEZIONE.piede;
+  m.sezioni.push({ id: nuovoId('f'), nome: 'Piè di pagina', h: piede.h, sfondo: piede.sfondo, condivisa: 'piede' });
+  m.elementi.push(...elementiModello('piede', { nome: def.marchio || '✦ ' + def.nome, frase: def.frase, link: '**Pagine**\n' + voci.map(([n, s]) => '[' + n + '](' + s + ')').join('\n'), contatti: def.contattiPiede }, W, H, new Set(m.elementi.map(e => e.id))));
+  si.master = m;
+  return si;
+}
+const MODELLI_SITO = {
+  portfolio: { nome: 'Portfolio', descr: 'Lavori, chi sei e come contattarti: per fotografi, grafici, studenti', tema: 'portfolio', marchio: 'Nome Cognome', frase: 'Grafica, foto e video.', cta: 'Scrivimi',
+    pagine: [
+      { nome: 'Home', slug: 'index', descr: 'Il mio portfolio.', sezioni: [['heroDiviso', { kicker: 'PORTFOLIO', titolo: 'Ciao, sono Nome Cognome', sotto: 'Creo grafiche, foto e video per chi vuole farsi notare. Qui trovi i miei lavori migliori.', btn1: 'Guarda i lavori', verso1: 'lavori' }], ['numeri', { numeri: [['40+', 'progetti'], ['12', 'clienti'], ['5', 'premi'], ['1', 'passione']] }], ['citazione', {}], ['invito', { titolo: 'Lavoriamo insieme?', btn: 'Scrivimi' }]] },
+      { nome: 'Lavori', slug: 'lavori', descr: 'I miei lavori.', sezioni: [['galleria', { titolo: 'Lavori scelti' }], ['servizi', { titolo: 'Cosa posso fare per te', schede: [['✎', 'Grafica', 'Loghi, locandine e post che si riconoscono al primo sguardo.'], ['◉', 'Foto', 'Ritratti, eventi e prodotti con luce curata.'], ['▶', 'Video', 'Montaggi brevi per social e presentazioni.']] }]] },
+      { nome: 'Contatti', slug: 'contatti', descr: 'Scrivimi.', sezioni: [['contatti', {}]] },
+    ] },
+  evento: { nome: 'Evento', descr: 'Un evento, un\'assemblea o una festa: programma, luogo, iscrizione', tema: 'neon', marchio: '✦ Evento 2026', frase: 'Ci vediamo lì.', cta: 'Iscriviti',
+    pagine: [
+      { nome: 'Home', slug: 'index', descr: 'Tutto sull\'evento.', sezioni: [['hero', { titolo: 'Il nome dell\'evento', sotto: 'Data, luogo e una frase che fa venire voglia di esserci.', btn1: 'Il programma', verso1: 'programma', btn2: 'Iscriviti', verso2: 'contatti' }], ['numeri', { numeri: [['3', 'giorni'], ['20', 'ospiti'], ['500', 'posti'], ['0 €', 'per entrare']] }], ['squadra', { titolo: 'Gli ospiti' }], ['mappa', {}]] },
+      { nome: 'Programma', slug: 'programma', descr: 'Il programma.', sezioni: [['faq', { titolo: 'Programma', domande: [['9:00 · Apertura', 'Accoglienza e saluti.'], ['10:00 · Primo incontro', 'Titolo dell\'incontro e chi parla.'], ['14:00 · Laboratori', 'Gruppi a scelta: iscriviti dal modulo.'], ['17:00 · Chiusura', 'Musica e saluti finali.']] }], ['invito', { titolo: 'Non perdere il posto', btn: 'Iscriviti' }]] },
+      { nome: 'Iscrizione', slug: 'contatti', descr: 'Iscriviti.', sezioni: [['contatti', { titolo: 'Iscrizione' }]] },
+    ] },
+  attivita: { nome: 'Attività locale', descr: 'Negozio, centro estetico, studio: servizi, prezzi, dove siamo', tema: 'pastello', marchio: '✦ Nome attività', frase: 'Su appuntamento, dal lunedì al sabato.', cta: 'Prenota',
+    pagine: [
+      { nome: 'Home', slug: 'index', descr: 'Benvenuti.', sezioni: [['heroDiviso', { kicker: 'DAL 2010', titolo: 'Il tuo momento di cura', sotto: 'Trattamenti su misura in un ambiente tranquillo. Prenota in un minuto.', btn1: 'Prenota', verso1: 'contatti' }], ['servizi', { titolo: 'I nostri servizi' }], ['citazione', { frase: 'Professionali e gentili: esco sempre più leggera di come sono entrata.', chi: '— Una cliente' }], ['mappa', {}]] },
+      { nome: 'Prezzi', slug: 'prezzi', descr: 'I prezzi.', sezioni: [['prezzi', { titolo: 'Listino' }], ['faq', {}]] },
+      { nome: 'Contatti', slug: 'contatti', descr: 'Prenota.', sezioni: [['contatti', { titolo: 'Prenota' }]] },
+    ] },
+  associazione: { nome: 'Associazione o lista', descr: 'Una lista, un comitato, un club: idee, squadra, notizie', tema: 'minimal', marchio: '✦ Nome lista', frase: 'Insieme si fa meglio.', cta: 'Partecipa',
+    pagine: [
+      { nome: 'Home', slug: 'index', descr: 'Chi siamo e cosa proponiamo.', sezioni: [['hero', { titolo: 'Le nostre idee', sotto: 'Tre proposte concrete per la scuola che vogliamo. Leggile, commentale, partecipa.', btn1: 'Le proposte', verso1: '#sezione-2', btn2: 'La squadra', verso2: 'squadra' }], ['servizi', { titolo: 'Le proposte', schede: [['①', 'Prima proposta', 'Cosa cambia e perché conviene a tutti.'], ['②', 'Seconda proposta', 'Il problema, la soluzione, i tempi.'], ['③', 'Terza proposta', 'Un\'idea nuova che nessuno ha ancora fatto.']] }], ['invito', { titolo: 'Hai un\'idea?', sotto: 'Scrivici: la mettiamo nel programma.', btn: 'Partecipa' }]] },
+      { nome: 'Squadra', slug: 'squadra', descr: 'Chi siamo.', sezioni: [['squadra', {}], ['citazione', { frase: 'Abbiamo iniziato per cambiare una cosa piccola. Poi ci abbiamo preso gusto.', chi: '— La squadra' }]] },
+      { nome: 'Contatti', slug: 'contatti', descr: 'Scrivici.', sezioni: [['contatti', {}]] },
+    ] },
+};
+function creaSitoDaModello(k2) {
+  const def = MODELLI_SITO[k2];
+  if (!def) return;
+  chiudiInizio();
+  cambia(() => {
+    doc = { versione: 3, titolo: def.nome, tema: def.tema, formato: '16:9', slide: [slideVuota()], studio: 'slide',
+      archivio: { sito: sitoDaModello(def), movimento: { slide: [{ ...slideVuota(), durata: 6000 }], formato: '16:9', cur: 0 } } };
+    cur = 0; sel = null; multi = []; testina = 0; inMaster = false;
+  });
+  vaiStudio('sito');
+  AZIONI.zoomAdatta();
+  avviso('Sito «' + def.nome + '» aperto: menu e piè di pagina sono nel ◆ Master. Cambia testi, foto e colori come vuoi. ⌘Z riporta quello di prima.');
 }
 
 /* ---------------------------------------------------------------- master del sito
@@ -10536,7 +10759,12 @@ function apriInizio(salvato) {
     '<button class="in-continua" data-inizio="continua"><span><strong>Continua</strong><span>' + esc(doc.titolo || 'Progetto senza titolo') + ' · ' + info + '</span></span><kbd>↩</kbd></button>';
   $('#inizioNuovo').innerHTML = Object.entries(NUOVI).map(([k2, v]) =>
     '<button class="in-nuovo" data-nuovo="' + k2 + '" style="--neon:' + v.neon + '"><i></i><strong>' + v.nome + '</strong><span>' + v.descr + '</span></button>').join('');
-  $('#inizioModelli').innerHTML = modelli().map(([k2, nome, descr, crea]) => {
+  $('#inizioModelli').innerHTML = Object.entries(MODELLI_SITO).map(([k2, m]) => {
+    const t = TEMI[m.tema] || TEMI.notte;
+    return '<button class="demo-carta" data-modsito="' + k2 + '" style="--d-sf:' + t.sfondo + ';--d-ac:' + t.accento + ';--d-ac2:' + t.accento2 + ';--d-tx:' + t.testo + '">' +
+      '<span class="demo-anteprima"><b style="font-family:' + esc(t.titoli) + '">' + esc(m.nome) + '</b><i></i><i></i></span>' +
+      '<span class="demo-testo"><strong>Sito · ' + esc(m.nome) + '</strong><span>' + esc(m.descr) + '</span><em>' + m.pagine.length + ' pagine · tema ' + esc(t.nome) + '</em></span></button>';
+  }).join('') + modelli().map(([k2, nome, descr, crea]) => {
     const dd = crea(), t = TEMI[dd.tema] || TEMI.notte;
     return '<button class="demo-carta" data-modello="' + k2 + '" style="--d-sf:' + t.sfondo + ';--d-ac:' + t.accento + ';--d-ac2:' + t.accento2 + ';--d-tx:' + t.testo + '">' +
       '<span class="demo-anteprima"><b style="font-family:' + esc(t.titoli) + '">' + esc(nome) + '</b><i></i><i></i></span>' +
