@@ -517,6 +517,22 @@ details.fondo-fascia > summary { cursor: pointer; color: var(--ui-debole); font-
 .palco .el.sequenza { overflow: hidden; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--studio) 10%, transparent) 0 12px, transparent 12px 24px); }
 .palco .el.sequenza .seq-badge { position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font: 600 18px system-ui, sans-serif; }
 .modelli-sez .cella { gap: 4px; }
+.lista .chiudi-lista { float: right; width: 28px; height: 28px; padding: 0; font-size: 15px; line-height: 1; margin: -4px -2px 0 0; }
+.area.lista-stretta { grid-template-columns: 44px 1fr 288px; }
+.area.lista-stretta.senza-pannello { grid-template-columns: 44px 1fr 0; }
+.area.lista-stretta .lista { padding: 10px 6px; overflow: hidden; }
+.area.lista-stretta .lista > :not(.chiudi-lista) { display: none !important; }
+.area.lista-stretta .lista .chiudi-lista { float: none; margin: 0; }
+.presenta.iphone { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #2a2a31, #0a0a0c 70%); }
+.presenta.iphone > .presenta-sx { width: 430px; height: 902px; flex: none; padding: 14px; border-radius: 68px; background: #0c0c0e; box-shadow: 0 0 0 2px #4a4a52, 0 0 0 5px #1a1a1e, 0 40px 100px rgb(0 0 0 / .65); scale: var(--sc, 1); }
+.presenta.iphone #schermo { width: 402px; height: 812px; margin-top: 62px; border-radius: 0 0 54px 54px; background: #fff; }
+.presenta.iphone .presenta-sx { background-image: linear-gradient(#fff, #fff); background-size: 402px 62px; background-position: 14px 14px; background-repeat: no-repeat; }
+.presenta.iphone .stato-iphone { display: flex; }
+.stato-iphone { display: none; position: absolute; z-index: 2; left: 14px; right: 14px; top: 14px; height: 62px; padding: 0 34px 0 52px; align-items: center; justify-content: space-between; font: 600 16px/1 -apple-system, system-ui, sans-serif; color: #000; pointer-events: none; border-radius: 54px 54px 0 0; }
+.presenta.iphone > .presenta-sx::before { content: ""; position: absolute; z-index: 2; left: 50%; top: 25px; translate: -50% 0; width: 124px; height: 36px; border-radius: 20px; background: #000; pointer-events: none; }
+.presenta.iphone > .presenta-sx::after { content: ""; position: absolute; z-index: 2; left: 50%; bottom: 22px; translate: -50% 0; width: 136px; height: 5px; border-radius: 3px; background: rgb(0 0 0 / .55); pointer-events: none; }
+.presenta.iphone .esci { position: fixed; opacity: .7; }
+.presenta.iphone .modifica-vivo, .presenta.iphone .attuale-box { display: none; }
 .lista-controllo { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .lista-controllo li { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: var(--ui-testo); line-height: 1.35; }
 .lista-controllo li span { flex: 1; }
@@ -640,6 +656,7 @@ details.fondo-fascia > summary { cursor: pointer; color: var(--ui-debole); font-
     <button class="tb solo" data-az="menuVista" title="Vista, tema e aiuto" aria-label="Vista, tema e aiuto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
     <button class="tb" data-az="menuFile" title="Salva, apri, esporta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5M12 11v6M9 14l3 3 3-3"/></svg><span class="et">Esporta</span></button>
     <button class="tb" data-az="relatore" title="Presenta con vista relatore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span class="et">Relatore</span></button>
+    <button data-az="anteprimaIphone" data-studi="sito" title="Anteprima del sito in un iPhone 17 Pro (402 × 874 punti)"><svg width="12" height="14" viewBox="0 0 12 16" aria-hidden="true"><rect x="1.5" y="1" width="9" height="14" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="4.5" y="2.6" width="3" height="1.1" rx=".55" fill="currentColor"/></svg>iPhone</button>
     <button class="primario" data-az="presenta" title="Riproduci (⌘↩)"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z" fill="currentColor"/></svg>Riproduci</button>
     <button data-az="penna" id="btPenna" hidden>Penna</button>
     <button data-az="griglia" id="btGriglia" hidden>Griglia</button>
@@ -805,6 +822,7 @@ details.fondo-fascia > summary { cursor: pointer; color: var(--ui-debole); font-
 <div class="presenta" id="presenta" hidden>
   <div style="position:relative;min-width:0" class="presenta-sx">
     <iframe id="schermo" title="Presentazione"></iframe>
+    <div class="stato-iphone" aria-hidden="true"><span>9:41</span><span>●●● ▮</span></div>
     <div class="attuale-box"><div class="att-tit">La presentazione è nell'altra finestra · questa è la slide attuale</div><div class="attuale" id="attuale"></div></div>
     <button class="esci" data-az="esci">Esci (Esc)</button>
     <button class="esci modifica-vivo" data-az="modificaVivo" title="Torna all'editor senza fermare la presentazione">✎ Modifica dal vivo</button>
@@ -2499,6 +2517,8 @@ function hrefLink(d) {
   if (/^\+?[\d\s().-]{6,}$/.test(d)) return 'tel:' + d.replace(/[^\d+]/g, '');
   if (/^#\d+$/.test(d)) return '#sezione-' + d.slice(1);
   if (/^www\./i.test(d)) return 'https://' + d;
+  const cancelletto = d.indexOf('#');   // pagina#2 → pagina.html#sezione-2
+  if (cancelletto > 0) { const fr = d.slice(cancelletto + 1); return hrefLink(d.slice(0, cancelletto)) + (/^\d+$/.test(fr) ? '#sezione-' + fr : '#' + fr); }
   const sl = d.replace(/\.html$/i, '').replace(/^\/+/, '');
   return !sl || sl === 'index' ? 'index.html' : sl + '.html';
 }
@@ -5009,6 +5029,8 @@ function pannelloAnima(el) {
       [0, 50, 100].flatMap(y => [0, 50, 100].map(x => '<button data-ancora="' + x + ',' + y + '" title="' + x + '% · ' + y + '%" style="width:18px;height:18px;padding:0;border-radius:50%;' + (an.x === x && an.y === y ? 'background:var(--ui-sel);border-color:var(--ui-sel)' : '') + '"></button>')).join('') +
       '</div><div class="quattro" style="flex:1"><label>X %<input type="number" data-anc="x" value="' + an.x + '" step="1"></label><label>Y %<input type="number" data-anc="y" value="' + an.y + '" step="1"></label></div></div>' +
     '<p class="nota">Il punto attorno a cui l\'elemento ruota e si ingrandisce (anche nei fotogrammi). Sul palco è il mirino ⊕: trascinalo. Fuori dall\'elemento va bene: per esempio la spalla per un braccio.</p>');
+  if (studio() === 'sito' && arch().sito.editMaster && navSito(arch().sito).stile === 'libero' && (() => { const t = slideCorr(), f = t.sezioni[bandaIdx(el, false, t)]; return f && ruoloMaster(f) === 'testa'; })())
+    h += '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:2px 0 10px"><input type="checkbox" data-k="inHamb"' + (el.inHamb ? ' checked' : '') + '> Nel menu ☰ (dove è attivo, vedi Documento › Menu)</label>';
   h += sezione('Interazione e reattività', riga('Al clic', '<select data-clic="azione">' + opzioni(AZIONI_CLIC, cl.azione || 'nessuna') + '</select>') +
     (cl.azione === 'pagina' ? riga('Pagina', '<select data-clic="valore">' + opzioni(Object.fromEntries(((arch().sito || {}).pagine || [{ slug: 'index', nome: 'Home' }]).map(p => [p.slug, p.nome])), cl.valore || 'index') + '</select>') : '') +
     (['vai', 'link', 'email', 'tel'].includes(cl.azione) ? riga({ vai: studio() === 'sito' ? 'Sezione n°' : 'Slide n°', link: 'Indirizzo', email: 'Email', tel: 'Numero' }[cl.azione], '<input data-clic="valore" value="' + esc(cl.valore || '') + '" placeholder="' + ({ vai: '1', link: 'https://…', email: 'nome@esempio.it', tel: '+39 …' }[cl.azione]) + '">') : '') +
@@ -6094,7 +6116,17 @@ function aggiornaRelatore(st) {
   if (p) { const n = nodoPalco(p, { mini: true }); requestAnimationFrame(() => { n.style.transform = 'scale(' + box.clientWidth / LW() + ')'; }); box.append(n); }
   else box.innerHTML = '<div class="vuoto">Fine</div>';
 }
+function anteprimaIphone() {
+  if (studio() !== 'sito') return avviso('L\'anteprima iPhone è per i siti');
+  const ov = $('#presenta'), fr = $('#schermo');
+  ov.classList.remove('esterna', 'con-relatore'); ov.classList.add('iphone');
+  const adatta = () => ov.style.setProperty('--sc', Math.min(1, (innerHeight - 40) / 902, (innerWidth - 40) / 430));
+  adatta(); addEventListener('resize', adatta);
+  ov.hidden = false; fr.onload = () => fr.focus(); fr.srcdoc = anteprimaSito();
+  avviso('Anteprima iPhone 17 Pro: il sito usa l\'impaginazione Telefono. Esc per uscire.');
+}
 function esciPresentazione() {
+  $('#presenta').classList.remove('iphone');
   if (InOnda.attivo && finestra && !finestra.closed) finestra.close();
   fermaInOnda();
   if ($('#presenta').classList.contains('esterna') && finestra && !finestra.closed) finestra.close();
@@ -7439,6 +7471,8 @@ const AZIONI = {
   rifaiTel: () => rifaiTel(),
   sequenza: () => aggiungiSequenza(),
   correggiContrasti: () => correggiContrasti(),
+  listaSito: () => { const v = !$('#area').classList.contains('lista-stretta'); try { localStorage.setItem('prsw-lista-stretta', v ? '1' : '0'); } catch (e) { } $('#area').classList.toggle('lista-stretta', v); setTimeout(() => AZIONI.zoomAdatta && AZIONI.zoomAdatta(), 60); },
+  vociSezioni: () => vociSezioni(), vociSezioniLibero: () => vociSezioniLibero(), anteprimaIphone: () => anteprimaIphone(),
   nuovoArticolo: () => nuovoArticolo(), duplicaPagina: () => duplicaPagina(), paginaSu: () => spostaPagina(-1), paginaGiu: () => spostaPagina(1),
   aggiungiLingua: () => { const v = prompt('Codice della nuova lingua (es. en, fr, de, es):', 'en'); if (v) aggiungiLingua(v); },
   controlloSito: () => { ultimoControllo = controllaSito(); disegnaTutto(); avviso(ultimoControllo.length ? ultimoControllo.length + ' cose da sistemare' : 'Nessun problema trovato'); },
@@ -8476,6 +8510,7 @@ function vaiStudio(st) {
 function applicaStudio() {
   const st = studio();
   document.documentElement.dataset.studio = st;
+  $('#area').classList.toggle('lista-stretta', st === 'sito' && localStorage.getItem('prsw-lista-stretta') === '1');
   document.querySelectorAll('[data-studio]').forEach(b => { if (b.tagName === 'BUTTON') { b.classList.toggle('on', b.dataset.studio === st); b.setAttribute('aria-pressed', b.dataset.studio === st); } });
   document.querySelectorAll('[data-studi]').forEach(b => { b.hidden = !b.dataset.studi.split(' ').includes(st); });
   const d = $('#dispositivi');
@@ -8971,8 +9006,12 @@ $('#scena').addEventListener('pointerdown', e => {
 function layoutTelPagina(s, dev = 'tel') {
   const W = arch().sito ? arch().sito.larghezza || 1440 : LW(), out = {}, alt = [];
   let yT = 0, yP = 0;
+  // menu libero col ☰ attivo su questo dispositivo: le voci «nel ☰» non si impilano (sono nascoste), l'intestazione resta bassa
+  const si = arch().sito, nv = si ? navSito(si) : {}, conHamb = nv.stile === 'libero' && (nv.hamb === 'sempre' || nv.hamb === 'teltab' || (nv.hamb === 'tel' && dev === 'tel'));
   s.sezioni.forEach((f, i) => {
-    const els = s.elementi.filter(e => bandaIdx(e, false, s) === i).map(e => ({ ...e, y: e.y - yP }));
+    const tutti = s.elementi.filter(e => bandaIdx(e, false, s) === i), via = i === 0 && conHamb ? tutti.filter(e => e.inHamb) : [];
+    for (const e of via) out[e.id] = { x: dimFormato(dev)[0] - 64, y: yT + 8, w: 48, h: 32, dim: Math.min(e.dim || 16, 14) };   // nascoste lì: un posto qualsiasi, fuori dai piedi
+    const els = tutti.filter(e => !via.includes(e)).map(e => ({ ...e, y: e.y - yP }));
     const lay = layoutTel({ elementi: els }, W, f.h, Math.min(f.h, Math.max(dev === 'tab' ? 420 : 320, Math.round(f.h * (dev === 'tab' ? .7 : .6)))), dev);   // una sezione bassa (intestazione) resta bassa
     for (const id of Object.keys(lay)) out[id] = { ...lay[id], y: lay[id].y + yT };
     alt.push(lay.alt); yT += lay.alt; yP += f.h;
@@ -9110,7 +9149,7 @@ function testaLista() {
   const st = studio();
   if (st !== 'sito') return (inMaster ? '<div class="banner-master"><b>Master</b><span>Quello che metti qui compare in tutte le slide.</span><button data-az="fineMaster">Fine</button></div>' : '') + '<div class="tit-studio">' + STUDI[st].tavole + '</div>';
   const si = arch().sito;
-  return (si.editMaster ? '<div class="banner-master"><b>Master del sito' + (si.masterLingua ? ' · ' + esc(si.masterLingua.toUpperCase()) : '') + '</b><span>Le sezioni «in cima» diventano l\'intestazione (il menu) di tutte le pagine, quelle «in fondo» il piè di pagina.</span><button data-az="fineMasterSito">Fine</button></div>' : '') +
+  return '<button class="chiudi-lista" data-az="listaSito" title="Chiudi o apri la lista delle pagine e delle sezioni">☰</button>' + (si.editMaster ? '<div class="banner-master"><b>Master del sito' + (si.masterLingua ? ' · ' + esc(si.masterLingua.toUpperCase()) : '') + '</b><span>Le sezioni «in cima» diventano l\'intestazione (il menu) di tutte le pagine, quelle «in fondo» il piè di pagina.</span><button data-az="fineMasterSito">Fine</button></div>' : '') +
     '<div class="tit-studio">Pagine</div><div class="pagine-sito"><button data-az="vaiMaster" class="pag-master' + (si.editMaster ? ' on' : '') + '" title="Intestazione e piè di pagina di tutte le pagine">◆ Master</button>' + si.pagine.map((p, i) => '<button data-pag="' + i + '" class="' + (i === si.pag && !si.editMaster ? 'on' : '') + '" title="' + esc(p.slug === 'index' ? 'index.html (home)' : p.slug + '.html') + '">' + esc(p.nome) + '</button>').join('') +
     '<button data-az="nuovaPagina" title="Nuova pagina" aria-label="Nuova pagina">+</button></div><div class="tit-studio">Sezioni</div>';
 }
@@ -9293,7 +9332,7 @@ function menuSezioni(b) {
 // siti interi: pagine fatte di sezioni pronte + master con menu e piè di pagina
 function sitoDaModello(def) {
   const W = 1440, si = { pagine: [], pag: 0, formato: 'sito', larghezza: W, cur: 0, menu: true, lingua: 'it', dominio: '', favicon: def.favicon || '✦', transizione: 'magic', barra: false, nomeSito: def.nome,
-    nav: { stile: 'libero' } };
+    nav: { stile: 'libero', hamb: 'tel' } };
   for (const pd of def.pagine) {
     const t = { ...slideVuota(), sezioni: [], elementi: [] }, usati = new Set();
     let y = 0;
@@ -9310,10 +9349,10 @@ function sitoDaModello(def) {
   m.sezioni.push({ id: nuovoId('f'), nome: 'Menu', h: H, sfondo: 'pagina', condivisa: 'testa', fissa: true });
   m.elementi.push(MT('menu-marchio', def.marchio || '✦ ' + def.nome, 40, 20, 420, 48, 28, { peso: 800, font: 'titoli', ruolo: 'p', vinc: 'sinistra', anim: { entrata: 'dissolvenza', durata: 600, clic: { azione: 'pagina', valore: 'index' } } }));
   let x = W - 40 - 200;
-  m.elementi.push(MBtn('menu-cta', def.cta || 'Contatti', x, 13, 200, def.ctaVerso || 'contatti', { dim: 20, interlinea: 3.1, vinc: 'destra', anim: { entrata: 'dissolvenza', durata: 600, clic: { azione: 'pagina', valore: def.ctaVerso || 'contatti' } } }));
+  m.elementi.push(MBtn('menu-cta', def.cta || 'Contatti', x, 13, 200, def.ctaVerso || 'contatti', { dim: 20, interlinea: 3.1, vinc: 'destra', inHamb: true, anim: { entrata: 'dissolvenza', durata: 600, clic: { azione: 'pagina', valore: def.ctaVerso || 'contatti' } } }));
   [...voci].reverse().forEach(([n, slug], i) => {
     const w = Math.round(n.length * 12 + 36); x -= w + 8;
-    m.elementi.push(MT('menu-' + slug, n, x, 26, w, 36, 20, { peso: 600, allinea: 'center', ruolo: 'p', vinc: 'destra', hover: { tipo: 'illumina' }, anim: { entrata: 'dissolvenza', durata: 500, clic: { azione: 'pagina', valore: slug } } }));
+    m.elementi.push(MT('menu-' + slug, n, x, 26, w, 36, 20, { peso: 600, allinea: 'center', ruolo: 'p', vinc: 'destra', inHamb: true, hover: { tipo: 'illumina' }, anim: { entrata: 'dissolvenza', durata: 500, clic: { azione: 'pagina', valore: slug } } }));
   });
   const piede = MODELLI_SEZIONE.piede;
   m.sezioni.push({ id: nuovoId('f'), nome: 'Piè di pagina', h: piede.h, sfondo: piede.sfondo, condivisa: 'piede' });
@@ -9771,7 +9810,7 @@ function inserisciCondivise(si, p, tav) {
     const pre = 'c' + f.id + '_';
     const nuovi = els.map(e => { const n = clona(e); n.id = pre + e.id; if (n.gruppo) n.gruppo = pre + n.gruppo; n.y = e.y - top + y0dest; delete n.tel; delete n.tab; delete n.pc; ids.add(n.id); return n; });
     for (const n of nuovi) { if (n.da) n.da = pre + n.da; if (n.a) n.a = pre + n.a; }
-    return { fascia: { ...clona(f), id: pre + f.id, condivisa: undefined, hTel: undefined, hTab: undefined }, nuovi };
+    return { fascia: { ...clona(f), id: pre + f.id, condivisa: undefined, hTel: undefined, hTab: undefined, dalMaster: true }, nuovi };
   };
   let dy = 0;
   const teste = c.testa.map(x => { const r = copia(x, dy); dy += x.f.h; return r; });
@@ -9809,6 +9848,7 @@ function webVero(html, tav, si, anteprima) {
     else if (cosa === 'email' && v) href = 'mailto:' + v;
     else if (cosa === 'tel' && v) href = 'tel:' + v.replace(/[^\d+]/g, '');
     else if (cosa === 'vai') href = '#sezione-' + (+v || 1);
+    else if (cosa === 'link' && /^[\w-]+#\d+$/.test(v)) { const [sl, k] = v.split('#'); href = sl === (tav._slug || 'index') ? '#sezione-' + k : anteprima ? '#' + sl : (sl === 'index' ? 'index.html' : sl + '.html') + '#sezione-' + k; }   // «pagina#2»: una sezione di una pagina
     if (!href) continue;
     for (const l of [...n.querySelectorAll('a')]) { const sp = document.createElement('span'); sp.className = l.className; while (l.firstChild) sp.append(l.firstChild); l.replaceWith(sp); }   // niente link dentro un link
     const a = rinomina(n, 'a');
@@ -9820,14 +9860,35 @@ function webVero(html, tav, si, anteprima) {
   for (const l of R.querySelectorAll('a.lk')) {
     const d = l.dataset.dest || '';
     if (!/^(https?:|mailto:|tel:|#)/i.test(l.getAttribute('href') || '') && !pagine.has(d.replace(/\.html$/i, '')) && d !== 'index') l.setAttribute('data-pagina-mancante', '');
-    if (anteprima && /\.html$/.test(l.getAttribute('href') || '')) l.setAttribute('href', '#' + l.getAttribute('href').replace(/\.html$/, ''));
+    if (anteprima && /\.html(#.*)?$/.test(l.getAttribute('href') || '')) l.setAttribute('href', '#' + l.getAttribute('href').replace(/\.html(#.*)?$/, ''));
+  }
+  // link a una sezione di questa stessa pagina: niente ricarica, e la voce si accende mentre la si legge
+  for (const a of R.querySelectorAll('a[href*="#sezione-"]')) {
+    const m = /^(?:(.*?)\.html)?#sezione-(\d+)$/.exec(a.getAttribute('href') || '');
+    if (m && (!m[1] || m[1] === (tav._slug || 'index'))) { a.setAttribute('href', '#sezione-' + m[2]); a.dataset.sez = m[2]; }
   }
   const f0 = tav.sezioni[0];
   if (f0 && f0.fissa) {
     const box = document.createElement('div'); box.className = 'testa-fissa';
     const fa = R.getElementById('sez-' + f0.id); if (fa) box.append(fa);
     for (const e of tav.elementi) if (bandaIdx(e, false, tav) === 0) { const n = nodo(e.id); if (n) box.append(n); }
-    R.append(box);
+    R.append(box); // prima nel documento: poi le voci si ritrovano per id
+    // menu libero: le voci segnate «nel ☰» si raccolgono in una lista a scomparsa (fuori dall'intestazione, che fa da contenitore)
+    const nav = navSito(si), vh = tav.elementi.filter(e => e.inHamb && !e.nascosto && bandaIdx(e, false, tav) === 0).sort((a, b) => a.x - b.x);
+    if (nav.stile === 'libero' && nav.hamb !== 'nessuno' && vh.length) {
+      const lista = document.createElement('nav'); lista.className = 'voci-libero'; lista.id = 'voci-libero'; lista.setAttribute('aria-label', 'Menu');
+      for (const e of vh) {
+        const n = nodo(e.id); if (!n) continue;
+        n.classList.add('in-hamb');
+        const a = document.createElement('a'), h = n.getAttribute('href'); a.textContent = n.textContent.trim() || e.nome || 'Voce';
+        a.setAttribute('href', h || '#'); for (const k of ['aria-current', 'target', 'rel']) if (n.hasAttribute(k)) a.setAttribute(k, n.getAttribute(k));
+        if (n.classList.contains('corrente')) a.setAttribute('aria-current', 'page');
+        lista.append(a);
+      }
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'hamb-libero'; b.setAttribute('aria-label', 'Apri il menu'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'voci-libero');
+      b.innerHTML = '<span></span><span></span><span></span>';
+      box.append(b); R.append(lista);
+    }
   }
   const H0 = tav.sezioni.slice(0, 1).reduce((a, f) => a + f.h, 0);
   for (const el of tav.elementi) {
@@ -9852,12 +9913,20 @@ function metaSocial(si, p, dati, pagUrl) {
 const STILI_MENU = { pillola: 'Pillola', barra: 'Barra intera', vetro: 'Vetro liquido', testo: 'Solo testo', libero: 'Libero (disegnato da te)', nessuno: 'Nessun menu' };
 function navSito(si) {
   if (!si.nav) si.nav = { stile: si.menu === false ? 'nessuno' : 'pillola' };
-  return { pos: 'alto-centro', sfondo: 'sfondo', opacita: 70, testo: 'testo', attivo: 'accento', attivoStile: '', font: 'corpo', dim: 15, peso: 600, marchio: '', nascondi: false, compatta: false, tel: 'tab', ...si.nav };
+  return { pos: 'alto-centro', sfondo: 'sfondo', opacita: 70, testo: 'testo', attivo: 'accento', attivoStile: '', font: 'corpo', dim: 15, peso: 600, marchio: '', nascondi: false, compatta: false, tel: 'tab', ...si.nav, hamb: (si.nav && si.nav.hamb) || (si.nav && si.nav.tel === 'menu' ? 'tel' : 'nessuno') };
+}
+// dove compare il pulsante ☰ (scelto dal pannello Menu)
+const MQ_HAMB = { tel: '(max-width: 700px)', teltab: '(max-width: 1180px)', sempre: 'all' };
+// le voci «sezione»: posizione della sezione nella sua pagina (1 = la prima)
+function sezioneDiVoce(si, x) {
+  const q = si.pagine.find(q => q.slug === x.slug), t = q && (q.slide || (q === si.pagine[si.pag] && !si.editMaster && doc.studio === 'sito' ? doc.slide : null) || [])[0];
+  const proprie = t && t.sezioni ? t.sezioni.filter(f => !f.condivisa && !f.dalMaster) : [], k = proprie.findIndex(f => f.id === x.fid);   // le ombre del master non contano: le ancore numerano solo le sezioni della pagina
+  return k < 0 ? null : { q, k: k + 1, f: proprie[k] };
 }
 // voci del menu: pagine (in ordine, rinominabili, nascondibili) e link liberi; le pagine nuove si aggiungono da sole
 function vociMenu(si) {
   const n = si.nav || (si.nav = { stile: 'pillola' });
-  const v = (n.voci || []).filter(x => x.t === 'l' || si.pagine.some(q => q.slug === x.slug));
+  const v = (n.voci || []).filter(x => x.t === 'l' || (x.t === 's' ? sezioneDiVoce(si, x) : si.pagine.some(q => q.slug === x.slug)));
   for (const q of si.pagine) if (!v.some(x => x.t === 'p' && x.slug === q.slug)) v.push({ t: 'p', slug: q.slug });
   n.voci = v;
   return v;
@@ -9870,13 +9939,15 @@ function htmlMenu(si, p, url) {
   if (!voci.length && !nav.marchio) return '';
   const a = voci.map(x => {
     if (x.t === 'p') { const q = si.pagine.find(q => q.slug === x.slug); return '<a href="' + url(q.slug) + '" data-pagina="' + esc(q.slug) + '"' + (q === p ? ' aria-current="page"' : '') + '>' + esc(x.nome || q.nome) + '</a>'; }
+    if (x.t === 's') { const z = sezioneDiVoce(si, x), u = url(z.q.slug), qui = z.q.slug === p.slug;
+      return '<a href="' + (qui ? '#sezione-' + z.k : u.startsWith('#') ? u : u + '#sezione-' + z.k) + '"' + (qui ? ' data-sez="' + z.k + '"' : ' data-pagina="' + esc(z.q.slug) + '"') + '>' + esc(x.nome || z.f.nome) + '</a>'; }
     const h = hrefLink(x.dest);
     return '<a href="' + esc(h) + '"' + (x.cta ? ' class="cta"' : '') + (/^https?:/i.test(h) ? ' target="_blank" rel="noopener"' : '') + '>' + esc(x.nome || x.dest) + '</a>';
   }).join('');
-  return '<nav class="menu-sito st-' + nav.stile + ' pos-' + nav.pos + ' att-' + attivoDi(nav) + ' tel-' + nav.tel + '" aria-label="Menu">' +
+  return '<nav class="menu-sito st-' + nav.stile + ' pos-' + nav.pos + ' att-' + attivoDi(nav) + ' tel-' + (nav.hamb !== 'nessuno' ? 'menu' : 'tab') + '" aria-label="Menu">' +
     (nav.marchio ? '<a class="marchio" href="' + url('index') + '" data-pagina="index">' + esc(nav.marchio) + '</a>' : '') +
     '<div class="voci" id="voci-menu">' + a + '</div>' +
-    (nav.tel === 'menu' ? '<button class="hamb" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="voci-menu"><span></span><span></span><span></span></button>' : '') + '</nav>\n';
+    (nav.hamb !== 'nessuno' ? '<button class="hamb" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="voci-menu"><span></span><span></span><span></span></button>' : '') + '</nav>\n';
 }
 function cssMenu(si, tav) {
   const nav = navSito(si), fissa = tav.sezioni[0] && tav.sezioni[0].fissa;
@@ -9890,6 +9961,14 @@ function cssMenu(si, tav) {
       return ok ? '.el.corrente { color: ' + c('attivo') + ' !important; }' + (attivoDi(nav) === 'sottolineato' ? ' .el.corrente { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .25em; }' : '')
         : '.el.corrente { text-decoration: underline; text-decoration-color: ' + c('attivo') + '; text-decoration-thickness: .14em; text-underline-offset: .3em; }'; })(),
   ];
+  if (nav.stile === 'libero' && nav.hamb !== 'nessuno') r.push(
+    '.hamb-libero { display: none; position: absolute; right: 14px; top: 50%; translate: 0 -50%; z-index: 3; gap: 5px; place-content: center; width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; }',
+    '.hamb-libero span { display: block; width: 22px; height: 2px; border-radius: 2px; background: var(--testo); transition: transform .3s, opacity .3s; }',
+    'html.menu-aperto .hamb-libero span:nth-child(1) { transform: translateY(7px) rotate(45deg); } html.menu-aperto .hamb-libero span:nth-child(2) { opacity: 0; } html.menu-aperto .hamb-libero span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }',
+    '.voci-libero { position: fixed; inset: 0; z-index: 29; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: color-mix(in srgb, var(--sfondo) 97%, transparent); font: 700 28px/1.2 var(--f-titoli); opacity: 0; pointer-events: none; transition: opacity .3s; }',
+    '.voci-libero a { padding: .35em 1em; border-radius: 999px; color: var(--testo); text-decoration: none; } .voci-libero a[aria-current] { color: ' + c('attivo') + '; }',
+    'html.menu-aperto .voci-libero { opacity: 1; pointer-events: auto; } html.menu-aperto { overflow: hidden; }',
+    '@media ' + MQ_HAMB[nav.hamb] + ' { .testa-fissa .el.in-hamb { display: none !important; } .hamb-libero { display: grid; } .voci-libero { display: flex; } }');
   if (nav.stile === 'nessuno' || nav.stile === 'libero') return r;
   const pos = nav.pos, basso = pos.startsWith('basso'), oriz = pos.endsWith('sinistra') ? 'left: 16px;' : pos.endsWith('destra') ? 'right: 16px;' : 'left: 50%; translate: -50% 0;';
   r.push(
@@ -9918,7 +9997,7 @@ function cssMenu(si, tav) {
   // tablet: con l'intestazione fissa il menu centrato va a destra
   if (fissa && pos === 'alto-centro' && nav.stile !== 'barra') r.push('@media (min-width: 701px) and (max-width: 1180px) { .menu-sito { left: auto; right: 16px; translate: none; } }');
   // telefono: tab bar in basso, oppure ☰ che apre le voci a tutto schermo
-  if (nav.tel === 'menu') r.push('@media (max-width: 700px) {',
+  if (nav.hamb !== 'nessuno') r.push('@media ' + MQ_HAMB[nav.hamb] + ' {',
     '  .menu-sito { top: 10px; bottom: auto; left: auto; right: 10px; translate: none; padding: 4px; ' + (nav.stile === 'barra' ? 'left: 0; right: 0; top: 0; padding: 8px 14px; justify-content: flex-end;' : '') + ' }',
     '  .menu-sito .marchio { position: static; margin-right: auto; }',
     // sfocatura e trasformazioni farebbero da riferimento al pannello a tutto schermo (position: fixed): qui si tolgono
@@ -9930,7 +10009,7 @@ function cssMenu(si, tav) {
     '  .menu-sito .voci { position: fixed; inset: 0; z-index: -1; flex-direction: column; justify-content: center; gap: 10px; background: color-mix(in srgb, ' + c('sfondo') + ' 97%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); font-size: 26px; opacity: 0; pointer-events: none; transition: opacity .3s; }',
     '  .menu-sito.aperto .voci { opacity: 1; pointer-events: auto; }',
     '}');
-  else r.push('@media (max-width: 700px) { .menu-sito { top: auto; bottom: 14px; left: 50%; right: auto; translate: -50% 0; border-radius: 999px; padding: 5px; font-size: 14px; max-width: calc(100vw - 20px); overflow-x: auto; justify-content: flex-start; } .menu-sito .marchio { display: none; } .menu-sito.nascosto { transform: translateY(150%); } }');
+  if (nav.hamb !== 'tel' && nav.hamb !== 'teltab' && nav.hamb !== 'sempre') r.push('@media (max-width: 700px) { .menu-sito { top: auto; bottom: 14px; left: 50%; right: auto; translate: -50% 0; border-radius: 999px; padding: 5px; font-size: 14px; max-width: calc(100vw - 20px); overflow-x: auto; justify-content: flex-start; } .menu-sito .marchio { display: none; } .menu-sito.nascosto { transform: translateY(150%); } }');
   return r;
 }
 function jsMenu(si) {
@@ -9944,9 +10023,57 @@ function jsMenu(si) {
     '  const hb = menuEl.querySelector(".hamb");',
     '  if (hb) { hb.addEventListener("click", () => { const ap = menuEl.classList.toggle("aperto"); hb.setAttribute("aria-expanded", ap); hb.setAttribute("aria-label", ap ? "Chiudi il menu" : "Apri il menu"); }); menuEl.querySelectorAll(".voci a").forEach(a => a.addEventListener("click", () => { menuEl.classList.remove("aperto"); hb.setAttribute("aria-expanded", false); })); addEventListener("keydown", e => { if (e.key === "Escape") { menuEl.classList.remove("aperto"); hb.setAttribute("aria-expanded", false); } }); }',
     '}',
+    '// ☰ del menu libero: la lista sta fuori dall\'intestazione, si apre con html.menu-aperto',
+    'const hbL = document.querySelector(".hamb-libero");',
+    'if (hbL) { const chiudiL = () => { document.documentElement.classList.remove("menu-aperto"); hbL.setAttribute("aria-expanded", false); hbL.setAttribute("aria-label", "Apri il menu"); };',
+    '  hbL.addEventListener("click", () => { const ap = document.documentElement.classList.toggle("menu-aperto"); hbL.setAttribute("aria-expanded", ap); hbL.setAttribute("aria-label", ap ? "Chiudi il menu" : "Apri il menu"); });',
+    '  document.querySelectorAll(".voci-libero a").forEach(a => a.addEventListener("click", chiudiL)); addEventListener("keydown", e => { if (e.key === "Escape") chiudiL(); }); }',
+    '// voci verso le sezioni: si accende quella che si sta leggendo',
+    'const vSez = [...document.querySelectorAll("a[data-sez]")];',
+    'if (vSez.length && "IntersectionObserver" in window) { const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const n = e.target.id.replace("sezione-", ""); vSez.forEach(a => { if (a.dataset.sez === n) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current"); }); }), { rootMargin: "-40% 0px -55% 0px" }); document.querySelectorAll(".ancora").forEach(x => io.observe(x)); }',
   ];
 }
 // menu libero: crea l'intestazione condivisa e fissa con marchio, una voce per pagina e un pulsante; poi si disegna come una sezione qualsiasi
+// voci del menu verso le sezioni della pagina aperta (menu a stile fisso)
+function vociSezioni() {
+  const si = arch().sito;
+  if (si.editMaster) return avviso('Apri una pagina: le voci puntano alle sue sezioni');
+  const p = si.pagine[si.pag], t = slideCorr();
+  let n = 0;
+  cambia(() => {
+    const v = vociMenu(si);
+    for (const f of t.sezioni) if (!f.condivisa && !v.some(x => x.t === 's' && x.fid === f.id)) { v.push({ t: 's', slug: p.slug, fid: f.id, nome: f.nome }); n++; }
+  });
+  avviso(n ? n + ' voci aggiunte: rinominale o togli quelle che non servono' : 'Le sezioni di questa pagina sono già nel menu');
+}
+// menu libero: un testo nel master per ogni sezione della pagina aperta, già «nel ☰»
+function vociSezioniLibero() {
+  const si = arch().sito;
+  if (si.editMaster) return avviso('Apri una pagina: le voci puntano alle sue sezioni');
+  const p = si.pagine[si.pag], secs = slideCorr().sezioni.filter(f => !f.condivisa);
+  const m = masterPer(si, linguaPagina(si, p));
+  if (!m || !m.sezioni.some(f => ruoloMaster(f) === 'testa')) return avviso('Prima crea il menu libero (pulsante qui sopra)');
+  const f0 = m.sezioni.find(f => ruoloMaster(f) === 'testa'), W = si.larghezza || 1440; let stretto = false;
+  cambia(() => {
+    // spazio libero tra il marchio (a sinistra) e le voci già presenti (a destra): le nuove voci ci stanno dentro, rimpicciolite se serve
+    const occ = m.elementi.filter(e => e.y < f0.h && e.w < W * .5 && !/^menu-sez-/.test(e.id)), sx = occ.filter(e => e.x + e.w / 2 < W * .35), dx = occ.filter(e => e.x + e.w / 2 >= W * .35);
+    const occupa = e => e.tipo === 'testo' && e.allinea !== 'center' && e.allinea !== 'right' ? Math.min(e.w, String(e.testo || '').replace(/<[^>]*>/g, '').length * (e.dim || 20) * .62 + 16) : e.w;   // un marchio in una casella larga occupa solo il suo testo
+    const da = Math.max(24, ...sx.map(e => e.x + occupa(e) + 32)), a = Math.min(W - 24, ...dx.map(e => e.x - 24));
+    const larg = d => secs.reduce((t, f) => t + Math.round(String(f.nome).length * d * .6 + 28) + 6, 0);
+    let dim = 18; while (dim > 13 && larg(dim) > a - da) dim--;
+    let x = Math.max(da, a - larg(dim));
+    stretto = larg(dim) > a - da;
+    secs.forEach((f, i) => {
+      const w = Math.round(String(f.nome).length * dim * .6 + 28);
+      let id = 'menu-sez-' + slugDa(f.nome); while (m.elementi.some(e => e.id === id)) id += i;
+      m.elementi.push({ id, nome: 'Menu ' + f.nome, tipo: 'testo', testo: f.nome, ruolo: 'p', x, y: Math.round(f0.h / 2 - 20), w, h: 40, dim, peso: 600, font: 'corpo', colore: 'testo', allinea: 'center', inHamb: true,
+        hover: { tipo: 'illumina' }, anim: { entrata: 'dissolvenza', durata: 500, clic: { azione: 'link', valore: (p.slug === 'index' ? 'index' : p.slug) + '#' + (i + 1) } } });
+      x += w + 6;
+    });
+    si.nav = { ...si.nav, stile: 'libero' };
+  });
+  avviso(secs.length + ' voci aggiunte al menu del master' + (stretto ? ': poco spazio, sistemale nel ◆ Master (su telefono vanno comunque nel ☰)' : ': aprilo (◆ Master) per sistemarle'));
+}
 function creaMenuLibero() {
   const si = arch().sito;
   if (telOn()) return avviso('Torna all\'impaginazione Computer per creare il menu');
@@ -9965,7 +10092,7 @@ function creaMenuLibero() {
       const q = v.t === 'p' ? si.pagine.find(q => q.slug === v.slug) : null, nome = v.nome || (q ? q.nome : v.dest), w = L(nome);
       x -= w;
       els.unshift({ id: 'menu-' + slugDa(nome) + (els.some(e => e.id === 'menu-' + slugDa(nome)) ? i : ''), nome: 'Menu ' + nome, tipo: 'testo', testo: nome, ruolo: 'p', x, y: Math.round(H / 2 - 22), w, h: 44, dim, peso: 600, font: 'corpo', colore: v.cta ? 'sfondo' : 'testo', allinea: 'center', interlinea: 2.2, vinc: 'destra',
-        ...(v.cta ? { fondo: 'accento', raggio: 22 } : {}), hover: { tipo: 'illumina' }, anim: { entrata: 'dissolvenza', durata: 500, clic: q ? { azione: 'pagina', valore: q.slug } : { azione: 'link', valore: hrefLink(v.dest) } } });
+        ...(v.cta ? { fondo: 'accento', raggio: 22 } : {}), inHamb: true, hover: { tipo: 'illumina' }, anim: { entrata: 'dissolvenza', durata: 500, clic: q ? { azione: 'pagina', valore: q.slug } : { azione: 'link', valore: hrefLink(v.dest) } } });
       x -= 8;
     });
     els.unshift({ id: 'menu-marchio', nome: 'Menu marchio', tipo: 'testo', testo: nav.marchio || si.nomeSito || '✦ ' + (doc.titolo || 'Il mio sito'), ruolo: 'p', x: 40, y: Math.round(H / 2 - 24), w: 420, h: 48, dim: 28, peso: 800, font: 'titoli', colore: 'testo', vinc: 'sinistra', anim: { entrata: 'dissolvenza', durata: 500, clic: { azione: 'pagina', valore: 'index' } } });
@@ -9985,7 +10112,9 @@ function pannelloMenu(si) {
     '<p class="nota">Il menu è l\'intestazione condivisa: una sezione che disegni tu (testi, forme, vetro, immagini) e che compare in cima a tutte le pagine, come il master delle slide. Ogni testo con «Al clic › Vai a una pagina» diventa una voce; quella della pagina aperta prende il colore «Pagina attiva».</p>' +
     '<div class="pulsanti"><button data-az="creaMenuLibero">Crea o trova l\'intestazione</button></div>' +
     riga('Pagina attiva', campoColore('nav:attivo', nav.attivo)) + riga('Segno', '<select data-nav="attivoStile">' + opzioni({ '': 'Colore', sottolineato: 'Colore e sottolineatura' }, nav.attivoStile === 'sottolineato' ? 'sottolineato' : '') + '</select>') +
-    chk('nascondi', 'Si nasconde scorrendo giù, torna scorrendo su') + '<p class="nota">Sul telefono e sul tablet usa la sua impaginazione: passa a Tablet o Telefono in alto per sistemarla.</p>');
+    chk('nascondi', 'Si nasconde scorrendo giù, torna scorrendo su') + riga('Menu ☰', '<select data-nav="hamb">' + opzioni({ nessuno: 'Mai', tel: 'Solo telefono', teltab: 'Telefono e tablet', sempre: 'Sempre, anche su computer' }, nav.hamb) + '</select>') +
+    '<p class="nota">' + (nav.hamb === 'nessuno' ? 'Sul telefono e sul tablet usa la sua impaginazione: passa a Tablet o Telefono in alto per sistemarla.' : 'Dove scegli tu, i testi del master segnati «Nel menu ☰» (pannello dell\'elemento) spariscono e finiscono nella lista a tutto schermo; marchio e il resto restano.') + '</p>' +
+    '<div class="pulsanti"><button data-az="vociSezioniLibero" title="Aggiunge al menu del master una voce per ogni sezione di questa pagina">+ Voci per le sezioni</button></div>');
   h += riga('Posizione', '<select data-nav="pos">' + opzioni({ 'alto-centro': 'In alto al centro', 'alto-sinistra': 'In alto a sinistra', 'alto-destra': 'In alto a destra', 'basso-centro': 'In basso al centro', 'basso-sinistra': 'In basso a sinistra', 'basso-destra': 'In basso a destra' }, nav.pos) + '</select>') +
     riga('Marchio', '<input data-nav="marchio" value="' + esc(nav.marchio) + '" placeholder="es. ✦ Il mio sito (vuoto = niente)">') +
     riga('Sfondo', campoColore('nav:sfondo', nav.sfondo)) + '<div class="riga"><span>Opacità sfondo <span class="valore">' + nav.opacita + '%</span></span><input type="range" data-nav="opacita" min="0" max="100" value="' + nav.opacita + '"></div>' +
@@ -9994,13 +10123,13 @@ function pannelloMenu(si) {
     riga('Carattere', '<select data-nav="font">' + opzioni({ corpo: 'Del testo', titoli: 'Dei titoli' }, nav.font) + '</select>') +
     '<div class="quattro">' + '<label>Dimensione<input type="number" data-nav="dim" value="' + nav.dim + '" min="10" max="40"></label><label>Peso<input type="number" data-nav="peso" value="' + nav.peso + '" min="300" max="900" step="100"></label></div>' +
     chk('nascondi', 'Si nasconde scorrendo giù, torna scorrendo su') + chk('compatta', 'Più compatto dopo l\'inizio della pagina') +
-    riga('Telefono', '<select data-nav="tel">' + opzioni({ tab: 'Barra in basso (come un\'app)', menu: 'Pulsante ☰ con menu a tutto schermo' }, nav.tel) + '</select>');
+    riga('Menu ☰', '<select data-nav="hamb">' + opzioni({ nessuno: 'Mai', tel: 'Solo telefono', teltab: 'Telefono e tablet', sempre: 'Sempre, anche su computer' }, nav.hamb) + '</select>') + (nav.hamb === 'nessuno' ? '<p class="nota">Sul telefono il menu diventa una barra in basso, come un\'app.</p>' : '<p class="nota">Dove scegli tu, le voci si chiudono in un pulsante ☰ che apre la lista a tutto schermo.</p>');
   h += '<p class="nota" style="margin:10px 0 4px"><b>Voci</b> — ordine con ↑ ↓, nome a scelta, spunta per mostrarle. «Evidenzia» fa un pulsante pieno (es. Contattaci).</p>' +
     voci.map((v, i) => { const q = v.t === 'p' ? si.pagine.find(q => q.slug === v.slug) : null;
       return '<div style="display:flex;gap:4px;align-items:center;margin:3px 0"><input type="checkbox" data-voce="' + i + ':on"' + (v.off ? '' : ' checked') + ' title="Mostra"><input data-voce="' + i + ':nome" value="' + esc(v.nome || (q ? q.nome : '')) + '" placeholder="' + esc(q ? q.nome : 'Nome') + '" style="flex:1;min-width:0">' +
-        (q ? '' : '<input data-voce="' + i + ':dest" value="' + esc(v.dest || '') + '" placeholder="https://… o #2" style="flex:1;min-width:0"><label title="Evidenzia (pulsante pieno)" style="display:flex;gap:2px;font-size:11px;color:var(--ui-debole)"><input type="checkbox" data-voce="' + i + ':cta"' + (v.cta ? ' checked' : '') + '>★</label>') +
+        (q ? '' : v.t === 's' ? '<span class="nota" style="margin:0;white-space:nowrap" title="Sezione della pagina «' + esc(v.slug) + '»">§ ' + esc(v.slug === 'index' ? 'home' : v.slug) + '</span>' : '<input data-voce="' + i + ':dest" value="' + esc(v.dest || '') + '" placeholder="https://… o #2" style="flex:1;min-width:0"><label title="Evidenzia (pulsante pieno)" style="display:flex;gap:2px;font-size:11px;color:var(--ui-debole)"><input type="checkbox" data-voce="' + i + ':cta"' + (v.cta ? ' checked' : '') + '>★</label>') +
         '<button data-voce-az="su:' + i + '" title="Su"' + (i ? '' : ' disabled') + '>↑</button><button data-voce-az="giu:' + i + '" title="Giù"' + (i < voci.length - 1 ? '' : ' disabled') + '>↓</button>' + (q ? '' : '<button data-voce-az="via:' + i + '" title="Togli">✕</button>') + '</div>'; }).join('') +
-    '<div class="pulsanti"><button data-voce-az="nuovo">+ Link</button><button data-az="creaMenuLibero" title="Trasforma il menu in un\'intestazione da disegnare liberamente">Disegnalo da te…</button></div>' +
+    '<div class="pulsanti"><button data-voce-az="nuovo">+ Link</button><button data-az="vociSezioni" title="Una voce per ogni sezione di questa pagina: al clic il sito scorre lì">+ Sezioni</button><button data-az="creaMenuLibero" title="Trasforma il menu in un\'intestazione da disegnare liberamente">Disegnalo da te…</button></div>' +
     '<p class="nota">Il menu si vede in ▶ Riproduci e nel sito esportato.</p>';
   return sezione('Menu', h);
 }

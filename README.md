@@ -135,6 +135,7 @@ Copia separata per le funzioni grandi in sviluppo: lo Studio in /studio resta in
 - **Più lingue**: Documento › Lingue › «Aggiungi una lingua» copia tutte le pagine (-en, -fr…) con i collegamenti già girati sulle copie e un ◆ Master per lingua; nel sito html lang giusto, hreflang per Google e selettore della lingua.
 - **Privacy e statistiche**: Plausible (senza cookie) o Google Analytics 4 (parte solo dopo «Accetta»), banner dei cookie con testo e link all'informativa; un link a «#cookie» lo riapre.
 - **Pagine**: Duplica e sposta ◀ ▶ (la home resta prima).
+- **Menu ☰ e sezioni** (beta, Sito): voci del menu che portano alle sezioni della pagina (+ Sezioni / + Voci per le sezioni), voce accesa mentre la sezione è sullo schermo; ☰ anche per il menu libero disegnato nel ◆ Master (spunta «Nel menu ☰» sugli elementi); dispositivi del ☰ scelti nel pannello Menu (Mai / Solo telefono / Telefono e tablet / Sempre); lista pagine e sezioni dell'editor richiudibile con ☰; anteprima in un iPhone 17 Pro (402 × 874) dal pulsante iPhone.
 
 ## Esempi
 
