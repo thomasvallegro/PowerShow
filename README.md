@@ -136,6 +136,7 @@ Copia separata per le funzioni grandi in sviluppo: lo Studio in /studio resta in
 - **Privacy e statistiche**: Plausible (senza cookie) o Google Analytics 4 (parte solo dopo «Accetta»), banner dei cookie con testo e link all'informativa; un link a «#cookie» lo riapre.
 - **Pagine**: Duplica e sposta ◀ ▶ (la home resta prima).
 - **Menu ☰ e sezioni** (beta, Sito): voci del menu che portano alle sezioni della pagina (+ Sezioni / + Voci per le sezioni), voce accesa mentre la sezione è sullo schermo; ☰ anche per il menu libero disegnato nel ◆ Master (spunta «Nel menu ☰» sugli elementi); dispositivi del ☰ scelti nel pannello Menu (Mai / Solo telefono / Telefono e tablet / Sempre); lista pagine e sezioni dell'editor richiudibile con ☰; anteprima in un iPhone 17 Pro (402 × 874) dal pulsante iPhone.
+- **Sito sull'iPhone col QR** (beta, Sito): nell'anteprima iPhone e in Esporta › «Apri sull'iPhone (QR)…» c'è un QR che apre la beta su Claude nel telefono; il Mac gli manda la pagina (a pezzi, con ripresa di quelli persi) e le foto compresse una volta sola, il telefono la mostra a tutto schermo, segue i link tra le pagine e si aggiorna a ogni modifica. Usa la «room» dell'artifact: funziona solo nella copia su Claude, con l'iPhone collegato allo stesso account. Generatore QR: qrcode-generator di Kazuhiko Arase (MIT).
 
 ## Esempi
 
