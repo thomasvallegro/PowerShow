@@ -4559,8 +4559,8 @@ function impostaPercorso(o, perc, v) {
   q[p[p.length - 1]] = v;
 }
 function impostaSlide(perc, v) { impostaPercorso(slideCorr(), perc, v); }
-function campoColore(chiave, val, conNessuno = false) {
-  return '<div class="colori">' + (conNessuno ? '<button class="sw' + (val === 'nessuno' || !val ? ' on' : '') + '" data-col="' + chiave + '" data-v="nessuno" title="Nessuno" style="background:repeating-linear-gradient(45deg,#555 0 3px,#222 3px 6px)"></button>' : '') +
+function campoColore(chiave, val, conNessuno = false, conPagina = false) {
+  return '<div class="colori">' + (conPagina ? '<button class="sw sw-pag' + (val === 'pagina' ? ' on' : '') + '" data-col="' + chiave + '" data-v="pagina" title="Come la pagina" style="background:' + colore(slideCorr().sfondo || 'sfondo') + '">⧉</button>' : '') + (conNessuno ? '<button class="sw' + (val === 'nessuno' || !val ? ' on' : '') + '" data-col="' + chiave + '" data-v="nessuno" title="Nessuno" style="background:repeating-linear-gradient(45deg,#555 0 3px,#222 3px 6px)"></button>' : '') +
     TOKEN.map(t => '<button class="sw' + (val === t ? ' on' : '') + '" data-col="' + chiave + '" data-v="' + t + '" title="' + NOMI_TOKEN[t] + '" style="background:' + tema()[t] + '"></button>').join('') +
     '<input type="color" data-k="' + chiave + '" value="' + valoreColore(val) + '" title="Colore personalizzato"></div>';
 }
@@ -8701,7 +8701,7 @@ function sitoVuoto() {
   // intestazione fissa (in tutte le pagine) e piè di pagina (in tutte le pagine)
   const H1 = 96;
   for (const e of t.elementi) e.y += H1;
-  t.sezioni.unshift({ id: nuovoId('f'), nome: 'Intestazione', h: H1, sfondo: 'sfondo', condivisa: 'testa', fissa: true });
+  t.sezioni.unshift({ id: nuovoId('f'), nome: 'Intestazione', h: H1, sfondo: 'pagina', condivisa: 'testa', fissa: true });
   t.elementi.unshift({ id: 'marchio', tipo: 'testo', testo: '✦ Il mio sito', ruolo: 'p', x: 40, y: 28, w: 320, h: 44, dim: 30, peso: 800, font: 'titoli', colore: 'testo', vinc: 'sinistra', anim: { entrata: 'dissolvenza', durata: 600, clic: { azione: 'pagina', valore: 'index' } } });
   const Ht = t.sezioni.reduce((a, f) => a + f.h, 0);
   t.sezioni.push({ id: nuovoId('f'), nome: 'Piè di pagina', h: 200, sfondo: 'superficie', condivisa: 'piede' });
@@ -8723,6 +8723,7 @@ function sitoPronto(a) {
   if (!a.sito) a.sito = sitoVuoto();
   const si = a.sito;
   si.pagine.forEach(convertiPagina);
+  for (const p of si.pagine) for (const sl of p.slide || []) for (const f of sl.sezioni || []) if (!f.sfondo || f.sfondo === (sl.sfondo || 'sfondo')) f.sfondo = 'pagina';
   si.larghezza = si.larghezza || 1440; si.formato = 'sito';
   return si;
 }
@@ -8770,7 +8771,7 @@ function nuovaFascia() {
   cambia(() => {
     const s = slideCorr(), i = fasciaSel + 1, y = topFascia(i, false, s), h = 700;
     sposta(s, y, h, false);
-    s.sezioni.splice(i, 0, { id: nuovoId('f'), nome: 'Sezione ' + (s.sezioni.length + 1), h, sfondo: 'sfondo' });
+    s.sezioni.splice(i, 0, { id: nuovoId('f'), nome: 'Sezione ' + (s.sezioni.length + 1), h, sfondo: 'pagina' });
     fasciaSel = i;
   });
 }
@@ -8847,7 +8848,7 @@ function decoraPalcoSito(p, s) {
   const sotto = [], sopra = [];
   s.sezioni.forEach((f, i) => {
     const h = altF(f, tel);
-    sotto.push('<div class="fascia" style="top:' + y + 'px;height:' + h + 'px;background:' + colore(f.sfondo || 'sfondo') + '"></div>');
+    sotto.push('<div class="fascia" style="top:' + y + 'px;height:' + h + 'px;background:' + coloreFascia(f, s) + '"></div>');
     sopra.push('<div class="fascia-ui' + (i === fasciaSel ? ' on' : '') + '" style="top:' + y + 'px;height:' + h + 'px;--inv:' + inv + '">' +
       '<button class="fascia-nome" data-fascia="' + i + '" style="font-size:' + 12 * inv + 'px;padding:' + 3 * inv + 'px ' + 8 * inv + 'px;left:' + 6 * inv + 'px;top:' + 6 * inv + 'px;border-radius:' + 6 * inv + 'px">' + esc(f.nome) + ' · ' + h + '</button>' +
       '<div class="maniglia-fascia" data-fascia="' + i + '" title="Trascina per cambiare l\'altezza della sezione" style="height:' + 12 * inv + 'px;bottom:' + -6 * inv + 'px"><i style="height:' + 4 * inv + 'px;width:' + 44 * inv + 'px;border-radius:' + 2 * inv + 'px"></i></div></div>');
@@ -8940,9 +8941,15 @@ function adattaTavola(t, da, a) {
   }
   return t;
 }
+// sfondo di una sezione del sito: «pagina» (o vuoto) = trasparente, si vede lo sfondo della pagina.
+// Le sezioni fisse (o quando serve un colore pieno) prendono il colore della pagina.
+function coloreFascia(f, s, pieno) {
+  if (!f.sfondo || f.sfondo === 'pagina') return pieno || f.fissa ? colore((s || slideCorr()).sfondo || 'sfondo') : 'transparent';
+  return colore(f.sfondo);
+}
 function tavolaDaFascia(i) {
   const s = slideCorr(), f = s.sezioni[i], top = topFascia(i, false, s), t = slideVuota();
-  t.sfondo = f.sfondo || 'sfondo';
+  t.sfondo = f.sfondo && f.sfondo !== 'pagina' ? f.sfondo : (s.sfondo || 'sfondo');
   t.elementi = clona(s.elementi.filter(e => bandaIdx(e, false, s) === i)).map(e => { e.y -= top; delete e.tel; delete e.tab; delete e.vinc; return e; });
   return { t, dim: [LW(), f.h] };
 }
@@ -9006,7 +9013,7 @@ function testaLista() {
 function listaSito() {
   const l = $('#lista'), tel = telOn();
   l.innerHTML = testaLista() + '<div class="fasce-lista">' + fasce().map((f, i) =>
-    '<div class="riga-fascia' + (i === fasciaSel ? ' on' : '') + '" data-fl="' + i + '"><span class="sw-f" style="background:' + colore(f.sfondo || 'sfondo') + '"></span>' +
+    '<div class="riga-fascia' + (i === fasciaSel ? ' on' : '') + '" data-fl="' + i + '"><span class="sw-f" style="background:' + coloreFascia(f, slideCorr(), true) + '"></span>' +
     '<span class="nf">' + esc(f.nome) + '</span><span class="hf">' + altF(f, tel) + '</span>' +
     '<button data-fm="-1" data-i="' + i + '" title="Sposta su" aria-label="Sposta su"' + (i === 0 ? ' disabled' : '') + '>↑</button><button data-fm="1" data-i="' + i + '" title="Sposta giù" aria-label="Sposta giù"' + (i === fasce().length - 1 ? ' disabled' : '') + '>↓</button></div>').join('') +
     '</div><button class="agg-slide" data-az="nuovaFascia">+ Aggiungi sezione</button>' +
@@ -9018,7 +9025,8 @@ function pannelloFascia() {
   const tel = telOn();
   return sezione('Sezione', riga('Nome', '<input data-fa="nome" value="' + esc(f.nome) + '">') +
     riga(tel ? (doc.dispositivo === 'tab' ? 'Altezza tablet' : 'Altezza tel.') : 'Altezza', '<input type="number" data-fa="h" value="' + altF(f, tel) + '" min="80" step="10">') +
-    riga('Sfondo', campoColore('sfondoFascia', f.sfondo || 'sfondo')) +
+    riga('Sfondo', campoColore('sfondoFascia', f.sfondo || 'pagina', false, true)) +
+    (!f.sfondo || f.sfondo === 'pagina' ? '<p class="nota">Usa lo sfondo della pagina: cambialo da «Sfondo della pagina» (clic su un punto vuoto).</p>' : '') +
     riga('In tutte le pagine', '<select data-fa="condivisa">' + opzioni({ '': 'No, solo qui', testa: 'Sì, in cima (intestazione)', piede: 'Sì, in fondo (piè di pagina)' }, f.condivisa || '') + '</select>') +
     (fasciaSel === 0 ? '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-fa="fissa"' + (f.fissa ? ' checked' : '') + '> Resta in alto mentre scorri</label>' : '') +
     (f.condivisa ? '<p class="nota">Questa sezione compare ' + (f.condivisa === 'testa' ? 'in cima' : 'in fondo') + ' a tutte le altre pagine del sito esportato (e nell\'anteprima). Si modifica solo qui.</p>' : '') +
@@ -9371,7 +9379,7 @@ function documentoPagina(d, si, p, dati, anteprima) {
       };
       const g = genera(false, dati);
       let y = 0;
-      const fasceHtml = tav.sezioni.map((f, i) => { const r = '<div class="fascia' + (f.fissa ? ' fissa' : '') + '" id="sez-' + f.id + '" style="top:' + y + 'px;height:' + f.h + 'px;background:' + colore(f.sfondo || 'sfondo') + '"><span class="ancora" id="sezione-' + (i + 1 - condiv.n) + '"></span></div>'; y += f.h; return r; }).join('');
+      const fasceHtml = tav.sezioni.map((f, i) => { const r = '<div class="fascia' + (f.fissa ? ' fissa' : '') + '" id="sez-' + f.id + '" style="top:' + y + 'px;height:' + f.h + 'px;background:' + coloreFascia(f, tav) + '"><span class="ancora" id="sezione-' + (i + 1 - condiv.n) + '"></span></div>'; y += f.h; return r; }).join('');
       const url = sl => anteprima ? '#' + sl : (sl === 'index' ? 'index.html' : sl + '.html');
       const menu = htmlMenu(si, p, url);
       const html = (si.barra ? '<div class="barra-lettura" aria-hidden="true"></div>' : '') + menu + webVero(g.html.replace(/(<section class="slide"[^>]*>)/, '$1' + fasceHtml), tav, si, anteprima);
