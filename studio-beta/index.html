@@ -2996,6 +2996,8 @@ function cssProps(el) {
     if (el.tipo !== 'incorpora' && el.inquadra) { const q = el.inquadra; if (+q.x) p.push(['--mx', +(+q.x).toFixed(2) + '%']); if (+q.y) p.push(['--my', +(+q.y).toFixed(2) + '%']); if (q.s && +q.s !== 100) p.push(['--ms', +(q.s / 100).toFixed(4)]); }
     if (el.filtro && FILTRI_CSS[el.filtro]) p.push(['--flt', FILTRI_CSS[el.filtro]]);
     if (el.filtro === 'duotono') p.push(['--duo', 'linear-gradient(135deg, ' + colore(el.duoA || 'accento') + ', ' + colore(el.duoB || 'accento2') + ')']);
+  } else if (el.tipo === 'blog') {
+    p.push(['font-family', ff], ['font-size', (el.dim || 22) + 'px'], ['color', colore(el.colore || 'testo')]);
   } else if (el.tipo === 'modulo') {
     p.push(['font-family', ff], ['font-size', (el.dim || 22) + 'px'], ['color', colore(el.colore || 'testo')], ['--mr', (el.raggio == null ? 12 : el.raggio) + 'px'], ['--mb', colore(el.coloreBottone || 'accento')]);
   } else if (el.tipo === 'tabella') {
@@ -3184,6 +3186,7 @@ function nodoEl(el, opz) {
   for (const [k, v] of cssProps(el)) d.style.setProperty(k, v);
   if (el.tipo === 'testo') d.innerHTML = contenutoTesto(el);
   if (el.tipo === 'tabella') d.innerHTML = htmlTabella(el);
+  if (el.tipo === 'blog') d.innerHTML = htmlBlog(el, arch().sito || { pagine: [] }, null, false);
   if (el.tipo === 'sequenza') {
     const fr = el.fotogrammi || [], vis = Math.round(LW() * .5625);
     if (!fr.length) d.innerHTML = '<div class="ph">🎞 Sequenza di immagini con lo scroll<br>Aggiungi i fotogrammi dal pannello</div>';
@@ -3318,6 +3321,7 @@ function genera(perMostrare = false, dati = null) {
       if (el.tipo === 'modulo') dentro = htmlModulo(el, perMostrare);
       if (el.tipo === 'disegni') dentro = htmlDisegni(el, dati, false, false, perMostrare);
       if (el.tipo === 'immagine') dentro = el.src ? '<img src="' + esc(risolvi(el.src, dati, perMostrare)) + '" alt="' + esc(el.alt || '') + '">' : '';
+      if (el.tipo === 'blog') dentro = htmlBlog(el, (doc.archivio && doc.archivio.sito) || { pagine: [] }, dati, perMostrare);
       if (el.tipo === 'sequenza') dentro = '<canvas class="seq-tela" role="img" aria-label="' + esc(el.alt || 'Animazione che avanza con lo scorrimento') + '" data-adatta="' + (el.adatta || 'cover') + '"></canvas><script type="application/json" class="seq-dati">' +
         JSON.stringify((el.fotogrammi || []).map(f => risolvi(f, dati, perMostrare))).replace(/</g, '\\u003c') + '<\/script>';
       if (['video', 'audio', 'incorpora', 'grafico', 'pdf'].includes(el.tipo)) dentro = htmlMedia(el.tipo === 'pdf' && el.copertina ? { ...el, copertina: risolvi(el.copertina, dati, perMostrare) } : el, risolvi(el.src, dati, perMostrare), false);
@@ -4832,6 +4836,12 @@ function pannelloStile(el) {
       ((el.anim && (el.anim.fotogrammi || []).some(f => f.disegno != null)) ? '<div class="pulsanti"><button data-az="celTogliScambi">Togli gli scambi</button></div>' : '') +
       '<div class="pulsanti" style="margin-top:6px"><label class="btn-file" style="cursor:pointer;padding:4px 10px;border:1px solid var(--ui-linea);border-radius:6px">Lip sync da un audio…<input type="file" accept="audio/*" data-lipsync hidden></label></div>' +
       '<p class="nota">Disegna le bocche in ordine dalla più chiusa alla più aperta (2–6 fotogrammi): il volume della voce sceglie la bocca, 12 volte al secondo, e l\'audio viene aggiunto alla composizione. È un lip sync a volume, non legge le sillabe.</p>');
+  } else if (el.tipo === 'blog') {
+    const si = arch().sito || { pagine: [] }, n = articoliSito(si).length;
+    h += sezione('Elenco articoli', '<p class="nota" style="margin-top:0">Mostra da solo le pagine articolo del sito, dalla più recente (' + n + ' ora).</p>' +
+      '<div class="quattro">' + num('quanti', el.quanti || 6, 'Quanti', 'min="1" max="24"') + num('colonne', el.colonne || 3, 'Colonne', 'min="1" max="4"') + num('dim', el.dim || 22, 'Testo') + '</div>' +
+      (lingueSito(si).length > 1 ? riga('Lingua', '<select data-k="lingua">' + opzioni({ '': 'Tutte', ...Object.fromEntries(lingueSito(si).map(l => [l, NOMI_LINGUE[l] || l])) }, el.lingua || '') + '</select>') : '') +
+      '<div class="pulsanti"><button data-az="nuovoArticolo">+ Nuovo articolo</button></div>');
   } else if (el.tipo === 'sequenza') {
     const n = (el.fotogrammi || []).length, vis = Math.round(LW() * .5625);
     h += sezione('Sequenza con lo scroll', '<p class="nota" style="margin-top:0"><b>' + n + ' fotogrammi.</b> Nel sito l\'immagine resta ferma a tutto schermo e i fotogrammi avanzano mentre scorri (GSAP ScrollTrigger). Più l\'elemento è alto, più è lento: ora ' + Math.max(0, el.h - vis) + ' px di scorrimento.</p>' +
@@ -5476,6 +5486,7 @@ pn.addEventListener('input', e => {
   if (t.dataset.sc && el) el.scorri = { forza: 50, ...el.scorri, [t.dataset.sc]: t.dataset.sc === 'tipo' ? t.value : numero(t.value) };
   if (t.dataset.hov && el) el.hover = { ...el.hover, [t.dataset.hov]: t.dataset.hov === 'tipo' ? t.value : numero(t.value) };
   if (t.dataset.comp === 'durata') slideCorr().durata = Math.max(500, Math.round(numero(t.value) * 1000));
+  if (t.dataset.art) { const p = arch().sito.pagine[arch().sito.pag]; if (p && p.articolo) p.articolo = { ...p.articolo, [t.dataset.art]: t.value }; }
   if (t.dataset.pg) { const p = arch().sito.pagine[arch().sito.pag]; p[t.dataset.pg] = t.dataset.pg === 'slug' ? (slugDa(t.value) === 'index' ? 'index-2' : slugDa(t.value)) : t.value; }
   if (t.dataset.fa === 'nome') fasce()[fasciaSel].nome = t.value;
   if (t.dataset.fa === 'condivisa') { const f = fasce()[fasciaSel]; if (t.value) f.condivisa = t.value; else delete f.condivisa; }
@@ -7428,6 +7439,8 @@ const AZIONI = {
   rifaiTel: () => rifaiTel(),
   sequenza: () => aggiungiSequenza(),
   correggiContrasti: () => correggiContrasti(),
+  nuovoArticolo: () => nuovoArticolo(), duplicaPagina: () => duplicaPagina(), paginaSu: () => spostaPagina(-1), paginaGiu: () => spostaPagina(1),
+  aggiungiLingua: () => { const v = prompt('Codice della nuova lingua (es. en, fr, de, es):', 'en'); if (v) aggiungiLingua(v); },
   controlloSito: () => { ultimoControllo = controllaSito(); disegnaTutto(); avviso(ultimoControllo.length ? ultimoControllo.length + ' cose da sistemare' : 'Nessun problema trovato'); },
   vaiMaster: () => vaiMaster(), fineMasterSito: () => fineMasterSito(),
   fasciaInCimaMaster: () => fasciaNelMaster('testa'), fasciaInFondoMaster: () => fasciaNelMaster('piede'),
@@ -8447,7 +8460,7 @@ function movimentoVuoto() {
 function riponi() {
   const a = arch(), st = studio();
   if (doc.dispositivo && doc.dispositivo !== 'pc') impostaDispositivo('pc');
-  if (st === 'sito') { const si = a.sito; if (si.editMaster) si.master = doc.slide[0]; else si.pagine[si.pag].slide = doc.slide; si.formato = doc.formato; si.cur = cur; }
+  if (st === 'sito') { const si = a.sito; if (si.editMaster) { if (si.masterLingua) si.masterL[si.masterLingua] = doc.slide[0]; else si.master = doc.slide[0]; } else si.pagine[si.pag].slide = doc.slide; si.formato = doc.formato; si.cur = cur; }
   else a[st] = { ...(a[st] || {}), slide: doc.slide, formato: doc.formato, cur };
 }
 function vaiStudio(st) {
@@ -8638,6 +8651,7 @@ async function fileSito() {
     const base = /^https?:\/\//.test(dom) ? dom : 'https://' + dom;
     file.push({ nome: 'sitemap.xml', dati: '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + si.pagine.map(p => '  <url><loc>' + esc(base + '/' + (p.slug === 'index' ? '' : p.slug + '.html')) + '</loc></url>').join('\n') + '\n</urlset>\n' });
     file.push({ nome: 'robots.txt', dati: 'User-agent: *\nAllow: /\nSitemap: ' + base + '/sitemap.xml\n' });
+    const rss = feedRss(si, base); if (rss) file.push({ nome: 'feed.xml', dati: rss });
   }
   file.push({ nome: 'LEGGIMI.txt', dati: 'Sito creato con PowerShow Studio.\n\nCome pubblicarlo:\n1. Estrai questo .zip.\n2. Carica TUTTO il contenuto della cartella (index.html, le altre pagine .html e la cartella «risorse») nella cartella principale del tuo hosting (spesso si chiama public_html, www o htdocs), via FTP o dal pannello del dominio.\n3. Apri il tuo dominio: index.html è la home.\n\nFunziona anche con GitHub Pages, Netlify (trascina la cartella su app.netlify.com/drop) e Vercel.\nI caratteri Google vengono caricati da fonts.googleapis.com.\n' });
   return file;
@@ -8656,10 +8670,14 @@ function pannelloStudio() {
       riga('File', p.slug === 'index' ? '<span class="nota" style="margin:0">index.html (home)</span>' : '<input data-pg="slug" value="' + esc(p.slug) + '">') +
       riga('Descrizione', '<textarea data-pg="descr" rows="3" placeholder="Per Google e per le anteprime sui social">' + esc(p.descr || '') + '</textarea>') +
       riga('Immagine social', campoImmagineSito('pagina', p.immagine, 'Quella del sito')) +
+      (p.articolo ? riga('Data', '<input type="date" data-art="data" value="' + esc(p.articolo.data || '') + '">') + riga('Autore', '<input data-art="autore" value="' + esc(p.articolo.autore || '') + '" placeholder="Nome di chi scrive">') +
+        riga('Copertina', campoImmagineSito('articolo', p.articolo.copertina, 'Nessuna')) + '<p class="nota">La descrizione qui sopra è anche il riassunto nelle schede degli «Elenco articoli».</p>' : '') +
       '<label style="display:flex;gap:8px;align-items:center;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-slm' + (slideCorr().senzaMaster ? '' : ' checked') + '> Mostra il master (intestazione e piè di pagina)</label>' +
-      '<div class="pulsanti"><button data-az="nuovaPagina">+ Nuova pagina</button>' + (si.pag ? '<button data-az="eliminaPagina">Elimina pagina</button>' : '') + '<button data-az="vaiMaster">◆ Modifica il master</button></div>')) +
+      '<div class="pulsanti"><button data-az="nuovaPagina">+ Nuova pagina</button><button data-az="nuovoArticolo">+ Nuovo articolo</button><button data-az="duplicaPagina">Duplica</button>' + (si.pag ? '<button data-az="paginaSu" title="Sposta a sinistra">◀</button><button data-az="paginaGiu" title="Sposta a destra">▶</button><button data-az="eliminaPagina">Elimina pagina</button>' : '') + '<button data-az="vaiMaster">◆ Modifica il master</button></div>')) +
       pannelloMenu(si) +
       sezione('Controllo del sito', pannelloControllo()) +
+      sezione('Lingue', pannelloLingue(si)) +
+      sezione('Privacy e statistiche', pannelloPrivacy(si)) +
       sezione('Sito', riga('Nome del sito', '<input data-si="nomeSito" value="' + esc(si.nomeSito || '') + '" placeholder="es. Rappresentanza PTI">') +
         riga('Icona (favicon)', '<input data-si="favicon" value="' + esc(si.favicon && !si.favicon.startsWith('asset:') ? si.favicon : '') + '" placeholder="un\'emoji, es. ✦" style="width:90px">' + campoImmagineSito('favicon', si.favicon && si.favicon.startsWith('asset:') ? si.favicon : '', '')) +
         riga('Immagine social', campoImmagineSito('sito', si.immagine, 'Nessuna')) +
@@ -8792,7 +8810,8 @@ function estrai(st) {
   const a = arch();
   if (st === 'sito') {
     const si = sitoPronto(a), p = si.pagine[si.pag];
-    if (si.editMaster && si.master) { doc.slide = [si.master]; si.master = null; }
+    if (si.editMaster && si.masterLingua && si.masterL && si.masterL[si.masterLingua]) { doc.slide = [si.masterL[si.masterLingua]]; si.masterL[si.masterLingua] = null; }
+    else if (si.editMaster && !si.masterLingua && si.master) { doc.slide = [si.master]; si.master = null; }
     else { si.editMaster = false; doc.slide = p.slide; p.slide = null; }
     doc.formato = 'sito'; cur = 0; fasciaSel = 0;
   } else {
@@ -9091,7 +9110,7 @@ function testaLista() {
   const st = studio();
   if (st !== 'sito') return (inMaster ? '<div class="banner-master"><b>Master</b><span>Quello che metti qui compare in tutte le slide.</span><button data-az="fineMaster">Fine</button></div>' : '') + '<div class="tit-studio">' + STUDI[st].tavole + '</div>';
   const si = arch().sito;
-  return (si.editMaster ? '<div class="banner-master"><b>Master del sito</b><span>Le sezioni «in cima» diventano l\'intestazione (il menu) di tutte le pagine, quelle «in fondo» il piè di pagina.</span><button data-az="fineMasterSito">Fine</button></div>' : '') +
+  return (si.editMaster ? '<div class="banner-master"><b>Master del sito' + (si.masterLingua ? ' · ' + esc(si.masterLingua.toUpperCase()) : '') + '</b><span>Le sezioni «in cima» diventano l\'intestazione (il menu) di tutte le pagine, quelle «in fondo» il piè di pagina.</span><button data-az="fineMasterSito">Fine</button></div>' : '') +
     '<div class="tit-studio">Pagine</div><div class="pagine-sito"><button data-az="vaiMaster" class="pag-master' + (si.editMaster ? ' on' : '') + '" title="Intestazione e piè di pagina di tutte le pagine">◆ Master</button>' + si.pagine.map((p, i) => '<button data-pag="' + i + '" class="' + (i === si.pag && !si.editMaster ? 'on' : '') + '" title="' + esc(p.slug === 'index' ? 'index.html (home)' : p.slug + '.html') + '">' + esc(p.nome) + '</button>').join('') +
     '<button data-az="nuovaPagina" title="Nuova pagina" aria-label="Nuova pagina">+</button></div><div class="tit-studio">Sezioni</div>';
 }
@@ -9426,12 +9445,209 @@ const JS_SEQUENZA = `(function () {
   carica('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js').then(() => carica('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js')).then(avvia, avvia);
 })();`;
 
+/* ---------------------------------------------------------------- pagine: duplica e riordina */
+function duplicaPagina() {
+  const si = arch().sito;
+  if (si.editMaster) return avviso('Torna a una pagina per duplicarla');
+  cambia(() => {
+    riponi();
+    const p = si.pagine[si.pag], c = clona(p);
+    let n = 2, slug = (p.slug === 'index' ? 'home' : p.slug) + '-' + n;
+    while (si.pagine.some(q => q.slug === slug)) slug = (p.slug === 'index' ? 'home' : p.slug) + '-' + (++n);
+    c.id = nuovoId('p'); c.slug = slug; c.nome = p.nome + ' copia'; delete c.gruppo;
+    si.pagine.splice(si.pag + 1, 0, c); si.pag += 1; si.cur = 0; estrai('sito'); sel = null; multi = [];
+  });
+  applicaStudio(); avviso('Pagina duplicata');
+}
+function spostaPagina(dir) {
+  const si = arch().sito, i = si.pag, j = i + dir;
+  if (si.editMaster || i === 0 || j < 1 || j >= si.pagine.length) return avviso('La home resta la prima pagina');
+  cambia(() => { riponi(); const [p] = si.pagine.splice(i, 1); si.pagine.splice(j, 0, p); si.pag = j; estrai('sito'); });
+  applicaStudio();
+}
+
+/* ---------------------------------------------------------------- blog: pagine articolo ed elenco automatico */
+const oggiISO = () => new Date().toISOString().slice(0, 10);
+const dataLeggibile = (d, lingua) => { try { return new Date(d + 'T12:00:00').toLocaleDateString(lingua || 'it', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
+function articoliSito(si, lingua) {
+  return si.pagine.filter(p => p.articolo && (!lingua || (p.lingua || si.lingua || 'it') === lingua)).sort((a, b) => String(b.articolo.data || '').localeCompare(String(a.articolo.data || '')));
+}
+MODELLI_SEZIONE.articolo = { nome: 'Articolo', icona: '¶', descr: 'Titolo, data, foto e testo di un articolo', h: 1500, crea: t => [
+  MT('meta', t.meta || dataLeggibile(oggiISO()) + ' · Nome autore', 270, 120, 900, 40, 22, { colore: 'debole', allinea: 'center', anim: { entrata: 'dissolvenza', durata: 600 } }),
+  MTit('tit', t.titolo || 'Il titolo dell\'articolo', 220, 170, 1000, 190, 68, { allinea: 'center', interlinea: 1.1 }),
+  MImg('cop', 220, 400, 1000, 520, { alt: 'Foto dell\'articolo' }),
+  MT('corpo', t.corpo || 'Scrivi qui il primo paragrafo: la cosa più importante va in alto, così chi legge solo l\'inizio ha capito.\n\nPoi racconta con calma. Usa paragrafi brevi, **grassetto** per le parole chiave e [link](index) dove servono.\n\n## Un sottotitolo\nAncora testo, una citazione o un elenco:\n- primo punto\n- secondo punto\n- terzo punto', 270, 980, 900, 460, 26, { interlinea: 1.6, anim: { entrata: 'dissolvenza', durata: 700 } }),
+] };
+MODELLI_SEZIONE.blog = { nome: 'Elenco articoli', icona: '≣', descr: 'Le ultime pagine articolo, da sole, in schede', h: 1100, crea: t => [
+  MTit('tit', t.titolo || 'Ultimi articoli', 120, 100, 1200, 90, 60, { allinea: 'center' }),
+  { id: 'elenco', tipo: 'blog', quanti: 6, colonne: 3, x: 120, y: 240, w: 1200, h: 800, dim: 22, anim: { entrata: 'sale', durata: 800, sfalsa: 100 } },
+] };
+function nuovoArticolo() {
+  const si = arch().sito;
+  let n = articoliSito(si).length + 1, slug = 'articolo-' + n;
+  while (si.pagine.some(p => p.slug === slug)) slug = 'articolo-' + (++n);
+  cambia(() => {
+    riponi();
+    const t = { ...slideVuota(), sezioni: [], elementi: [] }, m = MODELLI_SEZIONE.articolo;
+    t.sezioni.push({ id: nuovoId('f'), nome: 'Articolo', h: m.h, sfondo: 'pagina' });
+    t.elementi.push(...elementiModello('articolo', {}, si.larghezza || 1440, 0, new Set()));
+    si.pagine.push({ id: nuovoId('p'), nome: 'Articolo ' + n, slug, descr: 'Riassunto dell\'articolo in una o due frasi.', articolo: { data: oggiISO(), autore: '' }, slide: [t] });
+    si.editMaster = false; si.pag = si.pagine.length - 1; si.cur = 0; estrai('sito'); sel = null; multi = [];
+  });
+  applicaStudio(); AZIONI.zoomAdatta();
+  avviso('Articolo creato: data, autore, riassunto e copertina sono nel pannello della pagina. Gli «Elenco articoli» lo mostrano da soli.');
+}
+// schede degli articoli: stesse nell'editor e nel sito esportato
+function htmlBlog(el, si, dati, perMostrare) {
+  // senza scelta: gli articoli nella lingua della pagina che contiene l'elenco (tutti se il sito ha una lingua sola)
+  const tv = doc.slide && doc.slide[0], pg = tv && tv._slug ? si.pagine.find(q => q.slug === tv._slug) : (si === arch().sito && !si.editMaster ? si.pagine[si.pag] : null);
+  const lingua = el.lingua || (lingueSito(si).length > 1 && pg ? linguaPagina(si, pg) : null), arts = articoliSito(si, lingua).slice(0, Math.max(1, el.quanti || 6)), col = Math.max(1, Math.min(4, el.colonne || 3));
+  if (!arts.length) return '<div class="blog-vuoto">Nessun articolo ancora: crea una pagina con «Nuovo articolo».</div>';
+  return '<div class="blog-griglia" style="--bc:' + col + '">' + arts.map(p => {
+    const a = p.articolo || {}, cop = a.copertina ? risolvi(a.copertina, dati, perMostrare) : '';
+    return '<a class="lk art" href="' + esc(hrefLink(p.slug)) + '" data-dest="' + esc(p.slug) + '">' + (cop ? '<img src="' + esc(cop) + '" alt="" loading="lazy">' : '<span class="art-cop"></span>') +
+      '<span class="art-data">' + esc(dataLeggibile(a.data, p.lingua || si.lingua)) + (a.autore ? ' · ' + esc(a.autore) : '') + '</span><span class="art-tit">' + esc(p.nome) + '</span>' +
+      (p.descr ? '<span class="art-ri">' + esc(p.descr) + '</span>' : '') + '</a>';
+  }).join('') + '</div>';
+}
+const CSS_BLOG = ['.el.blog { overflow: hidden; }',
+  '.blog-griglia { display: grid; grid-template-columns: repeat(var(--bc), minmax(0, 1fr)); gap: 32px; }',
+  '.el .art, .el a.lk.art { display: flex; flex-direction: column; gap: 10px; color: inherit; text-decoration: none; }',
+  '.el .art img, .el .art .art-cop { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 18px; background: color-mix(in srgb, var(--testo) 9%, transparent); transition: transform .4s; }',
+  '.el .art:hover img { transform: scale(1.03); }',
+  '.el .art .art-data { font-size: .8em; color: var(--debole); }',
+  '.el .art .art-tit { font: 700 1.35em/1.2 var(--f-titoli); color: var(--testo); }',
+  '.el .art .art-ri { color: var(--debole); line-height: 1.45; }',
+  '.blog-vuoto { padding: 40px; border: 2px dashed color-mix(in srgb, var(--testo) 25%, transparent); border-radius: 18px; color: var(--debole); text-align: center; }'].join('\n');
+function feedRss(si, base) {
+  const arts = articoliSito(si);
+  if (!arts.length) return '';
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>' + esc(si.nomeSito || doc.titolo || 'Blog') + '</title><link>' + esc(base + '/') + '</link><description>' + esc(si.nomeSito || '') + '</description><language>' + esc(si.lingua || 'it') + '</language>\n' +
+    arts.map(p => '<item><title>' + esc(p.nome) + '</title><link>' + esc(base + '/' + p.slug + '.html') + '</link><guid>' + esc(base + '/' + p.slug + '.html') + '</guid>' + (p.articolo.data ? '<pubDate>' + new Date(p.articolo.data + 'T12:00:00Z').toUTCString() + '</pubDate>' : '') + (p.descr ? '<description>' + esc(p.descr) + '</description>' : '') + '</item>').join('\n') + '\n</channel></rss>\n';
+}
+
+/* ---------------------------------------------------------------- sito in più lingue: ogni pagina ha la sua copia tradotta, con il suo master */
+const NOMI_LINGUE = { it: 'Italiano', en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', pt: 'Português' };
+function lingueSito(si) { return [si.lingua || 'it', ...(si.lingueExtra || [])]; }
+const linguaPagina = (si, p) => p.lingua || si.lingua || 'it';
+function slugIn(slug, lingua) { return slug === 'index' ? lingua : slug + '-' + lingua; }
+// il master giusto per una lingua (quello principale per la lingua del sito)
+function masterPer(si, lingua) {
+  if (!lingua || lingua === (si.lingua || 'it')) return si.editMaster && si.masterLingua == null && doc.studio === 'sito' && arch().sito === si ? doc.slide[0] : si.master;
+  if (si.editMaster && si.masterLingua === lingua && doc.studio === 'sito' && arch().sito === si) return doc.slide[0];
+  return (si.masterL || {})[lingua] || si.master;
+}
+// rinomina i collegamenti alle pagine (clic e link nel testo) verso le copie tradotte
+function rimappaLink(els, mappa) {
+  const giro = s => String(s).replace(/\]\(([^)\s]+)\)/g, (m, d) => mappa[d.replace(/\.html$/i, '')] ? '](' + mappa[d.replace(/\.html$/i, '')] + ')' : m);
+  for (const e of els) {
+    if (e.anim && e.anim.clic && e.anim.clic.azione === 'pagina' && mappa[e.anim.clic.valore || 'index']) e.anim.clic = { ...e.anim.clic, valore: mappa[e.anim.clic.valore || 'index'] };
+    if (typeof e.testo === 'string') e.testo = giro(e.testo);
+  }
+}
+function aggiungiLingua(cod) {
+  const si = arch().sito;
+  cod = String(cod || '').trim().toLowerCase().slice(0, 5);
+  if (!/^[a-z]{2}(-[a-z]{2})?$/.test(cod)) return avviso('Scrivi il codice della lingua, es. en, fr, de');
+  if (lingueSito(si).includes(cod)) return avviso('Questa lingua c\'è già');
+  cambia(() => {
+    riponi();
+    const base = si.pagine.filter(p => linguaPagina(si, p) === (si.lingua || 'it')), mappa = {};
+    for (const p of base) mappa[p.slug] = slugIn(p.slug, cod);
+    for (const p of base) {
+      if (!p.gruppo) p.gruppo = p.id;
+      const c = clona(p); c.id = nuovoId('p'); c.slug = mappa[p.slug]; c.lingua = cod; c.gruppo = p.gruppo; c.nome = p.nome + ' (' + cod.toUpperCase() + ')';
+      for (const t of c.slide || []) rimappaLink(t.elementi || [], mappa);
+      si.pagine.push(c);
+    }
+    si.lingueExtra = [...(si.lingueExtra || []), cod];
+    if (si.master) { const m = clona(si.master); rimappaLink(m.elementi, mappa); si.masterL = { ...(si.masterL || {}), [cod]: m }; }
+    estrai('sito'); sel = null; multi = [];
+  });
+  applicaStudio();
+  avviso('Lingua «' + (NOMI_LINGUE[cod] || cod) + '» aggiunta: le pagine copiate finiscono per -' + cod + '. Traduci testi, menu (◆ Master) e piè di pagina.');
+}
+function selettoreLingue(si, p, url) {
+  const ls = lingueSito(si);
+  if (ls.length < 2 || si.selettoreLingue === false) return '';
+  const g = p.gruppo || p.id, voci = ls.map(l => si.pagine.find(q => (q.gruppo || q.id) === g && linguaPagina(si, q) === l)).filter(Boolean);
+  if (voci.length < 2) return '';
+  return '<nav class="lingue" aria-label="Lingua">' + voci.map(q => '<a href="' + url(q.slug) + '" hreflang="' + esc(linguaPagina(si, q)) + '" lang="' + esc(linguaPagina(si, q)) + '"' + (q === p ? ' aria-current="true"' : '') + '>' + esc(linguaPagina(si, q).toUpperCase()) + '</a>').join('') + '</nav>';
+}
+function alternateLingue(si, p, baseUrl) {
+  if (lingueSito(si).length < 2 || !baseUrl) return '';
+  const g = p.gruppo || p.id, qs = si.pagine.filter(q => (q.gruppo || q.id) === g);
+  if (qs.length < 2) return '';
+  const u = q => baseUrl + '/' + (q.slug === 'index' ? '' : q.slug + '.html');
+  return qs.map(q => '<link rel="alternate" hreflang="' + esc(linguaPagina(si, q)) + '" href="' + esc(u(q)) + '">\n').join('') +
+    '<link rel="alternate" hreflang="x-default" href="' + esc(u(qs.find(q => linguaPagina(si, q) === (si.lingua || 'it')) || qs[0])) + '">\n';
+}
+const CSS_LINGUE = '.lingue { position: fixed; z-index: 45; left: 16px; bottom: 16px; display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: color-mix(in srgb, var(--sfondo) 85%, transparent); backdrop-filter: blur(10px); box-shadow: 0 6px 24px rgb(0 0 0 / .18); font: 600 13px system-ui, sans-serif; }\n' +
+  '.lingue a { padding: 6px 10px; border-radius: 999px; color: var(--testo); text-decoration: none; } .lingue a[aria-current] { background: var(--testo); color: var(--sfondo); }';
+
+/* ---------------------------------------------------------------- privacy e statistiche: banner dei cookie e visite */
+function htmlPrivacy(si, url) {
+  const st = si.statistiche || 'nessuna', ban = si.banner || st === 'ga4';
+  let h = '';
+  if (st === 'plausible' && (si.dominio || '').trim()) h += '<script defer data-domain="' + esc((si.dominio || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '')) + '" src="https://plausible.io/js/script.js"><\/script>\n';
+  if (ban) {
+    const en = /^en/.test(si.lingua || '');
+    const priv = (si.privacy || '').trim(), link = priv ? ' <a href="' + esc(/^https?:/.test(priv) ? priv : url(priv)) + '">' + (en ? 'Privacy policy' : 'Informativa') + '</a>' : '';
+    h += '<div class="cookie" role="dialog" aria-live="polite" aria-label="Cookie" hidden><p>' + esc(si.testoBanner || (en ? 'We use cookies to count visits. You choose.' : 'Usiamo i cookie per contare le visite. Decidi tu.')) + link + '</p>' +
+      '<div><button type="button" data-cookie="no">' + (en ? 'Only necessary' : 'Solo necessari') + '</button><button type="button" data-cookie="si">' + (en ? 'Accept' : 'Accetta') + '</button></div></div>\n';
+  }
+  return h;
+}
+function jsPrivacy(si) {
+  const st = si.statistiche || 'nessuna', ban = si.banner || st === 'ga4', ga = st === 'ga4' && /^G-[A-Z0-9]+$/i.test((si.idStatistiche || '').trim()) ? si.idStatistiche.trim() : '';
+  if (!ban) return '';
+  return `(function () {
+  const box = document.querySelector('.cookie'), CH = 'prsw-consenso';
+  const ga = ${JSON.stringify(ga)};
+  function avviaGA() {
+    if (!ga || window.gtag) return;
+    const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ga; document.head.append(s);
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', ga, { anonymize_ip: true });
+  }
+  let v = null; try { v = localStorage.getItem(CH); } catch (e) { }
+  if (v === 'si') avviaGA(); else if (v !== 'no' && box) box.hidden = false;
+  addEventListener('click', e => {
+    const b = e.target.closest('[data-cookie]');
+    if (b) { try { localStorage.setItem(CH, b.dataset.cookie); } catch (e2) { } box.hidden = true; if (b.dataset.cookie === 'si') avviaGA(); return; }
+    const a = e.target.closest('a[href="#cookie"]'); if (a && box) { e.preventDefault(); box.hidden = false; }
+  });
+})();`;
+}
+const CSS_COOKIE = '.cookie { position: fixed; z-index: 60; left: 50%; bottom: 16px; translate: -50% 0; width: min(560px, calc(100% - 32px)); padding: 16px 18px; border-radius: 18px; background: var(--sfondo); color: var(--testo); box-shadow: 0 12px 48px rgb(0 0 0 / .28); font: 15px/1.45 system-ui, sans-serif; }\n' +
+  '.cookie p { margin: 0 0 12px; } .cookie a { color: inherit; } .cookie div { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }\n' +
+  '.cookie button { font: 600 14px system-ui, sans-serif; padding: 10px 16px; border-radius: 999px; border: 1.5px solid currentColor; background: none; color: inherit; cursor: pointer; } .cookie button[data-cookie="si"] { background: var(--testo); color: var(--sfondo); border-color: var(--testo); }';
+function pannelloPrivacy(si) {
+  const st = si.statistiche || 'nessuna';
+  return riga('Statistiche', '<select data-si="statistiche">' + opzioni({ nessuna: 'Nessuna', plausible: 'Plausible (senza cookie)', ga4: 'Google Analytics 4' }, st) + '</select>') +
+    (st === 'ga4' ? riga('ID misurazione', '<input data-si="idStatistiche" value="' + esc(si.idStatistiche || '') + '" placeholder="G-XXXXXXXXXX">') : '') +
+    (st === 'plausible' ? '<p class="nota">Plausible conta le visite senza cookie: crea il sito su plausible.io con lo stesso dominio scritto qui sotto.' + ((si.dominio || '').trim() ? '' : ' <b>Serve il dominio.</b>') + '</p>' : '') +
+    (st === 'ga4' ? '<p class="nota">Google Analytics usa cookie: parte solo dopo «Accetta» nel banner, che quindi è sempre attivo.</p>' : '') +
+    '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0"><input type="checkbox" data-si="banner"' + (si.banner || st === 'ga4' ? ' checked' : '') + (st === 'ga4' ? ' disabled' : '') + '> Banner dei cookie</label>' +
+    ((si.banner || st === 'ga4') ? riga('Testo banner', '<input data-si="testoBanner" value="' + esc(si.testoBanner || '') + '" placeholder="Usiamo i cookie per contare le visite. Decidi tu.">') +
+      riga('Informativa', '<input data-si="privacy" value="' + esc(si.privacy || '') + '" placeholder="pagina (es. privacy) o indirizzo">') +
+      '<p class="nota">Un link a «#cookie» (es. nel piè di pagina) riapre il banner per cambiare scelta.</p>' : '');
+}
+function pannelloLingue(si) {
+  const ls = lingueSito(si);
+  return '<p class="nota" style="margin-top:0">Lingue: ' + ls.map(l => '<b>' + esc(NOMI_LINGUE[l] || l) + '</b>').join(', ') + '.' + (ls.length > 1 ? ' Ogni pagina ha la sua copia (-' + ls.slice(1).join(', -') + ') e ogni lingua il suo ◆ Master: nel sito c\'è il selettore della lingua e Google riceve i collegamenti hreflang.' : '') + '</p>' +
+    '<div class="pulsanti"><button data-az="aggiungiLingua">+ Aggiungi una lingua…</button></div>' +
+    (ls.length > 1 ? '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0"><input type="checkbox" data-si="selettoreLingue"' + (si.selettoreLingue === false ? '' : ' checked') + '> Selettore della lingua in basso a sinistra</label>' : '');
+}
+document.head.insertAdjacentHTML('beforeend', '<style id="stileBlog">' + CSS_BLOG + '</style>');
+
 /* ---------------------------------------------------------------- master del sito
    Come il master delle slide, ma per il sito: una tavola a parte con le sezioni che vanno in cima (intestazione,
    menu) e in fondo (piè di pagina) a tutte le pagine. Si disegna una volta sola, con gli stessi strumenti di una
    pagina; nell'editor le pagine la mostrano sopra e sotto il loro contenuto, nel sito esportato è copiata in ognuna. */
 const ruoloMaster = f => f.condivisa === 'piede' ? 'piede' : 'testa';
 function masterSito(si = arch().sito) { return si.editMaster && doc.studio === 'sito' && arch().sito === si ? doc.slide[0] : si.master; }
+const linguaCorrente = (si = arch().sito) => si.editMaster ? (si.masterLingua || si.lingua || 'it') : linguaPagina(si, si.pagine[si.pag] || {});
 function nuovoMasterSito() { return { id: 'mastersito', sfondo: 'sfondo', sezioni: [], elementi: [] }; }
 // progetti fatti prima del master: le sezioni «in tutte le pagine» si spostano nel master (una volta sola)
 function migraMasterSito(si) {
@@ -9460,7 +9676,8 @@ function migraMasterSito(si) {
 function vaiMaster() {
   const si = arch().sito;
   if (studio() !== 'sito' || si.editMaster) return;
-  cambia(() => { riponi(); if (!si.master) si.master = nuovoMasterSito(); si.editMaster = true; estrai('sito'); sel = null; multi = []; testina = 0; });
+  const l = linguaPagina(si, si.pagine[si.pag] || {}), extra = l !== (si.lingua || 'it');
+  cambia(() => { riponi(); if (!si.master) si.master = nuovoMasterSito(); if (extra) { si.masterL = si.masterL || {}; if (!si.masterL[l]) si.masterL[l] = clona(si.master); } si.masterLingua = extra ? l : null; si.editMaster = true; estrai('sito'); sel = null; multi = []; testina = 0; });
   applicaStudio(); AZIONI.zoomAdatta();
   avviso('Master del sito: quello che disegni qui va in cima o in fondo a tutte le pagine');
 }
@@ -9469,8 +9686,9 @@ function fineMasterSito() { const si = arch().sito; if (si.editMaster) { si.pag 
 function masterInVista(s = slideCorr()) {
   if (studio() !== 'sito' || telOn()) return null;
   const si = arch().sito;
-  if (!si || si.editMaster || !si.master || !si.master.sezioni.length || s.senzaMaster) return null;
-  return si.master;
+  if (!si || si.editMaster || s.senzaMaster) return null;
+  const m = masterPer(si, linguaPagina(si, si.pagine[si.pag] || {}));
+  return m && m.sezioni.length ? m : null;
 }
 function altezzaTestaMaster(s) { const m = masterInVista(s); return m ? m.sezioni.filter(f => ruoloMaster(f) === 'testa').reduce((a, f) => a + f.h, 0) : 0; }
 function ombreMasterSito(p, s) {
@@ -9509,7 +9727,7 @@ function fasciaNelMaster(dove) {
     const t = slideCorr(), i = fasciaSel, f = t.sezioni[i];
     if (!f || t.sezioni.length < 2) return;
     if (!si.master) si.master = nuovoMasterSito();
-    const m = si.master, top = topFascia(i, false, t), dentro = t.elementi.filter(e => bandaIdx(e, false, t) === i);
+    const lp = linguaPagina(si, si.pagine[si.pag] || {}), m = lp !== (si.lingua || 'it') ? ((si.masterL = si.masterL || {})[lp] = si.masterL[lp] || clona(si.master)) : si.master, top = topFascia(i, false, t), dentro = t.elementi.filter(e => bandaIdx(e, false, t) === i);
     t.elementi = t.elementi.filter(e => !dentro.includes(e));
     for (const e of t.elementi) if (e.y >= top + f.h / 2) e.y -= f.h;
     t.sezioni.splice(i, 1);
@@ -9528,7 +9746,7 @@ function fasciaNelMaster(dove) {
 /* ---------------------------------------------------------------- sezioni condivise: intestazione e piè di pagina di tutte le pagine */
 function sezioniCondivise(si, escludi) {
   const out = { testa: [], piede: [] };
-  const m = masterSito(si), tEsc = escludi && escludi.slide && escludi.slide[0];
+  const m = escludi ? masterPer(si, linguaPagina(si, escludi)) : masterSito(si), tEsc = escludi && escludi.slide && escludi.slide[0];
   const mp = [];
   if (m && m.sezioni && !(tEsc && tEsc.senzaMaster)) m.sezioni.forEach((f, i) => (ruoloMaster(f) === 'piede' ? mp : out.testa).push({ q: null, t: m, f, i }));
   for (const q of si.pagine) {
@@ -9827,6 +10045,7 @@ async function impostaImmagineSito(chi, file) {
     if (chi === 'pagina') { if (a) p.immagine = a; else delete p.immagine; }
     else if (chi === 'sito') { if (a) si.immagine = a; else delete si.immagine; }
     else if (chi === 'favicon') { if (a) si.favicon = a; else delete si.favicon; }
+    else if (chi === 'articolo') { if (p.articolo) { if (a) p.articolo.copertina = a; else delete p.articolo.copertina; } }
     else if (chi === 'fascia') { const f = fasce()[fasciaSel]; if (f) { if (a) f.immagine = a; else delete f.immagine; } }
   });
 }
@@ -9963,15 +10182,17 @@ function documentoPagina(d, si, p, dati, anteprima) {
       const nomeSito = si.nomeSito || doc.titolo || 'Sito', titolo = (p.slug === 'index' ? '' : p.nome + ' · ') + nomeSito;
       const dom = (si.dominio || '').trim().replace(/\/+$/, '');
       const pagUrl = dom ? (/^https?:\/\//.test(dom) ? dom : 'https://' + dom) + '/' + (p.slug === 'index' ? '' : p.slug + '.html') : '';
-      let testa = testaDocumento(titolo).replace('<html lang="it">', '<html lang="' + esc(si.lingua || 'it') + '">');
+      let testa = testaDocumento(titolo).replace('<html lang="it">', '<html lang="' + esc(linguaPagina(si, p)) + '">');
       testa += (p.descr ? '<meta name="description" content="' + esc(p.descr) + '">\n' : '') +
         '<meta property="og:title" content="' + esc(titolo) + '">\n' + (p.descr ? '<meta property="og:description" content="' + esc(p.descr) + '">\n' : '') +
         (pagUrl ? '<link rel="canonical" href="' + esc(pagUrl) + '">\n<meta property="og:url" content="' + esc(pagUrl) + '">\n' : '') +
-        '<meta name="theme-color" content="' + esc(tema().sfondo) + '">\n' + iconaSito(si, dati) + metaSocial(si, p, dati, pagUrl) + datiStrutturati(si, p, nomeSito, pagUrl);
+        '<meta name="theme-color" content="' + esc(tema().sfondo) + '">\n' + iconaSito(si, dati) + metaSocial(si, p, dati, pagUrl) + datiStrutturati(si, p, nomeSito, pagUrl) + alternateLingue(si, p, dom ? (/^https?:\/\//.test(dom) ? dom : 'https://' + dom) : '');
       // velocità: dei caratteri di base si scaricano solo le famiglie che la pagina usa, con la connessione aperta prima
       testa = testa.replace('<link rel="stylesheet" href="' + FONT_URL + '">\n', () => { const u = fontBaseUsati(css + html); return '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' + (u ? '<link rel="stylesheet" href="' + u + '">\n' : ''); });
       const salta = '<a class="salta" href="#sezione-1">' + (/^en/.test(si.lingua || '') ? 'Skip to content' : 'Salta al contenuto') + '</a>\n';
-      return testa + '<style>\n' + css + '\n' + CSS_ACCESSIBILE + '\n</style>\n</head>\n<body>\n' + salta + html + '\n<script>\n' + js + '\n<\/script>\n</body>\n</html>\n';
+      const extraCss = [CSS_ACCESSIBILE, tav.elementi.some(el => el.tipo === 'blog') ? CSS_BLOG : '', lingueSito(si).length > 1 ? CSS_LINGUE : '', (si.banner || si.statistiche === 'ga4') ? CSS_COOKIE : ''].filter(Boolean).join('\n');
+      const jsP = jsPrivacy(si);
+      return testa + '<style>\n' + css + '\n' + extraCss + '\n</style>\n</head>\n<body>\n' + salta + html + selettoreLingue(si, p, url) + htmlPrivacy(si, url) + '\n<script>\n' + js + (jsP ? '\n\n/* privacy */\n' + jsP : '') + '\n<\/script>\n</body>\n</html>\n';
     });
   } finally { [FORMATI.sito, FORMATI.tel] = vecchi; }
 }
@@ -10061,7 +10282,8 @@ function fontBaseUsati(testo) {
 function datiStrutturati(si, p, nome, pagUrl) {
   const base = pagUrl ? pagUrl.replace(/\/[^/]*$/, '/') : '';
   const g = [{ '@type': 'WebSite', name: nome, inLanguage: si.lingua || 'it', ...(base ? { url: base } : {}) },
-    { '@type': 'WebPage', name: p.slug === 'index' ? nome : p.nome, ...(p.descr ? { description: p.descr } : {}), ...(pagUrl ? { url: pagUrl } : {}) }];
+    p.articolo ? { '@type': 'BlogPosting', headline: p.nome, ...(p.articolo.data ? { datePublished: p.articolo.data } : {}), ...(p.articolo.autore ? { author: { '@type': 'Person', name: p.articolo.autore } } : {}), ...(p.descr ? { description: p.descr } : {}), ...(pagUrl ? { url: pagUrl } : {}) }
+      : { '@type': 'WebPage', name: p.slug === 'index' ? nome : p.nome, ...(p.descr ? { description: p.descr } : {}), ...(pagUrl ? { url: pagUrl } : {}) }];
   return '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@graph': g }).replace(/</g, '\\u003c') + '<\/script>\n';
 }
 // velocità: le foto grandi diventano WebP alla misura che serve davvero (il doppio della larghezza a cui si vedono)
@@ -10076,7 +10298,7 @@ async function ottimizzaImmagine(r, larghezza) {
 }
 function larghezzeRisorse(si) {
   const out = new Map(), W = si.larghezza || 1440, metti = (src, w) => { const m = /^asset:(a[a-z0-9]+)/.exec(src || ''); if (m) out.set(m[1], Math.max(out.get(m[1]) || 0, Math.round(w))); };
-  const tavole = [...si.pagine.map(p => p.slide && p.slide[0]), si.master].filter(Boolean);
+  const tavole = [...si.pagine.map(p => p.slide && p.slide[0]), si.master, ...Object.values(si.masterL || {})].filter(Boolean);
   for (const t of tavole) {
     for (const e of t.elementi || []) { metti(e.src, Math.max(e.w, 400) * 2); for (const f of e.fotogrammi || []) metti(f, 2 * W); }
     for (const f of t.sezioni || []) metti(f.immagine, W * 1.6);
