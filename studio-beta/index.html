@@ -512,6 +512,8 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 .lista .tit-studio { margin: 0 2px 8px; font: 600 11px var(--ui-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ui-debole); }
 .pagine-sito { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; }
 .pagine-sito button { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--ui-linea); background: var(--ui-campo); color: var(--ui-testo); font: 500 12px var(--ui-font); }
+details.fondo-fascia { margin: 4px 0 10px; }
+details.fondo-fascia > summary { cursor: pointer; color: var(--ui-debole); font-size: 12px; margin-bottom: 6px; }
 .pagine-sito button.pag-master { border-style: dashed; }
 .palco .el.ombra-master { pointer-events: none; opacity: .78; }
 .palco .fascia-master { opacity: .78; }
@@ -4419,13 +4421,13 @@ $('#lista').addEventListener('dragend', () => { trascinata = null; document.quer
 function opzioni(o, v) { return Object.entries(o).map(([k2, n]) => '<option value="' + esc(k2) + '"' + (k2 === v ? ' selected' : '') + '>' + n + '</option>').join(''); }
 /* palette del tema modificabile dal pannello: cambiando un colore cambia ogni elemento che lo usa,
    sia con il nome del colore (accento, testo…) sia scritto a mano con lo stesso valore (#e32400) */
-function controlliSfondoStatico(s) {
+function controlliSfondoStatico(s, pre = 'sl.') {
   const sf = s.sfumatura || {}, m = s.motivo || {};
-  const range = (q, et, min, max, v, u) => '<div class="riga"><span>' + et + ' <span class="valore" data-u="' + u + '">' + v + u + '</span></span><input type="range" data-k="sl.' + q + '" min="' + min + '" max="' + max + '" value="' + v + '"></div>';
-  return '<label style="display:flex;gap:8px;margin:6px 0 8px"><input type="checkbox" data-k="sl.sfumatura.on"' + (sf.on ? ' checked' : '') + '> Sfondo sfumato</label>' +
-    (sf.on ? controlliSfumatura(sf, 'sl.sfumatura.', 'data-k') : '') +
-    riga('Motivo', '<select data-k="sl.motivo.tipo">' + opzioni({ nessuno: 'Nessuno', puntini: 'Puntini', righe: 'Righe', diagonali: 'Diagonali', quadretti: 'Quadretti', scacchi: 'Scacchi' }, m.tipo || 'nessuno') + '</select>') +
-    (m.tipo && m.tipo !== 'nessuno' ? riga('Col. motivo', campoColore('sl.motivo.colore', m.colore || 'testo')) + range('motivo.scala', 'Passo', 8, 160, m.scala || 40, ' px') + range('motivo.opacita', 'Intensità', 2, 100, m.opacita == null ? 15 : m.opacita, '%') : '') +
+  const range = (q, et, min, max, v, u) => '<div class="riga"><span>' + et + ' <span class="valore" data-u="' + u + '">' + v + u + '</span></span><input type="range" data-k="' + pre + '' + q + '" min="' + min + '" max="' + max + '" value="' + v + '"></div>';
+  return '<label style="display:flex;gap:8px;margin:6px 0 8px"><input type="checkbox" data-k="' + pre + 'sfumatura.on"' + (sf.on ? ' checked' : '') + '> Sfondo sfumato</label>' +
+    (sf.on ? controlliSfumatura(sf, pre + 'sfumatura.', 'data-k') : '') +
+    riga('Motivo', '<select data-k="' + pre + 'motivo.tipo">' + opzioni({ nessuno: 'Nessuno', puntini: 'Puntini', righe: 'Righe', diagonali: 'Diagonali', quadretti: 'Quadretti', scacchi: 'Scacchi' }, m.tipo || 'nessuno') + '</select>') +
+    (m.tipo && m.tipo !== 'nessuno' ? riga('Col. motivo', campoColore(pre + 'motivo.colore', m.colore || 'testo')) + range('motivo.scala', 'Passo', 8, 160, m.scala || 40, ' px') + range('motivo.opacita', 'Intensità', 2, 100, m.opacita == null ? 15 : m.opacita, '%') : '') +
     range('grana', 'Grana (effetto pellicola)', 0, 100, s.grana || 0, '%') + range('vignetta', 'Vignettatura', 0, 100, s.vignetta || 0, '%');
 }
 function rigaPalette() {
@@ -5298,14 +5300,16 @@ pn.addEventListener('click', e => {
   if (al) return allineaMulti(al.dataset.al);
   const sc = e.target.closest('[data-scheda]');
   if (sc) { schedaPannello = sc.dataset.scheda; return disegnaPannello(); }
-  const mc = e.target.closest('button[data-sf="siC"], button[data-sf="noC"], button[data-k="sl.sfumatura.siC"], button[data-k="sl.sfumatura.noC"]');
+  const mc = e.target.closest('button[data-sf="siC"], button[data-sf="noC"], button[data-k="sl.sfumatura.siC"], button[data-k="sl.sfumatura.noC"], button[data-k="fs.sfumatura.siC"], button[data-k="fs.sfumatura.noC"]');
   if (mc) return cambia(() => {
-    const o = mc.dataset.sf ? (elSel().sfumatura = { ...elSel().sfumatura }) : (slideCorr().sfumatura = { a: 'accento', b: 'accento2', ...slideCorr().sfumatura });
+    const dove = mc.dataset.k && mc.dataset.k.startsWith('fs.') ? fasce()[fasciaSel] : slideCorr();
+    const o = mc.dataset.sf ? (elSel().sfumatura = { ...elSel().sfumatura }) : (dove.sfumatura = { a: 'accento', b: 'accento2', ...dove.sfumatura });
     if (/siC$/.test(mc.dataset.sf || mc.dataset.k)) o.c = 'testo'; else delete o.c;
   });
   const c = e.target.closest('[data-col]');
   if (c) return cambia(() => {
     if (c.dataset.col.startsWith('sl.')) impostaSlide(c.dataset.col.slice(3), c.dataset.v);
+    else if (c.dataset.col.startsWith('fs.')) impostaPercorso(fasce()[fasciaSel], c.dataset.col.slice(3), c.dataset.v);
     else if (c.dataset.col === 'sfondoSlide') slideCorr().sfondo = c.dataset.v;
     else if (c.dataset.col === 'sfondoFascia') fasce()[fasciaSel].sfondo = c.dataset.v;
     else if (c.dataset.col === 'pen:c') { pennello.c = c.dataset.v; }
@@ -5373,7 +5377,8 @@ pn.addEventListener('input', e => {
   const numero = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
   if (t.dataset.k) {
     const v = t.type === 'checkbox' ? t.checked : (t.type === 'number' || t.type === 'range') ? numero(t.value) : t.value;
-    if (t.dataset.k.startsWith('sl.')) { impostaSlide(t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
+    if (t.dataset.k.startsWith('fs.')) { impostaPercorso(fasce()[fasciaSel], t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
+    else if (t.dataset.k.startsWith('sl.')) { impostaSlide(t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
     else if (t.dataset.k.startsWith('tx.') && el) { impostaPercorso(el, t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
     else if (t.dataset.k === 'sfondoSlide') slideCorr().sfondo = v;
     else if (t.dataset.k === 'sfondoFascia') fasce()[fasciaSel].sfondo = v;
@@ -8861,7 +8866,7 @@ function decoraPalcoSito(p, s) {
   const sotto = [], sopra = [];
   s.sezioni.forEach((f, i) => {
     const h = altF(f, tel);
-    sotto.push('<div class="fascia" style="top:' + y + 'px;height:' + h + 'px;background:' + coloreFascia(f, s) + '"></div>');
+    sotto.push('<div class="fascia" style="top:' + y + 'px;height:' + h + 'px;' + esc(stileFascia(f, s)) + '"></div>');
     sopra.push('<div class="fascia-ui' + (i === fasciaSel ? ' on' : '') + '" style="top:' + y + 'px;height:' + h + 'px;--inv:' + inv + '">' +
       '<button class="fascia-nome" data-fascia="' + i + '" style="font-size:' + 12 * inv + 'px;padding:' + 3 * inv + 'px ' + 8 * inv + 'px;left:' + 6 * inv + 'px;top:' + 6 * inv + 'px;border-radius:' + 6 * inv + 'px">' + esc(f.nome) + ' · ' + h + '</button>' +
       '<div class="maniglia-fascia" data-fascia="' + i + '" title="Trascina per cambiare l\'altezza della sezione" style="height:' + 12 * inv + 'px;bottom:' + -6 * inv + 'px"><i style="height:' + 4 * inv + 'px;width:' + 44 * inv + 'px;border-radius:' + 2 * inv + 'px"></i></div></div>');
@@ -8961,6 +8966,26 @@ function coloreFascia(f, s, pieno) {
   if (!f.sfondo || f.sfondo === 'pagina') return pieno || f.fissa ? colore((s || slideCorr()).sfondo || 'sfondo') : 'transparent';
   return colore(f.sfondo);
 }
+// stile completo dello sfondo di una sezione: colore, velo, motivo/grana/vignetta/sfumatura, immagine
+function stileFascia(f, s, pieno, dati) {
+  let st = 'background-color:' + coloreFascia(f, s, pieno);
+  const img = [], dim = [], sst = sfondoStatico(f);
+  if (f.velo && f.velo.on) { const c = 'color-mix(in srgb, ' + colore(f.velo.colore || 'sfondo') + ' ' + (f.velo.opacita == null ? 50 : f.velo.opacita) + '%, transparent)'; img.push('linear-gradient(' + c + ', ' + c + ')'); dim.push('100% 100%'); }
+  if (sst) { img.push(sst.img); dim.push(sst.dim); }
+  if (f.immagine) { const u = risolvi(f.immagine, dati, false); if (u) { img.push('url("' + u + '")'); dim.push('cover'); } }
+  if (img.length) st += ';background-image:' + img.join(', ') + ';background-size:' + dim.join(', ') + ';background-position:' + (f.posImm || 'center') + (f.effetto === 'fisso' ? ';background-attachment:fixed' : '');
+  return st;
+}
+function controlliFondoFascia(f) {
+  const v = f.velo || {};
+  const range = (q, et, min, max, val, u) => '<div class="riga"><span>' + et + ' <span class="valore" data-u="' + u + '">' + val + u + '</span></span><input type="range" data-k="fs.' + q + '" min="' + min + '" max="' + max + '" value="' + val + '"></div>';
+  return riga('Immagine', campoImmagineSito('fascia', f.immagine, 'Nessuna')) +
+    (f.immagine ? riga('Punto fermo', '<select data-k="fs.posImm">' + opzioni({ center: 'Centro', top: 'In alto', bottom: 'In basso', left: 'A sinistra', right: 'A destra' }, f.posImm || 'center') + '</select>') +
+      riga('Effetto', '<select data-k="fs.effetto">' + opzioni({ normale: 'Scorre con la pagina', fisso: 'Ferma (la pagina ci scorre sopra)' }, f.effetto || 'normale') + '</select>') : '') +
+    '<label style="display:flex;gap:8px;margin:6px 0 8px"><input type="checkbox" data-k="fs.velo.on"' + (v.on ? ' checked' : '') + '> Velo di colore sopra (per leggere il testo)</label>' +
+    (v.on ? riga('Colore velo', campoColore('fs.velo.colore', v.colore || 'sfondo')) + range('velo.opacita', 'Intensità velo', 5, 95, v.opacita == null ? 50 : v.opacita, '%') : '') +
+    controlliSfondoStatico(f, 'fs.');
+}
 function tavolaDaFascia(i) {
   const s = slideCorr(), f = s.sezioni[i], top = topFascia(i, false, s), t = slideVuota();
   t.sfondo = f.sfondo && f.sfondo !== 'pagina' ? f.sfondo : (s.sfondo || 'sfondo');
@@ -9042,6 +9067,7 @@ function pannelloFascia() {
     riga(tel ? (doc.dispositivo === 'tab' ? 'Altezza tablet' : 'Altezza tel.') : 'Altezza', '<input type="number" data-fa="h" value="' + altF(f, tel) + '" min="80" step="10">') +
     riga('Sfondo', campoColore('sfondoFascia', f.sfondo || 'pagina', false, true)) +
     (!f.sfondo || f.sfondo === 'pagina' ? '<p class="nota">Usa lo sfondo della pagina: cambialo da «Sfondo della pagina» (clic su un punto vuoto).</p>' : '') +
+    '<details class="fondo-fascia"' + (f.immagine || (f.velo && f.velo.on) || sfondoStatico(f) ? ' open' : '') + '><summary>Immagine, sfumatura, motivo…</summary>' + controlliFondoFascia(f) + '</details>' +
     (arch().sito.editMaster ? riga('Nelle pagine', '<select data-fa="condivisa">' + opzioni({ testa: 'In cima (intestazione, menu)', piede: 'In fondo (piè di pagina)' }, ruoloMaster(f)) + '</select>')
       : f.condivisa ? riga('In tutte le pagine', '<select data-fa="condivisa">' + opzioni({ '': 'No, solo qui', testa: 'Sì, in cima (intestazione)', piede: 'Sì, in fondo (piè di pagina)' }, f.condivisa || '') + '</select>')
       : '<div class="pulsanti" style="margin:4px 0 8px"><button data-az="fasciaInCimaMaster" title="La sezione va nel master: in cima a tutte le pagine">◆ Nel master, in cima</button><button data-az="fasciaInFondoMaster" title="La sezione va nel master: in fondo a tutte le pagine">◆ Nel master, in fondo</button></div>') +
@@ -9112,7 +9138,7 @@ function ombreMasterSito(p, s) {
     let yy = y0;
     if (!lista.length) return;
     for (const x of lista) {
-      fasceH.push('<div class="fascia fascia-master" style="top:' + yy + 'px;height:' + x.f.h + 'px;background:' + coloreFascia(x.f, s, true) + '"></div>');
+      fasceH.push('<div class="fascia fascia-master" style="top:' + yy + 'px;height:' + x.f.h + 'px;' + esc(stileFascia(x.f, s, true)) + '"></div>');
       for (const el of m.elementi) {
         if (el.nascosto || bandaIdx(el, false, m) !== x.i) continue;
         const n = nodoEl({ ...el, y: el.y - x.top + yy });
@@ -9451,6 +9477,7 @@ async function impostaImmagineSito(chi, file) {
     if (chi === 'pagina') { if (a) p.immagine = a; else delete p.immagine; }
     else if (chi === 'sito') { if (a) si.immagine = a; else delete si.immagine; }
     else if (chi === 'favicon') { if (a) si.favicon = a; else delete si.favicon; }
+    else if (chi === 'fascia') { const f = fasce()[fasciaSel]; if (f) { if (a) f.immagine = a; else delete f.immagine; } }
   });
 }
 function iconaSito(si, dati) {
@@ -9501,7 +9528,7 @@ function documentoPagina(d, si, p, dati, anteprima) {
       };
       const g = genera(false, dati);
       let y = 0;
-      const fasceHtml = tav.sezioni.map((f, i) => { const r = '<div class="fascia' + (f.fissa ? ' fissa' : '') + '" id="sez-' + f.id + '" style="top:' + y + 'px;height:' + f.h + 'px;background:' + coloreFascia(f, tav) + '"><span class="ancora" id="sezione-' + (i + 1 - condiv.n) + '"></span></div>'; y += f.h; return r; }).join('');
+      const fasceHtml = tav.sezioni.map((f, i) => { const r = '<div class="fascia' + (f.fissa ? ' fissa' : '') + '" id="sez-' + f.id + '" style="top:' + y + 'px;height:' + f.h + 'px;' + esc(stileFascia(f, tav, false, dati)) + '"><span class="ancora" id="sezione-' + (i + 1 - condiv.n) + '"></span></div>'; y += f.h; return r; }).join('');
       const url = sl => anteprima ? '#' + sl : (sl === 'index' ? 'index.html' : sl + '.html');
       const menu = htmlMenu(si, p, url);
       const html = (si.barra ? '<div class="barra-lettura" aria-hidden="true"></div>' : '') + menu + webVero(g.html.replace(/(<section class="slide"[^>]*>)/, '$1' + fasceHtml), tav, si, anteprima);
