@@ -517,6 +517,10 @@ details.fondo-fascia > summary { cursor: pointer; color: var(--ui-debole); font-
 .palco .el.sequenza { overflow: hidden; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--studio) 10%, transparent) 0 12px, transparent 12px 24px); }
 .palco .el.sequenza .seq-badge { position: absolute; left: 12px; bottom: 12px; padding: 6px 12px; border-radius: 999px; background: rgb(0 0 0 / .6); color: #fff; font: 600 18px system-ui, sans-serif; }
 .modelli-sez .cella { gap: 4px; }
+.lista-controllo { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lista-controllo li { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: var(--ui-testo); line-height: 1.35; }
+.lista-controllo li span { flex: 1; }
+.lista-controllo li button { flex: none; font-size: 11px; padding: 2px 8px; }
 .modelli-sez .ms-ic { font-size: 22px; line-height: 1; }
 .pagine-sito button.pag-master { border-style: dashed; }
 .palco .el.ombra-master { pointer-events: none; opacity: .78; }
@@ -7423,6 +7427,8 @@ const AZIONI = {
   eliminaPagina: () => eliminaPagina(),
   rifaiTel: () => rifaiTel(),
   sequenza: () => aggiungiSequenza(),
+  correggiContrasti: () => correggiContrasti(),
+  controlloSito: () => { ultimoControllo = controllaSito(); disegnaTutto(); avviso(ultimoControllo.length ? ultimoControllo.length + ' cose da sistemare' : 'Nessun problema trovato'); },
   vaiMaster: () => vaiMaster(), fineMasterSito: () => fineMasterSito(),
   fasciaInCimaMaster: () => fasciaNelMaster('testa'), fasciaInFondoMaster: () => fasciaNelMaster('piede'),
   nuovaFascia: () => nuovaFascia(), menuSezioni: b => menuSezioni(b), duplicaFascia: () => duplicaFascia(), eliminaFascia: () => eliminaFascia(),
@@ -7559,6 +7565,8 @@ document.addEventListener('click', e => {
   if (isp) { $('#area').classList.remove('senza-pannello'); return scegliIspettore(isp.dataset.isp); }
   const tu = e.target.closest('[data-tema-ui]');
   if (tu) { document.querySelectorAll('.menu').forEach(x => { x.hidden = true; }); return impostaTemaUI(tu.dataset.temaUi); }
+  const ctl = e.target.closest('[data-ctrl]');
+  if (ctl) return azioneControllo(+ctl.dataset.ctrl, ctl.dataset.ctrlaz);
   const ms = e.target.closest('[data-modsez]');
   if (ms) { document.querySelectorAll('.menu').forEach(x => { x.hidden = true; }); return ms.dataset.modsez === 'vuota' ? nuovaFascia() : inserisciModelloFascia(ms.dataset.modsez); }
   const ly = e.target.closest('[data-layout]');
@@ -8608,14 +8616,15 @@ async function fileSito() {
   const { si, d } = pagineSito();
   const usati = new Set();
   for (const m of JSON.stringify({ ...d, archivio: { sito: si } }).matchAll(/asset:(a[a-z0-9]+)/g)) usati.add(m[1]);
-  const dati = new Map(), file = [];
+  const dati = new Map(), file = [], larg = larghezzeRisorse(si);
   for (const id of usati) {
     const r = RISORSE.get(id);
     if (!r) continue;
-    const est = ESTENSIONI[r.mime] || (r.nome && r.nome.includes('.') ? r.nome.split('.').pop().toLowerCase() : 'bin');
+    const piccola = larg.has(id) ? await ottimizzaImmagine(r, larg.get(id)) : null, blob = piccola || r.blob, mime = piccola ? 'image/webp' : r.mime;
+    const est = ESTENSIONI[mime] || (r.nome && r.nome.includes('.') ? r.nome.split('.').pop().toLowerCase() : 'bin');
     const nome = 'risorse/' + id + '.' + est;
     dati.set(id, nome);
-    file.push({ nome, dati: new Uint8Array(await r.blob.arrayBuffer()) });
+    file.push({ nome, dati: new Uint8Array(await blob.arrayBuffer()) });
   }
   for (const p of si.pagine) file.unshift({ nome: (p.slug === 'index' ? 'index' : slugDa(p.slug)) + '.html', dati: documentoPagina(d, si, p, dati, false) });
   // pagina per gli indirizzi sbagliati: se non ne hai fatta una con il file «404», ne crea una semplice con i colori del tema
@@ -8650,6 +8659,7 @@ function pannelloStudio() {
       '<label style="display:flex;gap:8px;align-items:center;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-slm' + (slideCorr().senzaMaster ? '' : ' checked') + '> Mostra il master (intestazione e piè di pagina)</label>' +
       '<div class="pulsanti"><button data-az="nuovaPagina">+ Nuova pagina</button>' + (si.pag ? '<button data-az="eliminaPagina">Elimina pagina</button>' : '') + '<button data-az="vaiMaster">◆ Modifica il master</button></div>')) +
       pannelloMenu(si) +
+      sezione('Controllo del sito', pannelloControllo()) +
       sezione('Sito', riga('Nome del sito', '<input data-si="nomeSito" value="' + esc(si.nomeSito || '') + '" placeholder="es. Rappresentanza PTI">') +
         riga('Icona (favicon)', '<input data-si="favicon" value="' + esc(si.favicon && !si.favicon.startsWith('asset:') ? si.favicon : '') + '" placeholder="un\'emoji, es. ✦" style="width:90px">' + campoImmagineSito('favicon', si.favicon && si.favicon.startsWith('asset:') ? si.favicon : '', '')) +
         riga('Immagine social', campoImmagineSito('sito', si.immagine, 'Nessuna')) +
@@ -9657,7 +9667,10 @@ function cssMenu(si, tav) {
     // comportamento (vale anche per il menu libero, cioè l'intestazione fissa)
     '.menu-sito, .testa-fissa { transition: transform .35s cubic-bezier(.2,.8,.2,1), padding .3s, background .3s; }',
     '.testa-fissa.nascosto { transform: translateY(-100%); }',
-    '.el.corrente { color: ' + c('attivo') + ' !important; }' + (attivoDi(nav) === 'sottolineato' ? ' .el.corrente { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .25em; }' : ''),
+    // voce della pagina aperta (menu libero): colore attivo se si legge bene sullo sfondo, altrimenti sottolineata con quel colore
+    (() => { const fg = hexDi(nav.attivo || 'accento'), bgc = hexDi(tav.sfondo || 'sfondo'), ok = !fg || !bgc || rapporto(fg, bgc) >= 4.5;
+      return ok ? '.el.corrente { color: ' + c('attivo') + ' !important; }' + (attivoDi(nav) === 'sottolineato' ? ' .el.corrente { text-decoration: underline; text-decoration-thickness: .08em; text-underline-offset: .25em; }' : '')
+        : '.el.corrente { text-decoration: underline; text-decoration-color: ' + c('attivo') + '; text-decoration-thickness: .14em; text-underline-offset: .3em; }'; })(),
   ];
   if (nav.stile === 'nessuno' || nav.stile === 'libero') return r;
   const pos = nav.pos, basso = pos.startsWith('basso'), oriz = pos.endsWith('sinistra') ? 'left: 16px;' : pos.endsWith('destra') ? 'right: 16px;' : 'left: 50%; translate: -50% 0;';
@@ -9947,17 +9960,128 @@ function documentoPagina(d, si, p, dati, anteprima) {
         '});',
         anteprima ? 'addEventListener("keydown", e => { if (e.key !== "Escape") return; if (parent !== window) parent.postMessage({ esci: true }, "*"); else if (opener && !document.fullscreenElement) window.close(); });' : '',
       ].join('\n') + (tav.elementi.some(el => el.tipo === 'sequenza' && !el.nascosto) ? '\n\n/* sequenza con lo scroll */\n' + JS_SEQUENZA : '') + (doc.jsExtra ? '\n\ntry {\n' + doc.jsExtra + '\n} catch (e) { console.error(e); }' : '');
-      const titolo = (p.slug === 'index' ? '' : p.nome + ' · ') + (doc.titolo || 'Sito');
+      const nomeSito = si.nomeSito || doc.titolo || 'Sito', titolo = (p.slug === 'index' ? '' : p.nome + ' · ') + nomeSito;
       const dom = (si.dominio || '').trim().replace(/\/+$/, '');
       const pagUrl = dom ? (/^https?:\/\//.test(dom) ? dom : 'https://' + dom) + '/' + (p.slug === 'index' ? '' : p.slug + '.html') : '';
       let testa = testaDocumento(titolo).replace('<html lang="it">', '<html lang="' + esc(si.lingua || 'it') + '">');
       testa += (p.descr ? '<meta name="description" content="' + esc(p.descr) + '">\n' : '') +
         '<meta property="og:title" content="' + esc(titolo) + '">\n' + (p.descr ? '<meta property="og:description" content="' + esc(p.descr) + '">\n' : '') +
         (pagUrl ? '<link rel="canonical" href="' + esc(pagUrl) + '">\n<meta property="og:url" content="' + esc(pagUrl) + '">\n' : '') +
-        '<meta name="theme-color" content="' + esc(tema().sfondo) + '">\n' + iconaSito(si, dati) + metaSocial(si, p, dati, pagUrl);
-      return testa + '<style>\n' + css + '\n</style>\n</head>\n<body>\n' + html + '\n<script>\n' + js + '\n<\/script>\n</body>\n</html>\n';
+        '<meta name="theme-color" content="' + esc(tema().sfondo) + '">\n' + iconaSito(si, dati) + metaSocial(si, p, dati, pagUrl) + datiStrutturati(si, p, nomeSito, pagUrl);
+      // velocità: dei caratteri di base si scaricano solo le famiglie che la pagina usa, con la connessione aperta prima
+      testa = testa.replace('<link rel="stylesheet" href="' + FONT_URL + '">\n', () => { const u = fontBaseUsati(css + html); return '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n' + (u ? '<link rel="stylesheet" href="' + u + '">\n' : ''); });
+      const salta = '<a class="salta" href="#sezione-1">' + (/^en/.test(si.lingua || '') ? 'Skip to content' : 'Salta al contenuto') + '</a>\n';
+      return testa + '<style>\n' + css + '\n' + CSS_ACCESSIBILE + '\n</style>\n</head>\n<body>\n' + salta + html + '\n<script>\n' + js + '\n<\/script>\n</body>\n</html>\n';
     });
   } finally { [FORMATI.sito, FORMATI.tel] = vecchi; }
+}
+/* ---------------------------------------------------------------- controllo del sito: accessibilità e SEO prima di pubblicare */
+let ultimoControllo = null;
+const hexDi = c => { if (!c || c === 'nessuno' || c === 'pagina') return null; const v = TOKEN.includes(c) ? tema()[c] : c; const l = leggiColore(String(v)); return l && (l.a == null || +l.a > .9) ? l.rgb : null; };
+const lumRel = rgb => { const [r, g, b] = rgb.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+const rapporto = (a, b) => { const x = lumRel(a), y = lumRel(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+// colore che sta dietro a un testo: il suo fondo, la forma piena più vicina sotto, la sezione o la pagina
+function fondoDietro(t, el) {
+  const own = hexDi(el.fondo); if (own) return own;
+  const cx = el.x + el.w / 2, cy = el.y + el.h / 2, i = t.elementi.indexOf(el);
+  for (let j = i - 1; j >= 0; j--) { const f = t.elementi[j]; if (f.nascosto || (f.tipo !== 'forma' && f.tipo !== 'testo') || (f.opacita != null && f.opacita < .9)) continue;
+    if (cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h) { const c = hexDi(f.fondo); if (c) return c; } }
+  const fa = t.sezioni && t.sezioni[bandaIdx(el, false, t)];
+  return (fa && hexDi(fa.sfondo)) || hexDi(t.sfondo || 'sfondo') || hexDi('sfondo');
+}
+function controllaSito() {
+  const si = arch().sito, tav = [];
+  si.pagine.forEach((p, i) => tav.push({ dove: i, nome: p.nome, t: (p.slide || (i === si.pag && !si.editMaster ? doc.slide : null) || [])[0], p }));
+  const m = masterSito(si); if (m) tav.push({ dove: 'm', nome: 'Master', t: m });
+  const out = [], usati = new Set();
+  for (const { dove, nome, t, p } of tav) {
+    if (!t) continue;
+    if (p && !(p.descr || '').trim()) out.push({ dove, liv: 'seo', testo: '«' + nome + '»: manca la descrizione per Google', az: 'pagina' });
+    for (const el of t.elementi) {
+      if (el.nascosto) continue;
+      for (const m2 of JSON.stringify(el).matchAll(/asset:(a[a-z0-9]+)/g)) usati.add(m2[1]);
+      if (el.tipo === 'testo' && (el.testo || '').trim()) {
+        const fg = hexDi(el.colore || 'testo'), bg = fondoDietro(t, el);
+        if (!fg || !bg || el.sfumatura && el.sfumatura.on) continue;
+        const r = rapporto(fg, bg), grande = (el.dim || 32) >= 32 || ((el.dim || 32) >= 24 && (el.peso || 400) >= 700), min = grande ? 3 : 4.5;
+        if (r < min) out.push({ dove, id: el.id, el, t, liv: 'acc', testo: '«' + nome + '»: testo «' + String(el.testo).replace(/[*\[\]{}#|]/g, '').slice(0, 28) + '» poco leggibile (contrasto ' + r.toFixed(1) + ':1, serve ' + min + ':1)', az: 'contrasto' });
+      }
+      if ((el.tipo === 'immagine' || el.tipo === 'sequenza') && !(el.alt || '').trim() && (el.src || (el.fotogrammi || []).length)) out.push({ dove, id: el.id, liv: 'acc', testo: '«' + nome + '»: immagine senza testo alternativo (Alt)', az: 'vai' });
+      if (el.tipo === 'immagine' && !el.src) out.push({ dove, id: el.id, liv: 'info', testo: '«' + nome + '»: riquadro foto ancora vuoto', az: 'vai' });
+    }
+  }
+  for (const id of usati) { const r = RISORSE.get(id); if (r && r.blob && r.blob.size > 1.5e6 && !/^image\/(jpeg|png|webp)$/.test(r.mime)) out.push({ liv: 'vel', testo: '«' + (r.nome || id) + '» pesa ' + (r.blob.size / 1e6).toFixed(1) + ' MB: rallenta il sito' }); }
+  if (!(si.dominio || '').trim()) out.push({ liv: 'seo', testo: 'Manca il dominio: senza, niente sitemap.xml, robots.txt e indirizzo canonico per Google', az: 'nessuna' });
+  return out;
+}
+function pannelloControllo() {
+  if (!ultimoControllo) return '<div class="pulsanti"><button data-az="controlloSito">Controlla accessibilità e SEO</button></div>';
+  const L = { acc: '♿', seo: '🔎', vel: '⚡', info: 'ℹ︎' };
+  return (ultimoControllo.length ? '<ul class="lista-controllo">' + ultimoControllo.map((x, i) => '<li><span>' + L[x.liv] + ' ' + esc(x.testo) + '</span>' +
+    (x.az === 'contrasto' ? '<button data-ctrl="' + i + '" data-ctrlaz="correggi">Correggi</button>' : '') + (x.dove != null && x.az !== 'nessuna' ? '<button data-ctrl="' + i + '" data-ctrlaz="vai">Vai</button>' : '') + '</li>').join('') + '</ul>'
+    : '<p class="nota">Tutto a posto: nessun problema trovato.</p>') +
+    '<div class="pulsanti">' + (ultimoControllo.some(x => x.az === 'contrasto') ? '<button data-az="correggiContrasti">Correggi tutti i contrasti</button>' : '') + '<button data-az="controlloSito">Controlla di nuovo</button></div><p class="nota">Il sito esportato ha già: titoli e descrizioni per Google, dati strutturati, link «salta al contenuto», focus visibile da tastiera, foto ridotte in WebP alla misura giusta, caricamento pigro delle immagini.</p>';
+}
+function coloreLeggibile(t, el) {
+  const bg = fondoDietro(t, el), cand = ['testo', 'sfondo', 'debole', 'accento', 'accento2', 'superficie'].map(c => [c, hexDi(c) ? rapporto(hexDi(c), bg) : 0]).sort((a, b) => b[1] - a[1]);
+  return cand[0][1] >= 4.5 ? cand[0][0] : (lumRel(bg) > .18 ? '#000000' : '#ffffff');
+}
+function correggiContrasti() {
+  let n = 0;
+  cambia(() => { for (const x of controllaSito()) if (x.az === 'contrasto' && x.el) { x.el.colore = coloreLeggibile(x.t, x.el); n++; } });
+  ultimoControllo = controllaSito(); disegnaTutto();
+  avviso(n + ' testi resi leggibili (⌘Z per tornare indietro)');
+}
+function azioneControllo(i, az) {
+  const x = ultimoControllo && ultimoControllo[i]; if (!x) return;
+  const si = arch().sito;
+  if (x.dove === 'm') vaiMaster(); else if (x.dove != null && (x.dove !== si.pag || si.editMaster)) vaiPagina(x.dove);
+  if (az === 'vai' || !x.id) { if (x.id) { sel = x.id; multi = []; disegnaTutto(); } else disegnaTutto(); return; }
+  cambia(() => {
+    const t = slideCorr(), el = t.elementi.find(e => e.id === x.id); if (!el) return;
+    el.colore = coloreLeggibile(t, el);
+    sel = el.id; multi = [];
+  });
+  ultimoControllo = controllaSito();
+  avviso('Colore del testo corretto');
+}
+
+// accessibilità del sito esportato: link «salta al contenuto» e focus ben visibile da tastiera
+const CSS_ACCESSIBILE = ['/* accessibilità */',
+  '.salta { position: fixed; z-index: 1000; left: 16px; top: -80px; padding: 12px 18px; border-radius: 10px; background: var(--testo); color: var(--sfondo); font: 600 16px system-ui, sans-serif; text-decoration: none; transition: top .2s; }',
+  '.salta:focus { top: 16px; }',
+  'a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, .el[tabindex]:focus-visible { outline: 3px solid var(--accento); outline-offset: 3px; }'].join('\n');
+// solo le famiglie della «base» (FONT_URL) che compaiono davvero nella pagina
+function fontBaseUsati(testo) {
+  const q = FONT_URL.split('?')[1].split('&').filter(x => x.startsWith('family='));
+  const usate = q.filter(x => testo.includes(decodeURIComponent(x.slice(7).split(':')[0].replace(/\+/g, ' '))));
+  return usate.length ? 'https://fonts.googleapis.com/css2?' + usate.join('&') + '&display=swap' : '';
+}
+// dati strutturati per Google (schema.org): il sito e la pagina
+function datiStrutturati(si, p, nome, pagUrl) {
+  const base = pagUrl ? pagUrl.replace(/\/[^/]*$/, '/') : '';
+  const g = [{ '@type': 'WebSite', name: nome, inLanguage: si.lingua || 'it', ...(base ? { url: base } : {}) },
+    { '@type': 'WebPage', name: p.slug === 'index' ? nome : p.nome, ...(p.descr ? { description: p.descr } : {}), ...(pagUrl ? { url: pagUrl } : {}) }];
+  return '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', '@graph': g }).replace(/</g, '\\u003c') + '<\/script>\n';
+}
+// velocità: le foto grandi diventano WebP alla misura che serve davvero (il doppio della larghezza a cui si vedono)
+async function ottimizzaImmagine(r, larghezza) {
+  if (!/^image\/(jpeg|png|webp)$/.test(r.mime) || r.blob.size < 120 * 1024) return null;
+  try {
+    const bm = await createImageBitmap(r.blob), k = Math.min(1, larghezza / bm.width), W = Math.round(bm.width * k), H = Math.round(bm.height * k);
+    const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(bm, 0, 0, W, H);
+    const b = await new Promise(ok => c.toBlob(ok, 'image/webp', .82));
+    return b && b.type === 'image/webp' && b.size < r.blob.size * .9 ? b : null;
+  } catch (e) { return null; }
+}
+function larghezzeRisorse(si) {
+  const out = new Map(), W = si.larghezza || 1440, metti = (src, w) => { const m = /^asset:(a[a-z0-9]+)/.exec(src || ''); if (m) out.set(m[1], Math.max(out.get(m[1]) || 0, Math.round(w))); };
+  const tavole = [...si.pagine.map(p => p.slide && p.slide[0]), si.master].filter(Boolean);
+  for (const t of tavole) {
+    for (const e of t.elementi || []) { metti(e.src, Math.max(e.w, 400) * 2); for (const f of e.fotogrammi || []) metti(f, 2 * W); }
+    for (const f of t.sezioni || []) metti(f.immagine, W * 1.6);
+  }
+  return out;
 }
 function pagineSito() {
   const d = clona(doc);
