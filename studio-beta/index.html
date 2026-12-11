@@ -512,6 +512,11 @@ button.link { border: 0; background: none; padding: 0; color: var(--ui-sel); tex
 .lista .tit-studio { margin: 0 2px 8px; font: 600 11px var(--ui-font); letter-spacing: .08em; text-transform: uppercase; color: var(--ui-debole); }
 .pagine-sito { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; }
 .pagine-sito button { height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--ui-linea); background: var(--ui-campo); color: var(--ui-testo); font: 500 12px var(--ui-font); }
+.pagine-sito button.pag-master { border-style: dashed; }
+.palco .el.ombra-master { pointer-events: none; opacity: .78; }
+.palco .fascia-master { opacity: .78; }
+.palco .cornice-master { position: absolute; left: 0; right: 0; pointer-events: none; outline: calc(1.5px * var(--inv)) dashed color-mix(in srgb, var(--studio) 70%, transparent); outline-offset: calc(-1.5px * var(--inv)); z-index: 5; }
+.palco .cornice-master .et-master { position: absolute; pointer-events: auto; border: 0; cursor: pointer; background: var(--studio); color: #fff; font-family: var(--ui-font); font-weight: 600; white-space: nowrap; }
 .pagine-sito button.on { border-color: var(--studio); color: var(--studio); box-shadow: 0 0 10px color-mix(in srgb, var(--studio) 40%, transparent); }
 :root[data-ui=chiaro] .pagine-sito button.on { color: #0077a3; }
 .fascia { position: absolute; left: 0; right: 0; pointer-events: none; }
@@ -3976,7 +3981,7 @@ function disegnaPalco() {
     for (const el of sc.elementi) { if (el.nascosto) continue; const n = nodoEl(el); n.classList.add('ombra-slide'); n.dataset.id = 'ombra-' + el.id; fr.append(n); }
     p.insertBefore(fr, p.querySelector('.el'));
   }
-  if (studio() === 'sito' && s.sezioni) { k = kAdatta() * vista.zoom; decoraPalcoSito(p, s); }
+  if (studio() === 'sito' && s.sezioni) { k = kAdatta() * vista.zoom; decoraPalcoSito(p, s); ombreMasterSito(p, s); }
   mappaNodi = new Map();
   for (const n of p.querySelectorAll('.el')) mappaNodi.set(n.dataset.id, n);
   if (griglia) p.insertAdjacentHTML('beforeend', '<div class="griglia-vis"></div>');
@@ -3997,7 +4002,7 @@ function disegnaPalco() {
   disegnaSelezione();
 }
 const kAdatta = () => { const sc = $('#scena'); if (studio() === 'sito') return Math.max(0.02, Math.min(1, (sc.clientWidth - 160) / LW())); return Math.max(0.02, Math.min((sc.clientWidth - 80) / LW(), (sc.clientHeight - 80) / LH())); };
-const oy0 = k2 => studio() === 'sito' ? 56 : ($('#scena').clientHeight - LH() * k2) / 2;
+const oy0 = k2 => studio() === 'sito' ? 56 + altezzaTestaMaster() * k2 : ($('#scena').clientHeight - LH() * k2) / 2;
 function adattaPalco() {
   const scena = $('#scena'), p = $('#palcoEd');
   if (!p) return;
@@ -4680,7 +4685,7 @@ function disegnaPannello() {
     h = '<div class="sotto-seg"><span class="seg" role="tablist">' + Object.entries(sub).map(([k2, n]) => '<button data-sotto="' + k2 + '" class="' + (k2 === sottoFormato ? 'on' : '') + '">' + n + '</button>').join('') + '</span></div>' + pannelloStile(el);
     if (studio() === 'sito' && !telOn()) h += pannelloVincoli(el);
     filtro = t => sottoFormato === 'disponi' ? SEZ_DISPONI.includes(t) : sottoFormato === 'testo' ? SEZ_TESTO.includes(t) : !SEZ_DISPONI.includes(t) && !SEZ_TESTO.includes(t);
-  } else if (inMaster) { h = pannelloMaster(); filtro = () => true; testa = 'Master delle slide'; } else { h = (studio() === 'sito' ? pannelloFascia() : '') + pannelloSlide(slideCorr()); filtro = t => !SEZ_ANIMA_SLIDE.includes(t); testa = studio() === 'sito' ? 'Pagina «' + arch().sito.pagine[arch().sito.pag].nome + '»' : nomeT() + ' ' + (cur + 1); }
+  } else if (inMaster) { h = pannelloMaster(); filtro = () => true; testa = 'Master delle slide'; } else { h = (studio() === 'sito' ? pannelloFascia() : '') + pannelloSlide(slideCorr()); filtro = t => !SEZ_ANIMA_SLIDE.includes(t); testa = studio() === 'sito' ? (arch().sito.editMaster ? 'Master del sito' : 'Pagina «' + arch().sito.pagine[arch().sito.pag].nome + '»') : nomeT() + ' ' + (cur + 1); }
   const scroll = pn.scrollTop;
   let testaH = esc(testa);
   if (el && !isMulti() && ispettore !== 'documento') testaH = '<input class="nome-isp" data-nome value="' + esc(el.nome || '') + '" placeholder="' + esc(nomeEl({ ...el, nome: '' })) + '" title="Nome dell\'elemento (anche per Magic Move): clic per cambiarlo" aria-label="Nome dell\'elemento">';
@@ -7381,6 +7386,8 @@ const AZIONI = {
   invertiFreccia: () => { const el = elSel(); if (el && el.tipo === 'connettore') cambia(() => { [el.da, el.a] = [el.a, el.da]; }); }, chiudiDemo: () => { $('#demo').hidden = true; },
   eliminaPagina: () => eliminaPagina(),
   rifaiTel: () => rifaiTel(),
+  vaiMaster: () => vaiMaster(), fineMasterSito: () => fineMasterSito(),
+  fasciaInCimaMaster: () => fasciaNelMaster('testa'), fasciaInFondoMaster: () => fasciaNelMaster('piede'),
   nuovaFascia: () => nuovaFascia(), duplicaFascia: () => duplicaFascia(), eliminaFascia: () => eliminaFascia(),
   nuovoProgetto: () => cambia(() => { doc = { versione: 3, titolo: 'Nuova presentazione', tema: doc.tema, formato: doc.formato, slide: [slideVuota()] }; cur = 0; sel = null; testina = 0; }),
   menuInserisci: b => apriMenu('#menuInserisci', b),
@@ -8392,14 +8399,14 @@ function movimentoVuoto() {
 function riponi() {
   const a = arch(), st = studio();
   if (doc.dispositivo && doc.dispositivo !== 'pc') impostaDispositivo('pc');
-  if (st === 'sito') { const si = a.sito; si.pagine[si.pag].slide = doc.slide; si.formato = doc.formato; si.cur = cur; }
+  if (st === 'sito') { const si = a.sito; if (si.editMaster) si.master = doc.slide[0]; else si.pagine[si.pag].slide = doc.slide; si.formato = doc.formato; si.cur = cur; }
   else a[st] = { ...(a[st] || {}), slide: doc.slide, formato: doc.formato, cur };
 }
 function vaiStudio(st) {
   if (!STUDI[st] || st === studio()) return;
   inMaster = false;
   if (inRiproduzione) pausa();
-  cambia(() => { riponi(); estrai(st); sel = null; multi = []; testina = 0; });
+  cambia(() => { riponi(); if (arch().sito) arch().sito.editMaster = false; estrai(st); sel = null; multi = []; testina = 0; });
   applicaStudio();
   AZIONI.zoomAdatta();
   if (st === 'movimento' && $('#basso').hidden) apriBasso('timeline');
@@ -8413,7 +8420,7 @@ function applicaStudio() {
   const d = $('#dispositivi');
   d.hidden = st !== 'sito';
   d.querySelectorAll('[data-disp]').forEach(b => b.classList.toggle('on', b.dataset.disp === (doc.dispositivo || 'pc')));
-  const pg = st === 'sito' ? arch().sito.pagine[arch().sito.pag] : null;
+  const pg = st === 'sito' ? (arch().sito.editMaster ? { nome: 'Master' } : arch().sito.pagine[arch().sito.pag]) : null;
   $('#statoDoc').dataset.base = 'Beta · Studio ' + STUDI[st].nome + (pg ? ' · ' + pg.nome + ({ tel: ' · telefono', tab: ' · tablet' }[doc.dispositivo] || '') : '');
   $('#statoDoc').textContent = $('#statoDoc').dataset.base; mostraStatoFile();
   $('[data-az=menuLayout]').title = 'Nuova ' + STUDI[st].tavola.toLowerCase() + ': vuota o da un layout pronto';
@@ -8422,13 +8429,14 @@ function applicaStudio() {
 /* pagine del sito */
 function vaiPagina(i) {
   const si = arch().sito;
-  if (i === si.pag || !si.pagine[i]) return;
-  cambia(() => { riponi(); si.pag = i; si.cur = 0; estrai('sito'); sel = null; multi = []; testina = 0; });
+  if ((i === si.pag && !si.editMaster) || !si.pagine[i]) return;
+  cambia(() => { riponi(); si.editMaster = false; si.pag = i; si.cur = 0; estrai('sito'); sel = null; multi = []; testina = 0; });
   applicaStudio(); AZIONI.zoomAdatta();
 }
 function eliminaPagina() {
   const si = arch().sito;
   if (si.pagine.length === 1) return avviso('Il sito ha bisogno di almeno una pagina');
+  if (si.editMaster) return avviso('Sei nel master: torna a una pagina per eliminarla');
   if (si.pag === 0) return avviso('La prima pagina è la home (index.html): non si elimina');
   cambia(() => { if (doc.dispositivo && doc.dispositivo !== 'pc') impostaDispositivo('pc'); si.pagine.splice(si.pag, 1); si.pag = 0; si.cur = 0; estrai('sito'); sel = null; multi = []; });
   applicaStudio();
@@ -8594,11 +8602,13 @@ function pannelloStudio() {
   const st = studio();
   if (st === 'sito') {
     const si = arch().sito, p = si.pagine[si.pag];
-    return sezione('Pagina', riga('Nome', '<input data-pg="nome" value="' + esc(p.nome) + '">') +
+    return (si.editMaster ? sezione('Master del sito', '<p class="nota">Disegna qui intestazione, menu e piè di pagina: compaiono in tutte le pagine, sopra e sotto il loro contenuto. Ogni sezione del master sceglie se andare <b>in cima</b> o <b>in fondo</b> (pannello della sezione). Una pagina può nasconderlo dal suo pannello.</p><div class="pulsanti"><button data-az="fineMasterSito">Torna alle pagine</button></div>') :
+      sezione('Pagina', riga('Nome', '<input data-pg="nome" value="' + esc(p.nome) + '">') +
       riga('File', p.slug === 'index' ? '<span class="nota" style="margin:0">index.html (home)</span>' : '<input data-pg="slug" value="' + esc(p.slug) + '">') +
       riga('Descrizione', '<textarea data-pg="descr" rows="3" placeholder="Per Google e per le anteprime sui social">' + esc(p.descr || '') + '</textarea>') +
       riga('Immagine social', campoImmagineSito('pagina', p.immagine, 'Quella del sito')) +
-      '<div class="pulsanti"><button data-az="nuovaPagina">+ Nuova pagina</button>' + (si.pag ? '<button data-az="eliminaPagina">Elimina pagina</button>' : '') + '</div>') +
+      '<label style="display:flex;gap:8px;align-items:center;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-slm' + (slideCorr().senzaMaster ? '' : ' checked') + '> Mostra il master (intestazione e piè di pagina)</label>' +
+      '<div class="pulsanti"><button data-az="nuovaPagina">+ Nuova pagina</button>' + (si.pag ? '<button data-az="eliminaPagina">Elimina pagina</button>' : '') + '<button data-az="vaiMaster">◆ Modifica il master</button></div>')) +
       pannelloMenu(si) +
       sezione('Sito', riga('Nome del sito', '<input data-si="nomeSito" value="' + esc(si.nomeSito || '') + '" placeholder="es. Rappresentanza PTI">') +
         riga('Icona (favicon)', '<input data-si="favicon" value="' + esc(si.favicon && !si.favicon.startsWith('asset:') ? si.favicon : '') + '" placeholder="un\'emoji, es. ✦" style="width:90px">' + campoImmagineSito('favicon', si.favicon && si.favicon.startsWith('asset:') ? si.favicon : '', '')) +
@@ -8724,6 +8734,7 @@ function sitoPronto(a) {
   const si = a.sito;
   si.pagine.forEach(convertiPagina);
   for (const p of si.pagine) for (const sl of p.slide || []) for (const f of sl.sezioni || []) if (!f.sfondo || f.sfondo === (sl.sfondo || 'sfondo')) f.sfondo = 'pagina';
+  migraMasterSito(si);
   si.larghezza = si.larghezza || 1440; si.formato = 'sito';
   return si;
 }
@@ -8731,7 +8742,9 @@ function estrai(st) {
   const a = arch();
   if (st === 'sito') {
     const si = sitoPronto(a), p = si.pagine[si.pag];
-    doc.slide = p.slide; p.slide = null; doc.formato = 'sito'; cur = 0; fasciaSel = 0;
+    if (si.editMaster && si.master) { doc.slide = [si.master]; si.master = null; }
+    else { si.editMaster = false; doc.slide = p.slide; p.slide = null; }
+    doc.formato = 'sito'; cur = 0; fasciaSel = 0;
   } else {
     if (!a[st] || !a[st].slide) a[st] = st === 'movimento' ? movimentoVuoto() : { slide: [slideVuota()], formato: '16:9', cur: 0 };
     doc.slide = a[st].slide; doc.formato = a[st].formato || '16:9'; cur = a[st].cur || 0;
@@ -8747,7 +8760,7 @@ function nuovaPagina() {
   cambia(() => {
     riponi();
     si.pagine.push({ id: nuovoId('p'), nome: 'Pagina ' + n, slug, descr: '', slide: paginaDa([sezioneHero('Pagina ' + n, 'Una nuova pagina del sito.', 'Home', 'index')]) });
-    si.pag = si.pagine.length - 1; si.cur = 0; estrai('sito'); sel = null; multi = [];
+    si.editMaster = false; si.pag = si.pagine.length - 1; si.cur = 0; estrai('sito'); sel = null; multi = [];
   });
   applicaStudio(); AZIONI.zoomAdatta();
 }
@@ -8860,9 +8873,10 @@ function decoraPalcoSito(p, s) {
   p.insertAdjacentHTML('beforeend', sopra.join('') + (tel ? '' : '<div class="maniglia-larg" title="Trascina per provare un\'altra larghezza: gli elementi seguono i loro vincoli" style="width:' + 14 * inv + 'px;right:' + -7 * inv + 'px"><i style="width:' + 4 * inv + 'px;height:' + 44 * inv + 'px;border-radius:' + 2 * inv + 'px"></i><b style="font-size:' + 11 * inv + 'px;padding:' + 2 * inv + 'px ' + 6 * inv + 'px;border-radius:' + 5 * inv + 'px;left:' + 18 * inv + 'px">' + LW() + ' px</b></div>'));
 }
 $('#scena').addEventListener('pointerdown', e => {
-  const m = e.target.closest('.maniglia-fascia, .maniglia-larg, .fascia-nome');
+  const m = e.target.closest('.maniglia-fascia, .maniglia-larg, .fascia-nome, .et-master');
   if (!m || studio() !== 'sito') return;
   e.stopPropagation(); e.preventDefault();
+  if (m.classList.contains('et-master')) return vaiMaster();
   if (m.classList.contains('fascia-nome')) return selezionaFascia(+m.dataset.fascia);
   const s = slideCorr(), snap = clona(s), x0 = e.clientX, y0 = e.clientY, tel = telOn(), larg = m.classList.contains('maniglia-larg'), W0 = LW(), si = arch().sito;
   const i = +m.dataset.fascia;
@@ -9007,7 +9021,8 @@ function testaLista() {
   const st = studio();
   if (st !== 'sito') return (inMaster ? '<div class="banner-master"><b>Master</b><span>Quello che metti qui compare in tutte le slide.</span><button data-az="fineMaster">Fine</button></div>' : '') + '<div class="tit-studio">' + STUDI[st].tavole + '</div>';
   const si = arch().sito;
-  return '<div class="tit-studio">Pagine</div><div class="pagine-sito">' + si.pagine.map((p, i) => '<button data-pag="' + i + '" class="' + (i === si.pag ? 'on' : '') + '" title="' + esc(p.slug === 'index' ? 'index.html (home)' : p.slug + '.html') + '">' + esc(p.nome) + '</button>').join('') +
+  return (si.editMaster ? '<div class="banner-master"><b>Master del sito</b><span>Le sezioni «in cima» diventano l\'intestazione (il menu) di tutte le pagine, quelle «in fondo» il piè di pagina.</span><button data-az="fineMasterSito">Fine</button></div>' : '') +
+    '<div class="tit-studio">Pagine</div><div class="pagine-sito"><button data-az="vaiMaster" class="pag-master' + (si.editMaster ? ' on' : '') + '" title="Intestazione e piè di pagina di tutte le pagine">◆ Master</button>' + si.pagine.map((p, i) => '<button data-pag="' + i + '" class="' + (i === si.pag && !si.editMaster ? 'on' : '') + '" title="' + esc(p.slug === 'index' ? 'index.html (home)' : p.slug + '.html') + '">' + esc(p.nome) + '</button>').join('') +
     '<button data-az="nuovaPagina" title="Nuova pagina" aria-label="Nuova pagina">+</button></div><div class="tit-studio">Sezioni</div>';
 }
 function listaSito() {
@@ -9027,30 +9042,135 @@ function pannelloFascia() {
     riga(tel ? (doc.dispositivo === 'tab' ? 'Altezza tablet' : 'Altezza tel.') : 'Altezza', '<input type="number" data-fa="h" value="' + altF(f, tel) + '" min="80" step="10">') +
     riga('Sfondo', campoColore('sfondoFascia', f.sfondo || 'pagina', false, true)) +
     (!f.sfondo || f.sfondo === 'pagina' ? '<p class="nota">Usa lo sfondo della pagina: cambialo da «Sfondo della pagina» (clic su un punto vuoto).</p>' : '') +
-    riga('In tutte le pagine', '<select data-fa="condivisa">' + opzioni({ '': 'No, solo qui', testa: 'Sì, in cima (intestazione)', piede: 'Sì, in fondo (piè di pagina)' }, f.condivisa || '') + '</select>') +
+    (arch().sito.editMaster ? riga('Nelle pagine', '<select data-fa="condivisa">' + opzioni({ testa: 'In cima (intestazione, menu)', piede: 'In fondo (piè di pagina)' }, ruoloMaster(f)) + '</select>')
+      : f.condivisa ? riga('In tutte le pagine', '<select data-fa="condivisa">' + opzioni({ '': 'No, solo qui', testa: 'Sì, in cima (intestazione)', piede: 'Sì, in fondo (piè di pagina)' }, f.condivisa || '') + '</select>')
+      : '<div class="pulsanti" style="margin:4px 0 8px"><button data-az="fasciaInCimaMaster" title="La sezione va nel master: in cima a tutte le pagine">◆ Nel master, in cima</button><button data-az="fasciaInFondoMaster" title="La sezione va nel master: in fondo a tutte le pagine">◆ Nel master, in fondo</button></div>') +
     (fasciaSel === 0 ? '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-fa="fissa"' + (f.fissa ? ' checked' : '') + '> Resta in alto mentre scorri</label>' : '') +
-    (f.condivisa ? '<p class="nota">Questa sezione compare ' + (f.condivisa === 'testa' ? 'in cima' : 'in fondo') + ' a tutte le altre pagine del sito esportato (e nell\'anteprima). Si modifica solo qui.</p>' : '') +
+    (f.condivisa && !arch().sito.editMaster ? '<p class="nota">Questa sezione compare ' + (f.condivisa === 'testa' ? 'in cima' : 'in fondo') + ' a tutte le altre pagine del sito esportato (e nell\'anteprima). Si modifica solo qui.</p>' : '') +
     notaCondivise() +
     '<div class="pulsanti"><button data-az="nuovaFascia">+ Sezione sotto</button><button data-az="duplicaFascia">Duplica</button><button data-az="eliminaFascia">Elimina</button></div>' +
     '<div class="pulsanti"><button data-inviaf="slide">Copia in Slide</button><button data-inviaf="movimento">Copia in Movimento</button></div>' +
     '<p class="nota">Trascina il bordo basso della sezione sulla tela per cambiarne l\'altezza: quello che c\'è sotto scende con lei. Trascina il bordo destro della pagina per provare un\'altra larghezza.</p>');
 }
 
+/* ---------------------------------------------------------------- master del sito
+   Come il master delle slide, ma per il sito: una tavola a parte con le sezioni che vanno in cima (intestazione,
+   menu) e in fondo (piè di pagina) a tutte le pagine. Si disegna una volta sola, con gli stessi strumenti di una
+   pagina; nell'editor le pagine la mostrano sopra e sotto il loro contenuto, nel sito esportato è copiata in ognuna. */
+const ruoloMaster = f => f.condivisa === 'piede' ? 'piede' : 'testa';
+function masterSito(si = arch().sito) { return si.editMaster && doc.studio === 'sito' && arch().sito === si ? doc.slide[0] : si.master; }
+function nuovoMasterSito() { return { id: 'mastersito', sfondo: 'sfondo', sezioni: [], elementi: [] }; }
+// progetti fatti prima del master: le sezioni «in tutte le pagine» si spostano nel master (una volta sola)
+function migraMasterSito(si) {
+  if (si.master || si.editMaster) return;
+  const m = nuovoMasterSito(), pezzi = { testa: [], piede: [] };
+  si.pagine.forEach((q, n) => {
+    const t = q.slide ? q.slide[0] : (n === si.pag && doc.studio === 'sito' && arch().sito === si ? doc.slide[0] : null);
+    if (!t || !t.sezioni) return;
+    for (let i = t.sezioni.length - 1; i >= 0; i--) {
+      const f = t.sezioni[i];
+      if (f.condivisa !== 'testa' && f.condivisa !== 'piede') continue;
+      const top = topFascia(i, false, t), dentro = t.elementi.filter(e => bandaIdx(e, false, t) === i);
+      t.elementi = t.elementi.filter(e => !dentro.includes(e));
+      for (const e of t.elementi) if (e.y >= top + f.h / 2) e.y -= f.h;
+      t.sezioni.splice(i, 1);
+      pezzi[f.condivisa].unshift({ f, els: dentro.map(e => { e.y -= top; delete e.tel; delete e.tab; delete e.pc; return e; }) });
+    }
+  });
+  let y = 0;
+  for (const x of [...pezzi.testa, ...pezzi.piede]) {
+    for (const e of x.els) { let id = e.id; while (m.elementi.some(z => z.id === id)) id = nuovoId(); e.id = id; e.y += y; m.elementi.push(e); }
+    const f = { ...x.f }; delete f.hTel; delete f.hTab; m.sezioni.push(f); y += f.h;
+  }
+  si.master = m;
+}
+function vaiMaster() {
+  const si = arch().sito;
+  if (studio() !== 'sito' || si.editMaster) return;
+  cambia(() => { riponi(); if (!si.master) si.master = nuovoMasterSito(); si.editMaster = true; estrai('sito'); sel = null; multi = []; testina = 0; });
+  applicaStudio(); AZIONI.zoomAdatta();
+  avviso('Master del sito: quello che disegni qui va in cima o in fondo a tutte le pagine');
+}
+function fineMasterSito() { const si = arch().sito; if (si.editMaster) { si.pag = si.pag || 0; vaiPagina(si.pag); } }
+// le sezioni del master che la pagina corrente mostra nell'editor (solo impaginazione Computer)
+function masterInVista(s = slideCorr()) {
+  if (studio() !== 'sito' || telOn()) return null;
+  const si = arch().sito;
+  if (!si || si.editMaster || !si.master || !si.master.sezioni.length || s.senzaMaster) return null;
+  return si.master;
+}
+function altezzaTestaMaster(s) { const m = masterInVista(s); return m ? m.sezioni.filter(f => ruoloMaster(f) === 'testa').reduce((a, f) => a + f.h, 0) : 0; }
+function ombreMasterSito(p, s) {
+  const m = masterInVista(s);
+  if (!m) return;
+  const inv = 1 / k, testa = [], piede = [];
+  let y = 0;
+  m.sezioni.forEach((f, i) => { (ruoloMaster(f) === 'piede' ? piede : testa).push({ f, i, top: y }); y += f.h; });
+  const HT = testa.reduce((a, x) => a + x.f.h, 0), H = s.sezioni.reduce((a, f) => a + altF(f, false), 0);
+  const fr = document.createDocumentFragment(), fasceH = [];
+  const metti = (lista, y0, dove) => {
+    let yy = y0;
+    if (!lista.length) return;
+    for (const x of lista) {
+      fasceH.push('<div class="fascia fascia-master" style="top:' + yy + 'px;height:' + x.f.h + 'px;background:' + coloreFascia(x.f, s, true) + '"></div>');
+      for (const el of m.elementi) {
+        if (el.nascosto || bandaIdx(el, false, m) !== x.i) continue;
+        const n = nodoEl({ ...el, y: el.y - x.top + yy });
+        n.classList.add('ombra-master'); n.dataset.id = 'master-' + el.id; fr.append(n);
+      }
+      yy += x.f.h;
+    }
+    fasceH.push('<div class="cornice-master" style="top:' + y0 + 'px;height:' + (yy - y0) + 'px;--inv:' + inv + '"><button class="et-master" style="font-size:' + 12 * inv + 'px;padding:' + 3 * inv + 'px ' + 9 * inv + 'px;border-radius:' + 6 * inv + 'px;' + (dove === 'testa' ? 'top:' + 6 * inv + 'px' : 'bottom:' + 6 * inv + 'px') + ';right:' + 6 * inv + 'px" title="Intestazione e piè di pagina sono nel master: valgono per tutte le pagine">◆ Master · Modifica</button></div>');
+  };
+  metti(testa, -HT, 'testa');
+  metti(piede, H, 'piede');
+  p.insertAdjacentHTML('afterbegin', fasceH.filter(h => !h.startsWith('<div class="cornice')).join(''));
+  p.append(fr);
+  p.insertAdjacentHTML('beforeend', fasceH.filter(h => h.startsWith('<div class="cornice')).join(''));
+}
+// sposta la sezione selezionata della pagina nel master (in cima o in fondo a tutte le pagine)
+function fasciaNelMaster(dove) {
+  const si = arch().sito;
+  if (si.editMaster || telOn()) return avviso(si.editMaster ? 'La sezione è già nel master' : 'Torna all\'impaginazione Computer');
+  cambia(() => {
+    const t = slideCorr(), i = fasciaSel, f = t.sezioni[i];
+    if (!f || t.sezioni.length < 2) return;
+    if (!si.master) si.master = nuovoMasterSito();
+    const m = si.master, top = topFascia(i, false, t), dentro = t.elementi.filter(e => bandaIdx(e, false, t) === i);
+    t.elementi = t.elementi.filter(e => !dentro.includes(e));
+    for (const e of t.elementi) if (e.y >= top + f.h / 2) e.y -= f.h;
+    t.sezioni.splice(i, 1);
+    const nT = m.sezioni.filter(z => ruoloMaster(z) === 'testa').length;
+    const idx = dove === 'testa' ? nT : m.sezioni.length, yIns = m.sezioni.slice(0, idx).reduce((a, z) => a + z.h, 0);
+    if (dove === 'testa') for (const e of m.elementi) if (e.y >= yIns) e.y += f.h;
+    for (const e of dentro) { let id = e.id; while (m.elementi.some(z => z.id === id)) id = nuovoId(); e.id = id; e.y = e.y - top + yIns; delete e.tel; delete e.tab; delete e.pc; m.elementi.push(e); }
+    const nf = { ...f, condivisa: dove }; delete nf.hTel; delete nf.hTab;
+    m.sezioni.splice(idx, 0, nf);
+    fasciaSel = Math.max(0, i - 1); sel = null; multi = [];
+    misureSito();
+  });
+  avviso('Sezione spostata nel master: ora è ' + (dove === 'testa' ? 'in cima' : 'in fondo') + ' a tutte le pagine');
+}
+
 /* ---------------------------------------------------------------- sezioni condivise: intestazione e piè di pagina di tutte le pagine */
 function sezioniCondivise(si, escludi) {
   const out = { testa: [], piede: [] };
+  const m = masterSito(si), tEsc = escludi && escludi.slide && escludi.slide[0];
+  const mp = [];
+  if (m && m.sezioni && !(tEsc && tEsc.senzaMaster)) m.sezioni.forEach((f, i) => (ruoloMaster(f) === 'piede' ? mp : out.testa).push({ q: null, t: m, f, i }));
   for (const q of si.pagine) {
     if (q === escludi || !q.slide || !q.slide[0] || !q.slide[0].sezioni) continue;
     const t = q.slide[0];
     t.sezioni.forEach((f, i) => { if (f.condivisa === 'testa' || f.condivisa === 'piede') out[f.condivisa].push({ q, t, f, i }); });
   }
+  out.piede.push(...mp);
   return out;
 }
 function notaCondivise() {
-  if (studio() !== 'sito') return '';
+  if (studio() !== 'sito' || arch().sito.editMaster) return '';
   const si = arch().sito, c = sezioniCondivise(si, si.pagine[si.pag]), n = c.testa.length + c.piede.length;
   if (!n) return '';
-  return '<p class="nota">Questa pagina riceve anche: ' + [...c.testa.map(x => '«' + esc(x.f.nome) + '» in cima'), ...c.piede.map(x => '«' + esc(x.f.nome) + '» in fondo')].join(', ') + ' (da ' + [...new Set([...c.testa, ...c.piede].map(x => esc(x.q.nome)))].join(', ') + ').</p>';
+  return '<p class="nota">Questa pagina riceve anche: ' + [...c.testa.map(x => '«' + esc(x.f.nome) + '» in cima'), ...c.piede.map(x => '«' + esc(x.f.nome) + '» in fondo')].join(', ') + ' (da ' + [...new Set([...c.testa, ...c.piede].map(x => x.q ? x : { q: { nome: 'Master' } }).map(x => esc(x.q.nome)))].join(', ') + ').</p>';
 }
 // copia nella pagina le sezioni condivise delle altre pagine; restituisce quante sono state messe in cima e gli id copiati
 function inserisciCondivise(si, p, tav) {
@@ -9236,13 +9356,14 @@ function jsMenu(si) {
 function creaMenuLibero() {
   const si = arch().sito;
   if (telOn()) return avviso('Torna all\'impaginazione Computer per creare il menu');
-  const gia = si.pagine.find(q => (q === si.pagine[si.pag] ? doc.slide : q.slide)[0].sezioni.some(f => f.condivisa === 'testa'));
-  if (gia) { cambia(() => { si.nav = { ...si.nav, stile: 'libero' }; }); return avviso('C\'è già un\'intestazione condivisa (in «' + gia.nome + '»): ora è lei il menu. Modificala lì.'); }
+  const m0 = masterSito(si), gia = m0 && m0.sezioni.some(f => ruoloMaster(f) === 'testa');
+  if (gia) { cambia(() => { si.nav = { ...si.nav, stile: 'libero' }; }); vaiMaster(); return avviso('Il master ha già un\'intestazione: ora è lei il menu. La modifichi qui, vale per tutte le pagine.'); }
   const nav = navSito(si), voci = vociMenu(si).filter(x => !x.off), W = LW(), H = 88, dim = 20;
   cambia(() => {
-    const s = slideCorr();
+    if (!si.editMaster && !si.master) si.master = nuovoMasterSito();
+    const s = si.editMaster ? slideCorr() : si.master;
     for (const e of s.elementi) e.y += H;
-    s.sezioni.unshift({ id: nuovoId('f'), nome: 'Menu', h: H, sfondo: nav.sfondo || 'sfondo', condivisa: 'testa', fissa: true });
+    s.sezioni.unshift({ id: nuovoId('f'), nome: 'Menu', h: H, sfondo: nav.sfondo || 'pagina', condivisa: 'testa', fissa: true });
     const L = t => Math.round(String(t).length * dim * .6 + 36);
     let x = W - 40;
     const els = [];
@@ -9258,7 +9379,8 @@ function creaMenuLibero() {
     si.nav = { ...si.nav, stile: 'libero' };
     fasciaSel = 0; sel = null; multi = [];
   });
-  avviso('Menu libero creato: è la sezione «Menu» in cima, in tutte le pagine e fissa. Spostalo, cambia colori, aggiungi vetro o forme come in una sezione qualsiasi.');
+  vaiMaster();
+  avviso('Menu libero creato nel master: è la sezione «Menu» in cima a tutte le pagine, fissa. Spostalo, cambia colori, aggiungi vetro o forme come in una sezione qualsiasi.');
 }
 function pannelloMenu(si) {
   const nav = navSito(si), voci = vociMenu(si), libero = nav.stile === 'libero', no = nav.stile === 'nessuno';
