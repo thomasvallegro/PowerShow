@@ -974,8 +974,10 @@ const Vetro2 = (() => {
     let sotto = [];
     const radice = e.closest('.slide') || e.parentElement || document.body;   // solo ciò che sta nella stessa slide o pagina (non i pannelli dell'editor)
     try { sotto = document.elementsFromPoint(x, y).filter(z => z !== e && !e.contains(z) && !z.contains(e) && radice.contains(z)); } catch (er) { }
-    for (const z of sotto) {
-      if (z.tagName === 'IMG' && z.complete && z.naturalWidth) { try { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(z, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; return s / 64 / 255; } catch (er) { return .3; } }
+    for (let z of sotto) {
+      if (z.tagName !== 'IMG') { const im = z.querySelector(':scope > img, :scope > picture > img'); if (im) z = im; }   // la foto dentro un elemento immagine
+      if (z.tagName === 'IMG' && z.complete && z.naturalWidth) { try { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'), ib = z.getBoundingClientRect(), kx = z.naturalWidth / ib.width, ky = z.naturalHeight / ib.height;   // solo la parte della foto che sta sotto il vetro
+        const sx = Math.max(0, (b.left - ib.left) * kx), sy = Math.max(0, (b.top - ib.top) * ky), sw = Math.max(1, Math.min(z.naturalWidth - sx, b.width * kx)), sh = Math.max(1, Math.min(z.naturalHeight - sy, b.height * ky)); g.drawImage(z, sx, sy, sw, sh, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; return s / 64 / 255; } catch (er) { return .3; } }
       if (z.tagName === 'VIDEO' || z.tagName === 'CANVAS') return .3;
       const l = lum(getComputedStyle(z).backgroundColor); if (l != null) return l;
     }
