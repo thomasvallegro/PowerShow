@@ -911,12 +911,108 @@ document.addEventListener('submit', async e => {
     d.innerHTML = '<svg id="vetri-svg" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs>' + f + '</defs></svg>';
     document.body.prepend(d.firstChild);
     const st = document.createElement('style');
-    st.textContent = 'html.rifrazione .el { --vt-r: var(--vt-u,); }';
+    st.textContent = 'html.rifrazione .el, html.rifrazione .vt2 { --vt-r: var(--vt-u,); }' +
+      ' .el, .vt2 { --vt-sh: var(--vt-sh-s,); } html.rifrazione .el, html.rifrazione .vt2 { --vt-sh: var(--vt-sh-r, var(--vt-sh-s,)); }' +
+      ' @media (prefers-reduced-transparency: reduce) { .vt2 { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-color: color-mix(in srgb, var(--vt-tinta, #fff) 90%, transparent) !important; } }';
     document.head.append(st);
     // backdrop-filter con url() lo disegnano solo i browser Chromium; altrove resta il vetro sfocato
     if (window.chrome && !/Firefox|FxiOS/.test(navigator.userAgent)) document.documentElement.classList.add('rifrazione');
   };
   if (document.body) fai(); else document.addEventListener('DOMContentLoaded', fai);
+})();
+/* ---- Vetro 2 (stile Liquid Glass): per ogni elemento .vt2 una mappa di rifrazione calcolata sulla sua forma
+   (angoli e spessore del bordo), dispersione dei colori ai bordi, riflesso che segue il puntatore, tinta che si adatta
+   a ciò che sta dietro. La mappa è piccola (≤ 256 px) e si ricalcola quando l'elemento cambia misura, anche durante Magic Move. */
+const Vetro2 = (() => {
+  const NS = 'http://www.w3.org/2000/svg', tutti = new Set();
+  let defs = null, n = 0, tm = 0;
+  const mappa = (W, H, r, t, ris) => {
+    const k = Math.min(1, ris / Math.max(W, H)), w = Math.max(8, Math.round(W * k)), h = Math.max(8, Math.round(H * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data, hw = W / 2, hh = H / 2, R = Math.min(r, hw, hh);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const px = (i + .5) / w * W - hw, py = (j + .5) / h * H - hh, ax = Math.abs(px), ay = Math.abs(py), qx = ax - (hw - R), qy = ay - (hh - R);
+      let dist, nx, ny;   // distanza dal bordo verso l'interno e normale verso l'esterno
+      if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy) || 1; dist = R - l; nx = qx / l; ny = qy / l; }
+      else if (qx > qy) { dist = hw - ax; nx = 1; ny = 0; } else { dist = hh - ay; nx = 0; ny = 1; }
+      if (px < 0) nx = -nx; if (py < 0) ny = -ny;
+      const u = Math.max(0, Math.min(1, dist / t)), m = dist < 0 ? 0 : Math.pow(1 - u, 2.2), o = (j * w + i) * 4;
+      d[o] = Math.round(128 - nx * m * 127); d[o + 1] = Math.round(128 - ny * m * 127); d[o + 2] = 128; d[o + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+    return c.toDataURL();
+  };
+  const muove = e => { try { return e.getAnimations().some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime !== Infinity); } catch (er) { return false; } };
+  const aggiorna = (e, veloce) => {
+    const W = e.offsetWidth, H = e.offsetHeight;
+    if (!W || !H) return;
+    const cs = getComputedStyle(e), num = (k, d) => { const v = parseFloat(cs.getPropertyValue(k)); return Number.isFinite(v) ? v : d; };
+    const rif = num('--vt-rif', 60), sp = num('--vt-sp', 35), disp = num('--vt-disp', 0);
+    const r = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, W / 2, H / 2), t = Math.max(2, Math.min(W, H) / 2 * sp / 100), S = rif / 100 * t * .9;
+    const chiave = [W, H, Math.round(r), Math.round(t), Math.round(S), Math.round(disp), veloce ? 1 : 0].join(',');
+    if (e._vt2k === chiave) return;
+    e._vt2k = chiave;
+    if (!defs) { const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('aria-hidden', 'true'); sv.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; defs = document.createElementNS(NS, 'defs'); sv.append(defs); document.body.append(sv); }
+    let f = e._vt2f;
+    if (!f || !f.isConnected) { f = document.createElementNS(NS, 'filter'); f.id = 'vt2-' + (++n); f.setAttribute('filterUnits', 'userSpaceOnUse'); f.setAttribute('primitiveUnits', 'userSpaceOnUse'); f.setAttribute('color-interpolation-filters', 'sRGB'); defs.append(f); e._vt2f = f; }
+    for (const [k, v] of [['x', 0], ['y', 0], ['width', W], ['height', H]]) f.setAttribute(k, v);
+    let h = '<feImage href="' + mappa(W, H, r, t, veloce ? 96 : 256) + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" result="m"/>';
+    const sc = q => (S * 2 * q).toFixed(1), dm = (q, res) => '<feDisplacementMap in="SourceGraphic" in2="m" scale="' + sc(q) + '" xChannelSelector="R" yChannelSelector="G"' + (res ? ' result="' + res + '"' : '') + '/>';
+    if (disp > 0 && !veloce) {   // dispersione: rosso, verde e blu piegati di poco diversamente, poi rimessi insieme
+      const q = disp / 100 * .16, ch = (k, m, id) => dm(k, 'd' + id) + '<feColorMatrix in="d' + id + '" type="matrix" values="' + m + '" result="' + id + '"/>';
+      h += ch(1 + q, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0', 'r') + ch(1, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0', 'g') + ch(1 - q, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0', 'b') +
+        '<feBlend in="r" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="b" mode="screen"/>';
+    } else h += dm(1);
+    f.innerHTML = h;
+    e._vt2u = 'url(#' + f.id + ')';
+    if (!e._vt2p) e.style.setProperty('--vt-u', e._vt2u);
+  };
+  // tinta automatica: il colore di ciò che sta dietro (anche una foto) decide se il vetro è chiaro o scuro
+  const lum = c => { const m = String(c).match(/[\d.]+/g); if (!m) return null; const [r, g, b, a = 1] = m.map(Number); if (a < .05) return null; return (.2126 * r + .7152 * g + .0722 * b) / 255; };
+  const dietro = e => {
+    const b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    let sotto = [];
+    const radice = e.closest('.slide') || e.parentElement || document.body;   // solo ciò che sta nella stessa slide o pagina (non i pannelli dell'editor)
+    try { sotto = document.elementsFromPoint(x, y).filter(z => z !== e && !e.contains(z) && !z.contains(e) && radice.contains(z)); } catch (er) { }
+    for (const z of sotto) {
+      if (z.tagName === 'IMG' && z.complete && z.naturalWidth) { try { const c = document.createElement('canvas'); c.width = c.height = 8; const g = c.getContext('2d'); g.drawImage(z, 0, 0, 8, 8); const d = g.getImageData(0, 0, 8, 8).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; return s / 64 / 255; } catch (er) { return .3; } }
+      if (z.tagName === 'VIDEO' || z.tagName === 'CANVAS') return .3;
+      const l = lum(getComputedStyle(z).backgroundColor); if (l != null) return l;
+    }
+    for (let z = e.parentElement; z; z = z.parentElement) { const l = lum(getComputedStyle(z).backgroundColor); if (l != null) return l; }
+    return 1;
+  };
+  const tinta = e => {
+    if (getComputedStyle(e).getPropertyValue('--vt-auto').trim() !== '1') return;
+    const l = dietro(e), scuro = l < .45;
+    e.style.setProperty('--vt-tinta', scuro ? '#16161c' : '#ffffff');
+    e.style.setProperty('--vt-tc', scuro ? '#ffffff' : '#111114');
+  };
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(es => { for (const x of es) aggiorna(x.target, muove(x.target)); }) : null;
+  const scansiona = () => {
+    for (const e of document.querySelectorAll('.vt2')) if (!tutti.has(e)) { tutti.add(e); if (ro) ro.observe(e); aggiorna(e); setTimeout(() => tinta(e), 60); }
+    for (const e of tutti) if (!e.isConnected) { tutti.delete(e); if (ro) ro.unobserve(e); if (e._vt2f) e._vt2f.remove(); }
+  };
+  const avvia = () => {
+    scansiona();
+    new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(scansiona, 120); }).observe(document.body, { childList: true, subtree: true });
+    // riflesso che segue il puntatore
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      let px = -1, py = -1, raf = 0;
+      const muovi = () => { raf = 0; for (const e of tutti) { if (e._vt2np) continue; const b = e.getBoundingClientRect(); if (!b.width) continue;
+        e.style.setProperty('--vt-lx', Math.max(-30, Math.min(130, (px - b.left) / b.width * 100)).toFixed(1) + '%'); e.style.setProperty('--vt-ly', Math.max(-40, Math.min(140, (py - b.top) / b.height * 100)).toFixed(1) + '%'); } };
+      addEventListener('pointermove', ev => { px = ev.clientX; py = ev.clientY; if (!raf) raf = requestAnimationFrame(muovi); }, { passive: true });
+      addEventListener('deviceorientation', ev => { if (ev.gamma == null) return; px = innerWidth * (.5 + Math.max(-1, Math.min(1, ev.gamma / 40)) / 2); py = innerHeight * (.5 + Math.max(-1, Math.min(1, (ev.beta - 45) / 40)) / 2); if (!raf) raf = requestAnimationFrame(muovi); });
+    }
+    // «più fluido»: mentre l'elemento si anima la rifrazione si sospende (resta sfocatura e luce), poi torna; la tinta si ricontrolla
+    setInterval(() => { for (const e of tutti) {
+      const cs = getComputedStyle(e);
+      if (cs.getPropertyValue('--vt-fl').trim() === '1') { const m = muove(e); if (m !== !!e._vt2p) { e._vt2p = m; e.style.setProperty('--vt-u', m ? ' ' : (e._vt2u || ' ')); } }
+      if (!e._vt2t || Date.now() - e._vt2t > 1500) { e._vt2t = Date.now(); tinta(e); }
+    } }, 200);
+  };
+  if (document.body) avvia(); else document.addEventListener('DOMContentLoaded', avvia);
+  return { aggiorna, scansiona };
 })();
 /* ---- trasformazione delle forme (Magic Move): tracciati e icone cambiano disegno punto per punto,
    le forme passano da un contorno all'altro (cerchio → stella, rombo → freccia…) */
@@ -1026,6 +1122,7 @@ const PRESET = {
   cade: [{ opacity: 0, transform: 'translateY(-500px)' }, { opacity: 1, transform: 'none' }],
   allunga: [{ opacity: 0, transform: 'scaleX(0)' }, { opacity: 1, transform: 'scaleX(1)' }],
   luce: [{ opacity: 0, filter: 'brightness(4) blur(10px)' }, { opacity: 1, filter: 'brightness(1) blur(0px)' }],
+  vetro: [{ opacity: 0, filter: 'blur(26px) saturate(1.9) brightness(1.3)', transform: 'scale(1.07)' }, { opacity: 1, filter: 'blur(3px) saturate(1.2) brightness(1.06)', transform: 'scale(.995)', offset: .7 }, { opacity: 1, filter: 'blur(0px) saturate(1) brightness(1)', transform: 'none' }],
   glitch: [
     { opacity: 0, clipPath: 'inset(40% 0 45% 0)', transform: 'translateX(-40px)', filter: 'hue-rotate(90deg)' },
     { opacity: 1, clipPath: 'inset(10% 0 70% 0)', transform: 'translateX(30px)', offset: .2 },
@@ -1946,7 +2043,7 @@ class Regista {
         el.style.visibility = 'visible';
         const ora = this.stato(el), f1 = ora._forma;
         delete ora._forma;
-        el.animate([st, ora], { duration: durata, easing: EASE });
+        el.animate([st, ora], { duration: el.classList.contains('vt2') ? durata * 1.15 : durata, easing: el.classList.contains('vt2') ? 'cubic-bezier(.34,1.45,.5,1)' : EASE });   // vetro: si allunga e rimbalza come una goccia
         if (_forma && f1) morfForma(el, _forma, f1, durata);
         animaElemento(el, { senzaIngresso: true });   // fotogrammi, percorso e loop continuano
       } else animaElemento(el);
@@ -2032,6 +2129,19 @@ class Regista {
       anims.push(a.animate([{ transform: 'rotateX(-100deg)', opacity: 0 }, { transform: 'rotateX(0deg)', opacity: 1 }], o));
     }
     else if (tipo === 'liquido') anims.push({ finished: this.liquido(da, a, durata) });
+    else if (tipo === 'vetro') {   // una lastra di vetro passa sopra: dietro di lei la slide nuova prende il posto della vecchia
+      const lastra = document.createElement('div'), d2 = Math.max(700, durata), oe = { duration: d2, easing: 'cubic-bezier(.65,0,.35,1)' };
+      lastra.className = 'lastra-vetro vt2'; lastra.setAttribute('aria-hidden', 'true');
+      lastra.style.cssText = 'position:absolute;top:-4%;height:108%;width:46%;left:0;z-index:50;pointer-events:none;border-radius:56px;--vt-rif:85;--vt-sp:42;--vt-disp:45;background:linear-gradient(100deg,rgb(255 255 255/.14),rgb(255 255 255/.04) 45%,rgb(255 255 255/.16));box-shadow:inset 0 0 0 1px rgb(255 255 255/.35),inset 14px 0 30px -18px rgb(255 255 255/.6),inset -14px 0 30px -18px rgb(255 255 255/.45),0 30px 80px rgb(0 0 0/.35);-webkit-backdrop-filter:blur(3px) saturate(1.6) brightness(1.08);backdrop-filter:var(--vt-r,) blur(3px) saturate(1.6) brightness(1.08)';
+      (a.parentNode || da.parentNode).append(lastra);
+      Vetro2.aggiorna(lastra);
+      const W = (a.offsetWidth || 1920), x0 = segno > 0 ? -0.5 * W : 1.04 * W, x1 = segno > 0 ? 1.04 * W : -0.5 * W;
+      const la = lastra.animate([{ transform: 'translateX(' + x0 + 'px)' }, { transform: 'translateX(' + x1 + 'px)' }], oe);
+      const cl = q => segno > 0 ? 'inset(0 ' + q + '% 0 0)' : 'inset(0 0 0 ' + q + '%)';
+      anims.push(la, a.animate([{ clipPath: cl(100), filter: 'blur(10px) saturate(1.4)' }, { clipPath: cl(0), filter: 'blur(0px) saturate(1)' }], oe),
+        da.animate([{ filter: 'blur(0px)', opacity: 1 }, { filter: 'blur(8px)', opacity: .6 }], oe));
+      la.finished.then(() => lastra.remove(), () => lastra.remove());
+    }
     else if (tipo === 'diagonale') anims.push(a.animate([{ clipPath: 'polygon(0 0, 0 0, 0 0)' }, { clipPath: 'polygon(0 0, 200% 0, 0 200%)' }], o));
     else if (tipo === 'tagli') anims.push(a.animate([{ clipPath: 'inset(50% 0 50% 0)' }, { clipPath: 'inset(0% 0 0% 0)' }], o));
     else if (tipo === 'pagina') { a.style.transformOrigin = segno > 0 ? '0% 50%' : '100% 50%'; anims.push(a.animate([{ transform: 'rotateY(' + -95 * segno + 'deg)', opacity: 0 }, { transform: 'rotateY(0deg)', opacity: 1 }], o)); }
@@ -2898,7 +3008,7 @@ const FONT_SCELTE = { "'Playfair Display', Georgia, serif": 'Playfair Display', 
 
 const NOMI_PRESET = {
   nessuna: 'Nessuna', dissolvenza: 'Dissolvenza', sale: 'Sale dal basso', scende: 'Scende dall\'alto', sinistra: 'Da sinistra', destra: 'Da destra', cade: 'Cade dall\'alto',
-  zoom: 'Zoom', avvicina: 'Si avvicina', sfocatura: 'Dalla sfocatura', luce: 'Lampo di luce', maschera: 'Maschera →', tendina: 'Tendina ↓', apertura: 'Apertura ↔', iride: 'Iride ◯',
+  zoom: 'Zoom', avvicina: 'Si avvicina', sfocatura: 'Dalla sfocatura', luce: 'Lampo di luce', vetro: 'Dal vetro', maschera: 'Maschera →', tendina: 'Tendina ↓', apertura: 'Apertura ↔', iride: 'Iride ◯',
   allunga: 'Si allunga', rimbalzo: 'Rimbalzo', ruota: 'Ruota', vortice: 'Vortice', ribalta: 'Ribalta 3D', gira3d: 'Gira 3D', profondita: 'Dal fondo 3D', glitch: 'Glitch',
   macchina: 'Macchina da scrivere', spirale: 'Spirale', tuffo: 'Tuffo', elastico: 'Elastico', scossa: 'Scossa', neon: 'Insegna al neon',
   diagonale: 'Rivela in diagonale', tagli: 'Taglio orizzontale', cartolina: 'Cartolina', sipario: 'Sipario',
@@ -2910,7 +3020,7 @@ const CURVE = { morbida: 'Morbida (frena)', dolce: 'Dolce (in e out)', frena: 'F
 const LOOPS = { nessuno: 'Nessuna', fluttua: 'Fluttua', pulsa: 'Pulsa', battito: 'Battito', oscilla: 'Oscilla', ruota: 'Ruota', orbita: 'Orbita', tremola: 'Tremola', respira: 'Respira', colore: 'Cambia colore', ritmo: 'A tempo di musica', neon: 'Neon che sfarfalla', gelatina: 'Gelatina', scintilla: 'Scintilla', galleggia3d: 'Galleggia in 3D', onda: 'Onda (testo)' };
 const TRANSIZIONI = { nessuna: 'Nessuna', dissolvenza: 'Dissolvenza', scorrimento: 'Scorrimento', spinta: 'Spinta verticale', zoom: 'Zoom', attraverso: 'Zoom attraverso', tendina: 'Tendina', cerchio: 'Cerchio', veneziana: 'Veneziana',
   diagonale: 'Diagonale', tagli: 'Taglio', pagina: 'Pagina 3D', gira: 'Gira',
-  sfocatura: 'Sfocatura', liquido: 'Liquido', glitch: 'Glitch', cubo: 'Cubo 3D', profondita: 'Profondità 3D', ribalta: 'Ribalta 3D', magic: 'Magic Move' };
+  sfocatura: 'Sfocatura', liquido: 'Liquido', vetro: 'Vetro (lastra che passa)', glitch: 'Glitch', cubo: 'Cubo 3D', profondita: 'Profondità 3D', ribalta: 'Ribalta 3D', magic: 'Magic Move' };
 const SCORRI = { nessuno: 'Nessuno', parallasse: 'Parallasse lenta (resta indietro)', veloce: 'Parallasse veloce (va avanti)', lato: 'Scivola di lato', zoom: 'Si ingrandisce', ruota: 'Ruota', sfoca: 'Si mette a fuoco' };
 const RUOLI = { auto: 'Automatico', h1: 'Titolo principale (H1)', h2: 'Titolo di sezione (H2)', h3: 'Sottotitolo (H3)', p: 'Paragrafo', nessuno: 'Decorativo (nascosto ai lettori)' };
 // ruolo dei testi nella pagina del sito: scelto a mano o automatico (il testo più grande in alto = h1, ≥ 56 px = h2, ≥ 34 px = h3)
@@ -3076,7 +3186,48 @@ function cssProps(el) {
    bordo di luce, riflesso diagonale e, dove il browser lo sa fare (Chrome, Edge), rifrazione: il fondo si deforma
    verso i bordi come attraverso una lente. La rifrazione usa i filtri SVG #vetro-r10…r100 creati dal motore. */
 const conVetro = el => !!(el.vetro && el.vetro.on && (el.tipo === 'forma' || el.tipo === 'testo'));
+// Vetro 2: stessi principi, più vicino al Liquid Glass. I vecchi progetti (vetro senza ver: 2) restano identici.
+const PRESET_VETRO = {
+  chiaro: { nome: 'Chiaro', tinta: '#ffffff', opacita: 12, sfocatura: 3, rifrazione: 65, spessore: 35, dispersione: 35, saturazione: 80, bordo: 85, grana: 0 },
+  scuro: { nome: 'Scuro', tinta: '#0b0b10', opacita: 38, sfocatura: 8, rifrazione: 55, spessore: 30, dispersione: 25, saturazione: 60, bordo: 55, grana: 0 },
+  trasparente: { nome: 'Trasparente', tinta: '#ffffff', opacita: 3, sfocatura: 1, rifrazione: 90, spessore: 45, dispersione: 50, saturazione: 40, bordo: 90, grana: 0 },
+  smerigliato: { nome: 'Smerigliato', tinta: '#ffffff', opacita: 24, sfocatura: 26, rifrazione: 20, spessore: 20, dispersione: 10, saturazione: 50, bordo: 60, grana: 35 },
+  auto: { nome: 'Automatico', tinta: 'auto', opacita: 22, sfocatura: 5, rifrazione: 60, spessore: 35, dispersione: 30, saturazione: 70, bordo: 75, grana: 0 },
+};
+const vetro2 = el => conVetro(el) && el.vetro.ver === 2;
+const GRANA_VETRO = g => 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'180\' height=\'180\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'.85\' numOctaves=\'2\' stitchTiles=\'stitch\'/%3E%3CfeColorMatrix values=\'0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'' + (g / 100).toFixed(2) + '\'/%3E%3C/svg%3E")';
+// ombre del vetro 2: bordo di luce, spessore (luce in alto, ombra dentro in basso), frangia colorata ai bordi; più marcate dove manca la rifrazione (Safari)
+function ombreVetro2(luce, disp, vecchia) {
+  const a = x => (x * luce).toFixed(3), fr = k => ['inset 3px 0 4px -3px rgb(255 70 90 / ' + (disp * .45 * k).toFixed(3) + ')', 'inset -3px 0 4px -3px rgb(70 150 255 / ' + (disp * .45 * k).toFixed(3) + ')', 'inset 0 3px 4px -3px rgb(255 230 120 / ' + (disp * .25 * k).toFixed(3) + ')'];
+  const rim = ['inset 0 1px 0 rgb(255 255 255 / ' + a(.85) + ')', 'inset 0 -1px 0 rgb(255 255 255 / ' + a(.25) + ')', 'inset 1px 0 0 rgb(255 255 255 / ' + a(.22) + ')', 'inset -1px 0 0 rgb(255 255 255 / ' + a(.22) + ')',
+    'inset 0 12px 26px -16px rgb(255 255 255 / ' + a(.55) + ')', 'inset 0 -16px 28px -18px rgb(0 0 0 / ' + a(.24) + ')'];
+  const fuori = ['0 14px 42px -10px rgb(0 0 0 / .3)', '0 2px 6px rgb(0 0 0 / .10)', vecchia].filter(Boolean);
+  return { r: [...rim, ...fr(.6), ...fuori].join(', '), s: [...rim, 'inset 0 0 0 1.5px rgb(255 255 255 / ' + a(.3) + ')', 'inset 0 0 30px 4px rgb(255 255 255 / ' + a(.2) + ')', 'inset 0 -22px 30px -14px rgb(0 0 0 / ' + a(.16) + ')', ...fr(1.6), ...fuori].join(', ') };
+}
+function cssVetro2(el, p) {
+  const v = el.vetro, d = (k, x) => v[k] == null ? x : +v[k], auto = v.tinta === 'auto';
+  const tinta = auto ? 'var(--vt-tinta, #ffffff)' : colore(v.tinta || '#ffffff'), luce = d('bordo', 80) / 100, disp = d('dispersione', 35) / 100;
+  const togli = k => { for (let i = p.length - 1; i >= 0; i--) if (p[i][0] === k) p.splice(i, 1); };
+  const vecchiaOmbra = (p.find(q => q[0] === 'box-shadow') || [])[1];
+  togli('background-color'); togli('background-image'); togli('box-shadow');
+  const strati = [];
+  if (v.riflesso !== false) strati.push('radial-gradient(130% 90% at var(--vt-lx, 28%) var(--vt-ly, -12%), rgb(255 255 255 / ' + (.34 * luce).toFixed(3) + '), rgb(255 255 255 / 0) 58%)', 'linear-gradient(180deg, rgb(255 255 255 / ' + (.1 * luce).toFixed(3) + '), rgb(255 255 255 / 0) 42%)');
+  if (d('grana', 0) > 0) strati.push(GRANA_VETRO(d('grana', 0)));
+  if (el.tipo === 'forma' && el.sfumatura && el.sfumatura.on) strati.push(cssSfumatura(el.sfumatura));
+  if (strati.length) p.push(['background-image', strati.join(', ')]);
+  p.push(['background-color', 'color-mix(in srgb, ' + tinta + ' ' + d('opacita', 12) + '%, transparent)']);
+  const base = 'blur(' + Math.max(0, d('sfocatura', 3)) + 'px) saturate(' + (1 + d('saturazione', 80) / 100).toFixed(2) + ') brightness(1.05)';
+  p.push(['--vt-base', base], ['-webkit-backdrop-filter', base], ['backdrop-filter', 'var(--vt-r,) ' + base],
+    ['--vt-rif', String(d('rifrazione', 65))], ['--vt-sp', String(d('spessore', 35))], ['--vt-disp', String(d('dispersione', 35))], ['--vt-fl', v.fluido ? '1' : '0'], ['--vt-auto', auto ? '1' : '0']);
+  const o = ombreVetro2(luce, disp, vecchiaOmbra);
+  p.push(['--vt-sh-r', o.r], ['--vt-sh-s', o.s], ['box-shadow', 'var(--vt-sh)']);
+  if (el.tipo === 'testo') {
+    p.push(['border-radius', d('raggio', 28) + 'px'], ['padding', '0.25em 0.6em']);
+    if (!el.colore && !(el.sfumatura && el.sfumatura.on)) { const k = p.findIndex(q => q[0] === 'color'); const c = auto ? 'var(--vt-tc, var(--testo))' : 'var(--testo)'; if (k >= 0) p[k] = ['color', c]; else p.push(['color', c]); }
+  }
+}
 function cssVetro(el, p) {
+  if (el.vetro.ver === 2) return cssVetro2(el, p);
   const v = el.vetro, tinta = colore(v.tinta || '#ffffff'), op = v.opacita == null ? 16 : +v.opacita;
   const sf = Math.max(0, +(v.sfocatura == null ? 10 : v.sfocatura)), rif = Math.round(Math.max(0, Math.min(100, v.rifrazione == null ? 50 : +v.rifrazione)) / 10) * 10;
   const togli = k => { for (let i = p.length - 1; i >= 0; i--) if (p[i][0] === k) p.splice(i, 1); };
@@ -3223,7 +3374,7 @@ function htmlMedia(el, src, mini) {
 }
 function nodoEl(el, opz) {
   const d = document.createElement('div');
-  d.className = 'el ' + el.tipo + (el.nascosto ? ' nascosto' : '') + (el.tipo === 'tabella' && el.zebra !== false ? ' zebra' : '');
+  d.className = 'el ' + el.tipo + (el.nascosto ? ' nascosto' : '') + (el.tipo === 'tabella' && el.zebra !== false ? ' zebra' : '') + (vetro2(el) ? ' vt2' : '');
   for (const [k, v] of Object.entries(attrsEl(el))) d.dataset[k] = v;
   for (const [k, v] of cssProps(el)) d.style.setProperty(k, v);
   if (el.tipo === 'testo') d.innerHTML = contenutoTesto(el);
@@ -3367,7 +3518,7 @@ function genera(perMostrare = false, dati = null) {
       if (el.tipo === 'sequenza') dentro = '<canvas class="seq-tela" role="img" aria-label="' + esc(el.alt || 'Animazione che avanza con lo scorrimento') + '" data-adatta="' + (el.adatta || 'cover') + '"></canvas><script type="application/json" class="seq-dati">' +
         JSON.stringify((el.fotogrammi || []).map(f => risolvi(f, dati, perMostrare))).replace(/</g, '\\u003c') + '<\/script>';
       if (['video', 'audio', 'incorpora', 'grafico', 'pdf'].includes(el.tipo)) dentro = htmlMedia(el.tipo === 'pdf' && el.copertina ? { ...el, copertina: risolvi(el.copertina, dati, perMostrare) } : el, risolvi(el.src, dati, perMostrare), false);
-      html.push('    <div class="el ' + el.tipo + (el.tipo === 'tabella' && el.zebra !== false ? ' zebra' : '') + '" id="' + dom + '"' + attr + '>' + dentro + '</div>');
+      html.push('    <div class="el ' + el.tipo + (el.tipo === 'tabella' && el.zebra !== false ? ' zebra' : '') + (vetro2(el) ? ' vt2' : '') + '" id="' + dom + '"' + attr + '>' + dentro + '</div>');
     }
     html.push('  </section>');
     slideRender = null;
@@ -3459,7 +3610,7 @@ function esempio() {
   const fg = (curva) => [{ t: 600, dx: 0, dy: 0, scala: 1, rot: 0 }, { t: 2400, dx: 1150, dy: 0, scala: 1, rot: 0, curva }];
 
   const entrate = [['dissolvenza', 'Dissolvenza'], ['sale', 'Sale dal basso'], ['zoom', 'Zoom'], ['sfocatura', 'Dalla sfocatura'], ['maschera', 'Maschera'], ['iride', 'Iride'],
-    ['rimbalzo', 'Rimbalzo'], ['vortice', 'Vortice'], ['ribalta', 'Ribalta 3D'], ['gira3d', 'Gira 3D'], ['glitch', 'Glitch'], ['luce', 'Lampo di luce'],
+    ['rimbalzo', 'Rimbalzo'], ['vortice', 'Vortice'], ['ribalta', 'Ribalta 3D'], ['gira3d', 'Gira 3D'], ['glitch', 'Glitch'], ['luce', 'Lampo di luce'], ['vetro', 'Dal vetro'],
     ['spirale', 'Spirale'], ['elastico', 'Elastico'], ['neon', 'Insegna al neon'], ['cartolina', 'Cartolina']];
   const curve = [['lineare', 'Lineare'], ['dolce', 'Dolce'], ['molla:160:9', 'Molla fisica'], ['elastica', 'Elastica'], ['rimbalzo', 'Rimbalzo']];
   const loop = [['fluttua', 'Fluttua', 22], ['pulsa', 'Pulsa', 12], ['battito', 'Battito', 14], ['oscilla', 'Oscilla', 12], ['ruota', 'Ruota', 0], ['orbita', 'Orbita', 26], ['tremola', 'Tremola', 6], ['colore', 'Cambia colore', 0],
@@ -4939,6 +5090,18 @@ function pannelloStile(el) {
 }
 function controlliVetro(el) {
   const v = el.vetro || {}, on = !!v.on;
+  if (on && v.ver === 2) {
+    const r2 = (k, et, min, max, def, u) => { const val = v[k] == null ? def : v[k]; return '<div class="riga"><span>' + et + ' <span class="valore" data-u="' + u + '">' + val + u + '</span></span><input type="range" data-k="tx.vetro.' + k + '" min="' + min + '" max="' + max + '" value="' + val + '"></div>'; };
+    return '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:8px 0"><input type="checkbox" data-k="tx.vetro.on" checked> Vetro liquido <span class="nota" style="margin:0">· Vetro 2</span></label>' +
+      '<div class="pulsanti">' + Object.entries(PRESET_VETRO).map(([k, x]) => '<button data-vetropreset="' + k + '">' + esc(x.nome) + '</button>').join('') + '</div>' +
+      (v.tinta === 'auto' ? '<p class="nota">Tinta automatica: chiara o scura secondo quello che c\'è dietro (anche una foto); il testo sopra cambia colore con lei.</p>' : riga('Tinta', campoColore('tx.vetro.tinta', v.tinta || '#ffffff'))) +
+      r2('opacita', 'Tinta', 0, 100, 12, '%') + r2('sfocatura', 'Sfocatura', 0, 60, 3, ' px') + r2('rifrazione', 'Rifrazione', 0, 100, 65, '%') + r2('spessore', 'Spessore del bordo', 5, 100, 35, '%') +
+      r2('dispersione', 'Dispersione dei colori', 0, 100, 35, '%') + r2('saturazione', 'Saturazione del fondo', 0, 150, 80, '%') + r2('bordo', 'Luce sul bordo', 0, 100, 80, '%') + r2('grana', 'Grana', 0, 100, 0, '%') +
+      (el.tipo === 'testo' ? r2('raggio', 'Angoli', 0, 200, 28, ' px') : '') +
+      '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0"><input type="checkbox" data-k="tx.vetro.riflesso"' + (v.riflesso !== false ? ' checked' : '') + '> Riflesso che segue il mouse (e l\'inclinazione su Android)</label>' +
+      '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-k="tx.vetro.fluido"' + (v.fluido ? ' checked' : '') + '> Più fluido: mentre si anima resta solo la sfocatura</label>' +
+      '<p class="nota">Rifrazione e dispersione vere in Chrome ed Edge. Safari e Firefox non piegano il fondo: lì il vetro mostra bordo, spessore e colori disegnati. «Riduci trasparenza» del sistema lo rende pieno.</p>';
+  }
   const range = (k, et, min, max, def, u) => { const val = v[k] == null ? def : v[k]; return '<div class="riga"><span>' + et + ' <span class="valore" data-u="' + u + '">' + val + u + '</span></span><input type="range" data-k="tx.vetro.' + k + '" min="' + min + '" max="' + max + '" value="' + val + '"></div>'; };
   return '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:8px 0"><input type="checkbox" data-k="tx.vetro.on"' + (on ? ' checked' : '') + '> Vetro liquido</label>' +
     (on ? riga('Tinta', campoColore('tx.vetro.tinta', v.tinta || '#ffffff')) +
@@ -4946,6 +5109,7 @@ function controlliVetro(el) {
       range('saturazione', 'Saturazione del fondo', 0, 150, 70, '%') + range('bordo', 'Bordo di luce', 0, 100, 70, '%') +
       (el.tipo === 'testo' ? range('raggio', 'Angoli', 0, 200, 28, ' px') : '') +
       '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-k="tx.vetro.riflesso"' + (v.riflesso !== false ? ' checked' : '') + '> Riflesso diagonale</label>' +
+      '<div class="pulsanti"><button data-vetropreset="chiaro" title="Il vetro nuovo: rifrazione sulla forma, dispersione, riflesso che segue il mouse. Questo elemento cambia aspetto.">Passa al Vetro 2</button></div>' +
       '<p class="nota">Si vede ciò che sta dietro, sfocato: mettilo sopra foto, sfondi animati o colori. La rifrazione (il fondo che si deforma ai bordi) c\'è in Chrome ed Edge; Safari e Firefox mostrano il vetro sfocato con bordo e riflesso. Con il vetro la tavola si ingrandisce con zoom anche sotto il 100%.</p>' : '');
 }
 function nomiFont() {
@@ -5465,7 +5629,7 @@ pn.addEventListener('input', e => {
     const v = t.type === 'checkbox' ? t.checked : (t.type === 'number' || t.type === 'range') ? numero(t.value) : t.value;
     if (t.dataset.k.startsWith('fs.')) { impostaPercorso(fasce()[fasciaSel], t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
     else if (t.dataset.k.startsWith('sl.')) { impostaSlide(t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
-    else if (t.dataset.k.startsWith('tx.') && el) { impostaPercorso(el, t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
+    else if (t.dataset.k.startsWith('tx.') && el) { impostaPercorso(el, t.dataset.k.slice(3), v); if (t.dataset.k === 'tx.vetro.on' && t.checked && el.vetro && el.vetro.ver == null && Object.keys(el.vetro).length <= 1) el.vetro.ver = 2; const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
     else if (t.dataset.k === 'sfondoSlide') slideCorr().sfondo = v;
     else if (t.dataset.k === 'sfondoFascia') fasce()[fasciaSel].sfondo = v;
     else if (t.dataset.k === 'pen:c') pennello.c = v;
@@ -5538,6 +5702,7 @@ pn.addEventListener('input', e => {
   if (t.dataset.fa === 'fissa') { const f = fasce()[fasciaSel]; if (t.checked) f.fissa = true; else delete f.fissa; }
   if (t.dataset.fa === 'h' && +t.value >= 80) { applicaAltezza(slideCorr(), fasciaSel, Math.round(+t.value)); misureSito(); }
   if (t.dataset.si) arch().sito[t.dataset.si] = t.type === 'checkbox' ? t.checked : t.value;
+  if (t.dataset.nav === 'stile' && t.value === 'vetro') { const si = arch().sito; navSito(si); if (si.nav.vetroV == null) si.nav.vetroV = 2; }
   if (t.dataset.nav) { const si = arch().sito; navSito(si); si.nav[t.dataset.nav] = t.type === 'checkbox' ? t.checked : t.type === 'number' && t.value === '' ? null : t.type === 'number' || t.type === 'range' ? +t.value : t.value; }
   if (t.dataset.voce) { const si = arch().sito, v = vociMenu(si), [i, k] = t.dataset.voce.split(':'), x = v[+i]; if (x) { if (k === 'on') x.off = !t.checked; else if (k === 'cta') x.cta = t.checked; else if (k === 'h') x.h = +t.value || 28; else x[k] = t.value; } }
   if (t.dataset.tr) {
@@ -5577,6 +5742,8 @@ pn.addEventListener('click', e => {
       if (az === 'annulla') { const t = fr[c].tratti || []; t.pop(); }
     });
   }
+  const vp = e.target.closest('[data-vetropreset]');
+  if (vp) { const P = PRESET_VETRO[vp.dataset.vetropreset], els = elsSel().filter(conVetro); if (P && els.length) { const { nome, ...x } = P; cambia(() => els.forEach(q => { q.vetro = { ...q.vetro, ...x, ver: 2 }; })); avviso('Vetro «' + nome + '»'); } return; }
   const va = e.target.closest('[data-voce-az]');
   if (va) {
     const [az, i] = va.dataset.voceAz.split(':'), si = arch().sito;
@@ -7581,12 +7748,12 @@ const AZIONI = {
     });
     avviso('Video di sfondo della sezione: muto, in loop, dietro a tutto');
   },
-  vetroPannello: () => aggiungi({ tipo: 'forma', forma: 'rett', fondo: 'superficie', x: 560, y: 340, w: 800, h: 400, raggio: 64, vetro: { on: true }, anim: { entrata: 'sale', durata: 900 } }),
+  vetroPannello: () => aggiungi({ tipo: 'forma', forma: 'rett', fondo: 'superficie', x: 560, y: 340, w: 800, h: 400, raggio: 64, vetro: { on: true, ver: 2 }, anim: { entrata: 'sale', durata: 900 } }),
   vetro: () => {
     const els = elsSel().filter(e => e.tipo === 'forma' || e.tipo === 'testo');
     if (!els.length) return avviso('Seleziona una forma o un testo');
     const acceso = els.some(e => e.vetro && e.vetro.on);
-    cambia(() => els.forEach(e => { e.vetro = { ...e.vetro, on: !acceso }; }));
+    cambia(() => els.forEach(e => { e.vetro = { ...e.vetro, on: !acceso }; if (!acceso && e.vetro.ver == null && Object.keys(e.vetro).length <= 1) e.vetro.ver = 2; }));
     avviso(acceso ? 'Vetro liquido spento' : 'Vetro liquido acceso: regola tinta, sfocatura e rifrazione in Formato › Stile › Effetti');
   },
   neon: () => {
@@ -8874,7 +9041,7 @@ function pannelloStudio() {
         riga('Icona (favicon)', '<input data-si="favicon" value="' + esc(si.favicon && !si.favicon.startsWith('asset:') ? si.favicon : '') + '" placeholder="un\'emoji, es. ✦" style="width:90px">' + campoImmagineSito('favicon', si.favicon && si.favicon.startsWith('asset:') ? si.favicon : '', '')) +
         riga('Immagine social', campoImmagineSito('sito', si.immagine, 'Nessuna')) +
         '<p class="nota">L\'immagine social compare quando qualcuno condivide il link (WhatsApp, Instagram, Telegram…): meglio 1200×630 px. Serve il dominio, perché i social vogliono l\'indirizzo completo.</p>' +
-        riga('Tra le pagine', '<select data-si="transizione">' + opzioni({ nessuna: 'Nessuna transizione', dissolvenza: 'Dissolvenza', magic: 'Magic Move (stesso nome = si trasforma)' }, si.transizione || 'magic') + '</select>') +
+        riga('Tra le pagine', '<select data-si="transizione">' + opzioni({ nessuna: 'Nessuna transizione', dissolvenza: 'Dissolvenza', vetro: 'Vetro (la pagina nuova si mette a fuoco)', magic: 'Magic Move (stesso nome = si trasforma)' }, si.transizione || 'magic') + '</select>') +
         '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0"><input type="checkbox" data-si="ripeti"' + (si.ripeti ? ' checked' : '') + '> Animazioni ogni volta che un elemento rientra nello schermo</label>' +
         '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-si="barra"' + (si.barra ? ' checked' : '') + '> Barra di avanzamento della lettura in alto</label>' +
         '<p class="nota">Magic Move tra le pagine: gli elementi con lo stesso nome (Anima › Magic Move) in due pagine volano da una posizione all\'altra quando cambi pagina. Usa le View Transitions del browser: Chrome, Edge e Safari 18.2 o più recenti, solo sul sito pubblicato (non aprendo il file dal computer); altrove la pagina cambia normalmente.</p>' +
@@ -8966,7 +9133,7 @@ function sitoVuoto() {
   t.elementi.unshift(
     { id: 'macchiaA', tipo: 'forma', forma: 'cerchio', fondo: 'accento', x: 260, y: 560, w: 260, h: 260, anim: { entrata: 'zoom', durata: 1200, loop: { tipo: 'orbita', durata: 9, intensita: 40 } }, scorri: { tipo: 'veloce', forza: 50 } },
     { id: 'macchiaB', tipo: 'forma', forma: 'cerchio', fondo: 'accento2', x: 930, y: 600, w: 220, h: 220, anim: { entrata: 'zoom', durata: 1200, ritardo: 200, loop: { tipo: 'orbita', durata: 11, intensita: 50 } }, scorri: { tipo: 'parallasse', forza: 40 } },
-    { id: 'lastra', tipo: 'forma', forma: 'rett', fondo: 'superficie', x: 360, y: 640, w: 720, h: 170, raggio: 48, vetro: { on: true, sfocatura: 14, rifrazione: 70 }, anim: { entrata: 'sale', durata: 900, ritardo: 600 } });
+    { id: 'lastra', tipo: 'forma', forma: 'rett', fondo: 'superficie', x: 360, y: 640, w: 720, h: 170, raggio: 48, vetro: { on: true, ver: 2, sfocatura: 14, rifrazione: 70 }, anim: { entrata: 'sale', durata: 900, ritardo: 600 } });
   t.elementi.push({ id: 'lastraT', tipo: 'testo', testo: 'Vetro liquido sopra colori che si muovono', x: 400, y: 700, w: 640, h: 50, dim: 28, peso: 600, font: 'corpo', colore: 'testo', allinea: 'center', anim: { entrata: 'dissolvenza', durata: 800, ritardo: 900 } });
   // intestazione fissa (in tutte le pagine) e piè di pagina (in tutte le pagine)
   const H1 = 96;
@@ -10073,12 +10240,12 @@ const PRESET_MENU = {
   portfolio: { nome: 'Portfolio · solo testo, maiuscolo', stile: 'testo', pos: 'alto-destra', sfondo: 'sfondo', testo: 'testo', attivo: 'accento', attivoStile: 'sottolineato', hover: 'sottolinea', font: 'corpo', dim: 13, peso: 600, maiuscolo: true, spaz: 14, gap: 6, vociY: 55, vociX: 90, bordoW: 0, ombra: 'auto', sfoc: 14, raggio: null, spazio: null, margine: 24, opacita: 70 },
   evento: { nome: 'Evento · pillola scura con pulsante', stile: 'pillola', pos: 'alto-centro', sfondo: 'testo', testo: 'sfondo', attivo: 'accento', attivoStile: 'pieno', hover: 'pillola', font: 'titoli', dim: 15, peso: 700, maiuscolo: false, spaz: 0, gap: 2, vociY: 60, vociX: 110, bordoW: 0, ombra: 'forte', sfoc: 14, raggio: null, spazio: 6, margine: null, opacita: 92 },
   attivita: { nome: 'Attività locale · barra chiara con bordo', stile: 'barra', pos: 'alto-destra', sfondo: 'sfondo', testo: 'testo', attivo: 'accento', attivoStile: 'colore', hover: 'colore', font: 'corpo', dim: 15, peso: 500, maiuscolo: false, spaz: 0, gap: 8, vociY: 55, vociX: 90, bordoW: 0, ombra: 'leggera', sfoc: 10, raggio: null, spazio: null, margine: null, opacita: 96 },
-  associazione: { nome: 'Associazione o lista · vetro liquido', stile: 'vetro', pos: 'alto-centro', sfondo: 'sfondo', testo: 'testo', attivo: 'accento', attivoStile: 'pieno', hover: 'pillola', font: 'corpo', dim: 15, peso: 600, maiuscolo: false, spaz: 0, gap: 4, vociY: 55, vociX: 105, bordoW: 0, ombra: 'auto', sfoc: 14, raggio: null, spazio: null, margine: null, opacita: 70 },
+  associazione: { nome: 'Associazione o lista · vetro liquido', stile: 'vetro', vetroV: 2, pos: 'alto-centro', sfondo: 'sfondo', testo: 'testo', attivo: 'accento', attivoStile: 'pieno', hover: 'pillola', font: 'corpo', dim: 15, peso: 600, maiuscolo: false, spaz: 0, gap: 4, vociY: 55, vociX: 105, bordoW: 0, ombra: 'auto', sfoc: 14, raggio: null, spazio: null, margine: null, opacita: 70 },
   editoriale: { nome: 'Editoriale · barra con titoli e filo', stile: 'barra', pos: 'alto-centro', sfondo: 'sfondo', testo: 'testo', attivo: 'accento', attivoStile: 'sottolineato', hover: 'sottolinea', font: 'titoli', dim: 16, peso: 600, maiuscolo: false, spaz: 2, gap: 6, vociY: 50, vociX: 90, bordoW: 0, ombra: 'nessuna', sfoc: 0, raggio: 0, spazio: null, margine: null, opacita: 100 },
   minimale: { nome: 'Minimale · piccolo, senza fondo', stile: 'testo', pos: 'alto-sinistra', sfondo: 'sfondo', testo: 'debole', attivo: 'testo', attivoStile: 'colore', hover: 'colore', font: 'corpo', dim: 14, peso: 500, maiuscolo: false, spaz: 0, gap: 2, vociY: 45, vociX: 80, bordoW: 0, ombra: 'auto', sfoc: 14, raggio: null, spazio: null, margine: 20, opacita: 70 },
 };
 // chiavi dell'aspetto: quelle che uno stile pronto o salvato cambia (non voci, marchio, logo)
-const CHIAVI_ASPETTO_MENU = ['stile', 'pos', 'sfondo', 'opacita', 'testo', 'attivo', 'attivoStile', 'hover', 'font', 'dim', 'peso', 'maiuscolo', 'spaz', 'gap', 'vociY', 'vociX', 'bordoW', 'bordoC', 'ombra', 'sfoc', 'raggio', 'spazio', 'margine', 'logoH', 'nascondi', 'compatta', 'hamb'];
+const CHIAVI_ASPETTO_MENU = ['stile', 'vetroV', 'pos', 'sfondo', 'opacita', 'testo', 'attivo', 'attivoStile', 'hover', 'font', 'dim', 'peso', 'maiuscolo', 'spaz', 'gap', 'vociY', 'vociX', 'bordoW', 'bordoC', 'ombra', 'sfoc', 'raggio', 'spazio', 'margine', 'logoH', 'nascondi', 'compatta', 'hamb'];
 function stiliMenuMiei() { try { const a = JSON.parse(localStorage.getItem('prsw-stili-menu') || '[]'); return Array.isArray(a) ? a.filter(x => x && x.nome && x.nav) : []; } catch (e) { return []; } }
 function scriviStiliMenu(a) { try { localStorage.setItem('prsw-stili-menu', JSON.stringify(a)); return true; } catch (e) { avviso('Il browser non lascia salvare gli stili (memoria del sito bloccata)'); return false; } }
 function applicaStileMenu(v) {
@@ -10183,7 +10350,7 @@ function htmlMenu(si, p, url, dati) {
     const h = hrefLink(x.dest);
     return '<a href="' + esc(h) + '"' + (x.cta ? ' class="cta"' : '') + (/^https?:/i.test(h) ? ' target="_blank" rel="noopener"' : '') + '>' + esc(x.nome || x.dest) + '</a>';
   }).join('');
-  return '<nav class="menu-sito st-' + nav.stile + ' pos-' + nav.pos + ' att-' + attivoDi(nav) + ' tel-' + (nav.hamb !== 'nessuno' ? 'menu' : 'tab') + '" aria-label="Menu">' +
+  return '<nav class="menu-sito st-' + nav.stile + (nav.stile === 'vetro' && nav.vetroV === 2 ? ' vt2' : '') + ' pos-' + nav.pos + ' att-' + attivoDi(nav) + ' tel-' + (nav.hamb !== 'nessuno' ? 'menu' : 'tab') + '" aria-label="Menu">' +
     (nav.marchio || logo ? '<a class="marchio" href="' + url('index') + '" data-pagina="index">' + logo + (nav.marchio ? '<span>' + esc(nav.marchio) + '</span>' : '') + '</a>' : '') +
     '<div class="voci" id="voci-menu">' + a + '</div>' +
     (nav.hamb !== 'nessuno' ? '<button class="hamb" type="button" aria-label="Apri il menu" aria-expanded="false" aria-controls="voci-menu"><span></span><span></span><span></span></button>' : '') + '</nav>\n';
@@ -10243,6 +10410,8 @@ function cssMenu(si, tav) {
   if (nav.stile === 'vetro') r.push(
     '.menu-sito.st-vetro { background: color-mix(in srgb, ' + c('sfondo') + ' ' + Math.round(nav.opacita / 3) + '%, transparent); backdrop-filter: blur(12px) saturate(1.8) brightness(1.05); -webkit-backdrop-filter: blur(12px) saturate(1.8) brightness(1.05); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / .55), inset 0 -1px 0 rgb(255 255 255 / .2), inset 0 0 0 1px rgb(255 255 255 / .25), 0 12px 40px rgb(0 0 0 / .25); background-image: linear-gradient(135deg, rgb(255 255 255 / .28), rgb(255 255 255 / .04) 40%, rgb(255 255 255 / 0) 60%, rgb(255 255 255 / .1)); }',
     'html.rifrazione .menu-sito.st-vetro { backdrop-filter: url(#vetro-r60) blur(12px) saturate(1.8) brightness(1.05); }');
+  if (nav.stile === 'vetro' && nav.vetroV === 2) { const o = ombreVetro2(.85, .35, '');   // navbar col Vetro 2: rifrazione sulla sua forma, riflesso che segue il mouse
+    r.push('.menu-sito.st-vetro.vt2, html.rifrazione .menu-sito.st-vetro.vt2 { --vt-rif: 70; --vt-sp: 45; --vt-disp: 35; --vt-sh-r: ' + o.r + '; --vt-sh-s: ' + o.s + '; box-shadow: var(--vt-sh); background-color: color-mix(in srgb, ' + c('sfondo') + ' ' + Math.round(nav.opacita / 3) + '%, transparent); background-image: radial-gradient(130% 90% at var(--vt-lx, 28%) var(--vt-ly, -12%), rgb(255 255 255 / .3), rgb(255 255 255 / 0) 58%); backdrop-filter: var(--vt-r,) blur(' + (nav.sfoc == null ? 10 : nav.sfoc) + 'px) saturate(1.8) brightness(1.05); }'); }
   if (nav.stile === 'testo') r.push('.menu-sito.st-testo { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }', '.menu-sito.st-testo a:hover { background: none; color: ' + c('attivo') + '; }');
   // regolazioni dal pannello (dopo lo stile, così vincono): forma, bordo, ombra, sfocatura, effetto al passaggio
   const ov = [];
@@ -10443,6 +10612,11 @@ function cssTransizioniSito(si, p, tav, condiv) {
   const tipo = si.transizione || 'magic';
   if (tipo === 'nessuna') return [];
   const r = ['@view-transition { navigation: auto; }', '::view-transition-old(root), ::view-transition-new(root) { animation-duration: .45s; }', '.menu-sito { view-transition-name: menu-sito; }'];
+  if (tipo === 'vetro') return [...r,   // la pagina vecchia si appanna, la nuova entra da destra come dietro una lastra e si mette a fuoco
+    '::view-transition-old(root) { animation: vt-esce .7s cubic-bezier(.65,0,.35,1) both; }', '::view-transition-new(root) { animation: vt-entra .7s cubic-bezier(.65,0,.35,1) both; }',
+    '@keyframes vt-esce { to { filter: blur(14px) saturate(1.7) brightness(1.08); transform: scale(.985); opacity: .35; } }',
+    '@keyframes vt-entra { from { clip-path: inset(0 0 0 100% round 48px); filter: blur(22px) saturate(1.9) brightness(1.15); transform: scale(1.02); } 60% { filter: blur(4px) saturate(1.3) brightness(1.05); } to { clip-path: inset(0 0 0 0 round 0); filter: none; transform: none; } }',
+    '@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .01s; } }'];
   if (tipo !== 'magic') return r;
   const altrove = new Set(si.pagine.filter(q => q !== p && q.slide && q.slide[0]).flatMap(q => q.slide[0].elementi.map(e => e.id)));
   const nomeVT = id => 'mm-' + id.replace(/[^a-zA-Z0-9_-]/g, '-');
