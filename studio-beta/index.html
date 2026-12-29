@@ -5539,7 +5539,7 @@ pn.addEventListener('input', e => {
   if (t.dataset.fa === 'h' && +t.value >= 80) { applicaAltezza(slideCorr(), fasciaSel, Math.round(+t.value)); misureSito(); }
   if (t.dataset.si) arch().sito[t.dataset.si] = t.type === 'checkbox' ? t.checked : t.value;
   if (t.dataset.nav) { const si = arch().sito; navSito(si); si.nav[t.dataset.nav] = t.type === 'checkbox' ? t.checked : t.type === 'number' && t.value === '' ? null : t.type === 'number' || t.type === 'range' ? +t.value : t.value; }
-  if (t.dataset.voce) { const si = arch().sito, v = vociMenu(si), [i, k] = t.dataset.voce.split(':'), x = v[+i]; if (x) { if (k === 'on') x.off = !t.checked; else if (k === 'cta') x.cta = t.checked; else x[k] = t.value; } }
+  if (t.dataset.voce) { const si = arch().sito, v = vociMenu(si), [i, k] = t.dataset.voce.split(':'), x = v[+i]; if (x) { if (k === 'on') x.off = !t.checked; else if (k === 'cta') x.cta = t.checked; else if (k === 'h') x.h = +t.value || 28; else x[k] = t.value; } }
   if (t.dataset.tr) {
     const s = slideCorr();
     s.transizione = { tipo: 'dissolvenza', durata: 700, ...s.transizione };
@@ -5582,6 +5582,7 @@ pn.addEventListener('click', e => {
     const [az, i] = va.dataset.voceAz.split(':'), si = arch().sito;
     cambia(() => { const v = vociMenu(si), k = +i;
       if (az === 'nuovo') v.push({ t: 'l', nome: 'Link', dest: 'https://' });
+      if (az === 'nuovaImg') v.push({ t: 'i', nome: 'Immagine', dest: 'index', h: 28, gruppo: 'voci' });
       if (az === 'via') v.splice(k, 1);
       if (az === 'su' && k > 0) [v[k - 1], v[k]] = [v[k], v[k - 1]];
       if (az === 'giu' && k < v.length - 1) [v[k + 1], v[k]] = [v[k], v[k + 1]]; });
@@ -10139,10 +10140,21 @@ function sezioneDiVoce(si, x) {
   const proprie = t && t.sezioni ? t.sezioni.filter(f => !f.condivisa && !f.dalMaster) : [], k = proprie.findIndex(f => f.id === x.fid);   // le ombre del master non contano: le ancore numerano solo le sezioni della pagina
   return k < 0 ? null : { q, k: k + 1, f: proprie[k] };
 }
+// sezioni proprie di una pagina (senza quelle del master): sono le ancore #sezione-1, -2…
+function sezioniProprie(si, q) {
+  const t = q && (q.slide || (q === si.pagine[si.pag] && !si.editMaster && doc.studio === 'sito' ? doc.slide : null) || [])[0];
+  return t && t.sezioni ? t.sezioni.filter(f => !f.condivisa && !f.dalMaster) : [];
+}
+// voce immagine: dest «pagina» o «pagina#2» → href, attributi per la pagina attiva o la sezione accesa
+function destImmagine(si, p, url, dest) {
+  const [sl, k] = String(dest || 'index').split('#'), q = si.pagine.find(q => q.slug === sl) || si.pagine[0];
+  if (k && /^\d+$/.test(k)) { const qui = q === p, u = url(q.slug); return { href: qui ? '#sezione-' + k : u.startsWith('#') ? u : u + '#sezione-' + k, attr: qui ? ' data-sez="' + k + '"' : ' data-pagina="' + esc(q.slug) + '"' }; }
+  return { href: url(q.slug), attr: ' data-pagina="' + esc(q.slug) + '"' + (q === p ? ' aria-current="page"' : '') };
+}
 // voci del menu: pagine (in ordine, rinominabili, nascondibili) e link liberi; le pagine nuove si aggiungono da sole
 function vociMenu(si) {
   const n = si.nav || (si.nav = { stile: 'pillola' });
-  const v = (n.voci || []).filter(x => x.t === 'l' || (x.t === 's' ? sezioneDiVoce(si, x) : si.pagine.some(q => q.slug === x.slug)));
+  const v = (n.voci || []).filter(x => x.t === 'l' || x.t === 'i' || (x.t === 's' ? sezioneDiVoce(si, x) : si.pagine.some(q => q.slug === x.slug)));
   for (const q of si.pagine) if (!v.some(x => x.t === 'p' && x.slug === q.slug)) v.push({ t: 'p', slug: q.slug });
   n.voci = v;
   return v;
@@ -10161,7 +10173,10 @@ function htmlMenu(si, p, url, dati) {
   if (nav.stile === 'nessuno' || nav.stile === 'libero') return '';
   const voci = vociMenu(si).filter(x => !x.off), logo = logoMenu(si, nav, dati);
   if (!voci.length && !nav.marchio && !logo) return '';
+  const primoFondo = voci.find(x => x.t === 'i' && x.gruppo === 'fondo');
   const a = voci.map(x => {
+    if (x.t === 'i') { const d = destImmagine(si, p, url, x.dest), u = x.src ? risolvi(x.src, dati, false) : '', nome = x.nome || 'Immagine';
+      return '<a class="img' + (x.gruppo === 'fondo' ? ' in-fondo' + (x === primoFondo ? ' primo-fondo' : '') : '') + '" href="' + d.href + '"' + d.attr + ' aria-label="' + esc(nome) + '">' + (u ? '<img src="' + esc(u) + '" alt="" style="height:' + Math.max(8, Math.min(200, +x.h || 28)) + 'px">' : '') + '<span class="nome-img">' + esc(nome) + '</span></a>'; }
     if (x.t === 'p') { const q = si.pagine.find(q => q.slug === x.slug); return '<a href="' + url(q.slug) + '" data-pagina="' + esc(q.slug) + '"' + (q === p ? ' aria-current="page"' : '') + '>' + esc(x.nome || q.nome) + '</a>'; }
     if (x.t === 's') { const z = sezioneDiVoce(si, x), u = url(z.q.slug), qui = z.q.slug === p.slug;
       return '<a href="' + (qui ? '#sezione-' + z.k : u.startsWith('#') ? u : u + '#sezione-' + z.k) + '"' + (qui ? ' data-sez="' + z.k + '"' : ' data-pagina="' + esc(z.q.slug) + '"') + '>' + esc(x.nome || z.f.nome) + '</a>'; }
@@ -10207,6 +10222,11 @@ function cssMenu(si, tav) {
     '.menu-sito .marchio { display: inline-flex; align-items: center; gap: .55em; font-weight: 800; font-family: var(--f-titoli); padding-right: 1.3em; }',
     '.menu-sito .marchio .logo { display: block; height: ' + num(nav.logoH, 28) + 'px; width: auto; max-width: 40vw; object-fit: contain; }',
     '.menu-sito .marchio .logo-tel { display: none; }',
+    '.menu-sito .voci a.img { display: inline-flex; align-items: center; gap: .5em; }',
+    '.menu-sito .voci a.img img { display: block; width: auto; max-width: 160px; object-fit: contain; }',
+    '.menu-sito .voci a.img .nome-img { display: none; }',
+    '.menu-sito .voci a.img:not(:has(img)) .nome-img { display: inline; }',
+    '.menu-sito .voci .in-fondo { order: 90; } .menu-sito .voci .primo-fondo { margin-left: .8em; }',
     '.menu-sito .marchio:hover { background: none; }',
     '.menu-sito a.cta { background: ' + c('attivo') + '; color: ' + colore('sfondo') + '; }',
     '.menu-sito.att-pieno .voci a[aria-current] { background: ' + c('attivo') + '; color: ' + colore('sfondo') + '; }',
@@ -10240,6 +10260,8 @@ function cssMenu(si, tav) {
   if (nav.hover === 'pillola') r.push('.menu-sito .voci { position: relative; } .menu-sito .voci a { position: relative; z-index: 1; }', '.menu-sito.menu-sito .voci a:hover { background: none; }',
     '.menu-sito .ind { position: absolute; z-index: 0; border-radius: inherit; background: color-mix(in srgb, ' + c('attivo') + ' 20%, transparent); opacity: 0; pointer-events: none; transition: left .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), opacity .2s; }',
     '@media (prefers-reduced-motion: reduce) { .menu-sito .ind { transition: opacity .2s; } }');
+  // nel ☰ (o nella barra in basso del telefono) l'immagine ha accanto il suo nome
+  r.push('@media ' + (nav.hamb && nav.hamb !== 'nessuno' ? MQ_HAMB[nav.hamb] : '(max-width: 700px)') + ' { .menu-sito .voci a.img .nome-img { display: inline; } .menu-sito .voci .primo-fondo { margin-left: 0; } }');
   if (nav.logoTel) r.push('@media (max-width: 700px) { .menu-sito .marchio .logo-pc { display: none; } .menu-sito .marchio .logo-tel { display: block; } }');
   // tablet: con l'intestazione fissa il menu centrato va a destra
   if (fissa && pos === 'alto-centro' && nav.stile !== 'barra') r.push('@media (min-width: 701px) and (max-width: 1180px) { .menu-sito { left: auto; right: 16px; translate: none; } }');
@@ -10401,10 +10423,18 @@ function pannelloMenu(si) {
     '<p class="nota">Per un carattere Google: Documento › Caratteri › aggiungi il nome, poi sceglilo qui.</p>');
   h += '<p class="nota" style="margin:10px 0 4px"><b>Voci</b> — ordine con ↑ ↓, nome a scelta, spunta per mostrarle. «Evidenzia» fa un pulsante pieno (es. Contattaci).</p>' +
     voci.map((v, i) => { const q = v.t === 'p' ? si.pagine.find(q => q.slug === v.slug) : null;
+      if (v.t === 'i') {
+        const dests = si.pagine.flatMap(q => [[q.slug, q.nome || q.slug], ...sezioniProprie(si, q).map((f, j) => [q.slug + '#' + (j + 1), '\u00a0\u00a0§ ' + (f.nome || 'Sezione ' + (j + 1))])]);
+        return '<div style="margin:6px 0;padding:6px;border:1px solid var(--ui-linea);border-radius:8px"><div style="display:flex;gap:4px;align-items:center"><input type="checkbox" data-voce="' + i + ':on"' + (v.off ? '' : ' checked') + ' title="Mostra"><input data-voce="' + i + ':nome" value="' + esc(v.nome || '') + '" placeholder="Nome (nel ☰ e per chi non vede)" style="flex:1;min-width:0">' +
+          '<button data-voce-az="su:' + i + '" title="Su"' + (i ? '' : ' disabled') + '>↑</button><button data-voce-az="giu:' + i + '" title="Giù"' + (i < voci.length - 1 ? '' : ' disabled') + '>↓</button><button data-voce-az="via:' + i + '" title="Togli">✕</button></div>' +
+          riga('Immagine', campoImmagineSito('voceImg:' + i, v.src, 'Nessuna')) +
+          riga('Porta a', '<select data-voce="' + i + ':dest">' + dests.map(([k, n]) => '<option value="' + esc(k) + '"' + (k === (v.dest || 'index') ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>') +
+          '<div class="quattro"><label>Altezza px<input type="number" data-voce="' + i + ':h" value="' + (+v.h || 28) + '" min="8" max="200"></label><label>Posto<select data-voce="' + i + ':gruppo">' + opzioni({ voci: 'Tra le voci', fondo: 'In fondo' }, v.gruppo || 'voci') + '</select></label></div></div>';
+      }
       return '<div style="display:flex;gap:4px;align-items:center;margin:3px 0"><input type="checkbox" data-voce="' + i + ':on"' + (v.off ? '' : ' checked') + ' title="Mostra"><input data-voce="' + i + ':nome" value="' + esc(v.nome || (q ? q.nome : '')) + '" placeholder="' + esc(q ? q.nome : 'Nome') + '" style="flex:1;min-width:0">' +
         (q ? '' : v.t === 's' ? '<span class="nota" style="margin:0;white-space:nowrap" title="Sezione della pagina «' + esc(v.slug) + '»">§ ' + esc(v.slug === 'index' ? 'home' : v.slug) + '</span>' : '<input data-voce="' + i + ':dest" value="' + esc(v.dest || '') + '" placeholder="https://… o #2" style="flex:1;min-width:0"><label title="Evidenzia (pulsante pieno)" style="display:flex;gap:2px;font-size:11px;color:var(--ui-debole)"><input type="checkbox" data-voce="' + i + ':cta"' + (v.cta ? ' checked' : '') + '>★</label>') +
         '<button data-voce-az="su:' + i + '" title="Su"' + (i ? '' : ' disabled') + '>↑</button><button data-voce-az="giu:' + i + '" title="Giù"' + (i < voci.length - 1 ? '' : ' disabled') + '>↓</button>' + (q ? '' : '<button data-voce-az="via:' + i + '" title="Togli">✕</button>') + '</div>'; }).join('') +
-    '<div class="pulsanti"><button data-voce-az="nuovo">+ Link</button><button data-az="vociSezioni" title="Una voce per ogni sezione di questa pagina: al clic il sito scorre lì">+ Sezioni</button><button data-az="creaMenuLibero" title="Trasforma il menu in un\'intestazione da disegnare liberamente">Disegnalo da te…</button></div>' +
+    '<div class="pulsanti"><button data-voce-az="nuovo">+ Link</button><button data-voce-az="nuovaImg" title="Un\'immagine cliccabile che porta a una pagina o a una sezione del sito">+ Immagine</button><button data-az="vociSezioni" title="Una voce per ogni sezione di questa pagina: al clic il sito scorre lì">+ Sezioni</button><button data-az="creaMenuLibero" title="Trasforma il menu in un\'intestazione da disegnare liberamente">Disegnalo da te…</button></div>' +
     '<p class="nota">Il menu si vede in ▶ Riproduci e nel sito esportato.</p>';
   return sezione('Menu', h) + aspetto;
 }
@@ -10449,6 +10479,7 @@ async function impostaImmagineSito(chi, file) {
     if (chi === 'pagina') { if (a) p.immagine = a; else delete p.immagine; }
     else if (chi === 'sito') { if (a) si.immagine = a; else delete si.immagine; }
     else if (chi === 'favicon') { if (a) si.favicon = a; else delete si.favicon; }
+    else if (/^voceImg:\d+$/.test(chi)) { const x = vociMenu(si)[+chi.split(':')[1]]; if (x) { if (a) x.src = a; else delete x.src; } }
     else if (/^navLogo/.test(chi)) { navSito(si); const k = { navLogo: 'logo', navLogoScuro: 'logoScuro', navLogoTel: 'logoTel' }[chi]; if (a) si.nav[k] = a; else delete si.nav[k]; }
     else if (chi === 'articolo') { if (p.articolo) { if (a) p.articolo.copertina = a; else delete p.articolo.copertina; } }
     else if (chi === 'fascia') { const f = fasce()[fasciaSel]; if (f) { if (a) f.immagine = a; else delete f.immagine; } }
