@@ -129,6 +129,44 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .due input, .quattro input { width: 100%; }
 .quattro { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .colori { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.cc { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 4px 8px 4px 4px; border: 1px solid var(--ui-linea); border-radius: 8px; background: var(--ui-campo); color: var(--ui-testo); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.cc:hover { border-color: var(--ui-debole); }
+.cc-sw, .pc-anteprima, .pc-sw i, .pc-spec i { background: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 0 0 / 10px 10px; }
+.cc-sw { flex: none; width: 24px; height: 24px; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
+.cc-sw i, .pc-anteprima i { display: block; width: 100%; height: 100%; }
+.cc-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-nome em { font-style: normal; font-size: 10px; padding: 1px 5px; border-radius: 5px; background: var(--ui-hover, rgb(127 127 127 / .15)); color: var(--ui-debole); }
+.cc-hex { color: var(--ui-debole); font: 11px ui-monospace, Menlo, monospace; }
+.cc-fr { color: var(--ui-debole); font-size: 10px; }
+.pop-colore { position: fixed; z-index: 9000; width: 292px; max-height: calc(100vh - 16px); overflow: auto; padding: 12px; border: 1px solid var(--ui-linea); border-radius: 14px; background: var(--ui-pannello); color: var(--ui-testo); box-shadow: 0 18px 50px rgb(0 0 0 / .35); font: 12.5px/1.35 var(--ui-font, system-ui); }
+.pc-testa { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.pc-anteprima { flex: none; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
+.pc-testa > span:nth-child(2) { flex: 1; min-width: 0; } .pc-testa b { display: block; font-size: 13px; } .pc-testa small, .pc-spec small { display: block; color: var(--ui-debole); font-size: 11px; }
+.pc-x { flex: none; width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--ui-campo); color: var(--ui-debole); cursor: pointer; }
+.pc-tit { margin: 10px 0 5px; color: var(--ui-debole); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.pc-tema { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.pc-tema label { display: grid; justify-items: center; gap: 3px; } .pc-tema label > span { font-size: 9.5px; line-height: 1.1; text-align: center; color: var(--ui-debole); }
+.pc-sw { position: relative; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px; background: none; cursor: pointer; }
+.pc-riga .pc-sw { width: 24px; height: 24px; border-radius: 6px; }
+.pc-sw i { display: block; width: 100%; height: 100%; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18); }
+.pc-sw.on { outline: 2px solid var(--ui-accento, #0a84ff); outline-offset: 2px; }
+.pc-sw b { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 14px; text-shadow: 0 0 3px #000, 0 0 1px #000; }
+.pc-riga { display: flex; flex-wrap: wrap; gap: 6px; }
+.pc-speciali { display: grid; gap: 6px; margin-top: 10px; }
+.pc-spec span { min-width: 0; white-space: normal; }
+.pc-spec { box-sizing: border-box; width: 100%; display: flex; gap: 8px; align-items: flex-start; padding: 6px; border: 1px solid var(--ui-linea); border-radius: 9px; background: var(--ui-campo); color: var(--ui-testo); font: inherit; text-align: left; cursor: pointer; }
+.pc-spec.on { border-color: var(--ui-accento, #0a84ff); box-shadow: 0 0 0 1px var(--ui-accento, #0a84ff); }
+.pc-spec i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; font-style: normal; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
+.pc-nessuno { background: linear-gradient(135deg, transparent 46%, #e0453a 46% 54%, transparent 54%), #fff !important; }
+.pc-perso { display: flex; gap: 6px; align-items: center; }
+.pc-scegli { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; border: 1px solid var(--ui-linea); border-radius: 8px; background: var(--ui-campo); cursor: pointer; }
+.pc-scegli input { width: 24px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+.pc-hex { flex: 1; min-width: 0; } .pc-hex input { width: 100%; box-sizing: border-box; font: 12px ui-monospace, Menlo, monospace; text-transform: uppercase; }
+.pc-hex input.errato { outline: 2px solid var(--ui-pericolo, #e0453a); }
+.pc-goccia { flex: none; width: 32px; height: 30px; border: 1px solid var(--ui-linea); border-radius: 8px; background: var(--ui-campo); cursor: pointer; }
+.pc-alfa { display: grid; grid-template-columns: auto 1fr 40px; gap: 8px; align-items: center; margin-top: 10px; color: var(--ui-debole); }
+.pc-alfa input { width: 100%; } .pc-alfa b { color: var(--ui-testo); font-weight: 500; text-align: right; }
+.pc-nota { margin: 10px 0 0; color: var(--ui-debole); font-size: 10.5px; }
 .palette .pal { position: relative; width: 22px; height: 22px; border-radius: 7px; cursor: pointer; }
 .palette .pal span { position: absolute; inset: 0; border-radius: 7px; border: 2px solid var(--ui-linea); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); pointer-events: none; }
 .palette .pal input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
@@ -3048,11 +3086,15 @@ const tema = () => TEMI[doc.tema] || TEMI.quotidiano;
 const kebab = s => s.replace(/[A-Z]/g, m => '-' + m.toLowerCase());
 function colore(c) {
   if (!c || c === 'nessuno') return 'transparent';
+  const at = typeof c === 'string' ? c.match(/^([a-z0-9]+)@(\d{1,3})$/) : null;   // colore del tema con trasparenza: «accento@50»
+  if (at && TOKEN.includes(at[1])) return +at[2] >= 100 ? 'var(--' + at[1] + ')' : 'color-mix(in srgb, var(--' + at[1] + ') ' + Math.max(0, +at[2]) + '%, transparent)';
   return TOKEN.includes(c) ? 'var(--' + c + ')' : c;
 }
 function valoreColore(c) {
+  const at = typeof c === 'string' ? c.match(/^([a-z0-9]+)@\d{1,3}$/) : null;
+  if (at && TOKEN.includes(at[1])) return tema()[at[1]];
   if (TOKEN.includes(c)) return tema()[c];
-  return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#000000';
+  return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(c || '') ? c.slice(0, 7) : '#000000';
 }
 function isTyping(t) { return t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName); }
 function avviso(t) {
@@ -3301,7 +3343,7 @@ function attrsEl(el) {
   if (cat) o.catena = JSON.stringify(cat);
   if (a.fotogrammi && a.fotogrammi.length) {
     // i colori dei fotogrammi si scrivono già risolti (le animazioni del browser non sanno interpolare var(--colore))
-    o.fotogrammi = JSON.stringify(a.fotogrammi.map(f => f.colore ? { ...f, colore: TOKEN.includes(f.colore) ? tema()[f.colore] : f.colore } : f));
+    o.fotogrammi = JSON.stringify(a.fotogrammi.map(f => f.colore ? { ...f, colore: coloreVisibile(f.colore) } : f));
     if (a.rivelaDa) o.rivelaDa = a.rivelaDa;
   }
   if (a.percorso && a.percorso.p && a.percorso.p.length > 1) o.percorso = JSON.stringify(a.percorso);
@@ -3342,7 +3384,7 @@ function htmlModulo(el, mostra) {
 }
 /* disegno animato (cartooning): fotogrammi disegnati a mano o immagini, uno dopo l'altro (fps) oppure scelti dai fotogrammi
    chiave («disegno»: scambio di bocche, occhi, mani…). Nell'editor si vede quello corrente, con l'onion skin se attivo. */
-function pathTratto(t) { return '<path d="' + t.d + '" fill="none" stroke="' + (TOKEN.includes(t.c) ? 'var(--' + t.c + ')' : t.c || 'currentColor') + '" stroke-width="' + (t.w || 6) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
+function pathTratto(t) { return '<path d="' + t.d + '" fill="none" stroke="' + (t.c ? colore(t.c) : 'currentColor') + '" stroke-width="' + (t.w || 6) + '" stroke-linecap="round" stroke-linejoin="round"/>'; }
 function htmlDisegni(el, dati, editor, mini, perMostrare) {
   const fr = el.fotog && el.fotog.length ? el.fotog : [{ tratti: [] }], cur = Math.min(fr.length - 1, el.corrente || 0);
   const g = (f, i, cls) => '<g class="fr' + (cls ? ' ' + cls : '') + '" data-i="' + i + '">' + (f.src ? '<image href="' + esc(editor ? srcDi(f.src) : risolvi(f.src, dati, perMostrare)) + '" x="0" y="0" width="' + el.w + '" height="' + el.h + '" preserveAspectRatio="xMidYMid meet"/>' : '') + (f.tratti || []).map((t, k) => pathTratto(t).replace('<path ', '<path data-k="' + k + '" ')).join('') + '</g>';
@@ -4779,6 +4821,126 @@ function cambiaPalette(k, nuovo) {
   });
   avviso(NOMI_TOKEN[k] + ' cambiato' + (n ? ': aggiornati anche ' + n + ' colori scritti a mano con lo stesso valore' : '') + ' (⌘Z per tornare indietro)');
 }
+// scrive un colore dove dice la sua chiave (elemento, slide, sezione, menu, pennello…)
+function impostaColore(k, v) {
+  if (k.startsWith('sl.')) impostaSlide(k.slice(3), v);
+  else if (k.startsWith('fs.')) impostaPercorso(fasce()[fasciaSel], k.slice(3), v);
+  else if (k === 'sfondoSlide') slideCorr().sfondo = v;
+  else if (k === 'sfondoFascia') fasce()[fasciaSel].sfondo = v;
+  else if (k === 'pen:c') { pennello.c = v; }
+  else if (k.startsWith('nav:')) { const si = arch().sito; navSito(si); si.nav[k.slice(4)] = v; }
+  else if (k.startsWith('sf_')) { const el = elSel(); if (el) el.sfumatura = { ...el.sfumatura, [k.slice(3)]: v }; }
+  else if (k.startsWith('tx.')) { const el = elSel(); if (el) impostaPercorso(el, k.slice(3), v); }
+  else { const el = elSel(); if (el) el[k] = v; }
+}
+/* ---- pannello dei colori: tema (con i nomi), come la pagina, nessuno, colori del documento, recenti,
+   selettore, codice #esadecimale, trasparenza, contagocce. Ogni scelta si vede subito; un solo ⌘Z annulla tutto */
+const PopColore = { el: null, k: '', v: '', n: false, p: false, cambiato: false, raf: 0 };
+const esaDa = t => {   // «#abc», «abc», «#aabbcc», «#aabbccdd», «rgb(…)», nomi: tutto in #rrggbb(aa)
+  t = String(t || '').trim(); if (!t) return null;
+  if (/^[0-9a-f]{3}([0-9a-f]{3}([0-9a-f]{2})?)?$/i.test(t)) t = '#' + t;
+  let m = t.match(/^#([0-9a-f]{3})$/i); if (m) return '#' + m[1].split('').map(x => x + x).join('').toLowerCase();
+  if (/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(t)) return t.toLowerCase();
+  const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#010203'; c.fillStyle = t;
+  if (c.fillStyle === '#010203' && !/^#?010203$/i.test(t)) return null;
+  const f = c.fillStyle; if (f.startsWith('#')) return f.toLowerCase();
+  m = f.match(/rgba?\(([^)]+)\)/); if (!m) return null;
+  const [r, g, b, a = 1] = m[1].split(',').map(x => parseFloat(x));
+  const h = x => Math.round(x).toString(16).padStart(2, '0');
+  return '#' + h(r) + h(g) + h(b) + (+a < 1 ? h(a * 255) : '');
+};
+function coloriRecenti() { try { const a = JSON.parse(localStorage.getItem('prsw-colori-recenti') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(x)).slice(0, 10) : []; } catch (e) { return []; } }
+function coloriDocumento() {
+  const conta = new Map(), temaHex = new Set(TOKEN.map(t => String(tema()[t]).toLowerCase()));
+  for (const m of JSON.stringify(doc.slide || []).matchAll(/"#([0-9a-f]{6})"/gi)) { const h = '#' + m[1].toLowerCase(); if (!temaHex.has(h)) conta.set(h, (conta.get(h) || 0) + 1); }
+  return [...conta].sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
+}
+function valoreConAlfa(base, alfa) {   // base: token o #rrggbb
+  alfa = Math.max(0, Math.min(100, Math.round(alfa)));
+  if (TOKEN.includes(base)) return alfa >= 100 ? base : base + '@' + alfa;
+  const h = (esaDa(base) || '#000000').slice(0, 7);
+  return alfa >= 100 ? h : h + Math.round(alfa / 100 * 255).toString(16).padStart(2, '0');
+}
+function baseColore(v) { const at = String(v || '').match(/^([a-z0-9]+)@\d{1,3}$/); if (at) return at[1]; const m = String(v || '').match(/^(#[0-9a-f]{6})[0-9a-f]{2}$/i); return m ? m[1].toLowerCase() : v; }
+function usaColore(v, ridisegna = true) {
+  const P = PopColore;
+  if (!P.cambiato) { prepara(); P.cambiato = true; }
+  P.v = v; impostaColore(P.k, v);
+  if (!P.raf) P.raf = requestAnimationFrame(() => { P.raf = 0; disegnaTutto(); });
+  if (ridisegna) disegnaPopColore(); else aggiornaTestaPop();   // durante un trascinamento il pannello non si ricostruisce (il selettore resterebbe a metà)
+}
+function aggiornaTestaPop() {
+  const P = PopColore; if (!P.el) return;
+  const d = descriviColore(P.v), i = P.el.querySelector('.pc-anteprima i'), b = P.el.querySelector('.pc-testa b'), a = P.el.querySelector('.pc-alfa b'), r = P.el.querySelector('[data-pcalfa]'), h = P.el.querySelector('[data-pchex]');
+  if (i) i.style.background = d.css; if (b) b.textContent = d.nome + (d.tema ? ' · tema' : ''); if (a) a.textContent = (d.alfa == null ? 100 : d.alfa) + '%';
+  if (r) r.style.setProperty('--pc-c', coloreVisibile(baseColore(P.v)));
+  if (h && document.activeElement !== h) h.value = /^#/.test(String(P.v)) ? String(P.v).toUpperCase() : '';
+  for (const x of P.el.querySelectorAll('[data-pcv]')) x.classList.toggle('on', x.dataset.pcv === baseColore(P.v) || x.dataset.pcv === P.v);
+}
+function apriPopColore(btn) {
+  const P = PopColore;
+  if (P.el && P.k === btn.dataset.cc) return chiudiPopColore();
+  chiudiPopColore();
+  Object.assign(P, { k: btn.dataset.cc, v: btn.dataset.ccv, n: btn.dataset.ccn === '1', p: btn.dataset.ccp === '1', cambiato: false });
+  P.el = document.createElement('div'); P.el.className = 'pop-colore'; P.el.setAttribute('role', 'dialog'); P.el.setAttribute('aria-label', 'Scegli il colore');
+  document.body.append(P.el);
+  disegnaPopColore();
+  const b = btn.getBoundingClientRect(), w = P.el.offsetWidth, h = P.el.offsetHeight;
+  P.el.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.right - w)) + 'px';
+  P.el.style.top = (b.bottom + 6 + h > innerHeight - 8 ? Math.max(8, b.top - h - 6) : b.bottom + 6) + 'px';
+  const x = P.el.querySelector('.pc-hex input'); if (x && !matchMedia('(pointer: coarse)').matches) x.focus({ preventScroll: true });
+}
+function chiudiPopColore() {
+  const P = PopColore;
+  if (!P.el) return;
+  P.el.remove(); P.el = null;
+  if (P.cambiato) {
+    const b = baseColore(P.v);
+    if (/^#[0-9a-f]{6}$/i.test(b || '')) { const r = coloriRecenti().filter(x => baseColore(x) !== b); r.unshift(P.v); try { localStorage.setItem('prsw-colori-recenti', JSON.stringify(r.slice(0, 10))); } catch (e) { } }
+    chiudi(); disegnaTutto(); P.cambiato = false;
+  }
+}
+function disegnaPopColore() {
+  const P = PopColore; if (!P.el) return;
+  const d = descriviColore(P.v), base = baseColore(P.v), alfa = d.alfa == null ? 100 : d.alfa;
+  const sw = (v, nome, extra = '') => '<button type="button" class="pc-sw' + (base === v || P.v === v ? ' on' : '') + '" data-pcv="' + esc(v) + '" title="' + esc(nome) + '"' + extra + '><i style="background:' + esc(coloreVisibile(v)) + '"></i>' + (base === v || P.v === v ? '<b aria-hidden="true">✓</b>' : '') + '</button>';
+  const doc12 = coloriDocumento(), rec = coloriRecenti(), puoAlfa = P.v && P.v !== 'nessuno' && P.v !== 'pagina';
+  P.el.innerHTML = '<div class="pc-testa"><span class="pc-anteprima"><i style="background:' + esc(d.css) + '"></i></span><span><b>' + esc(d.nome) + (d.tema ? ' · tema' : '') + '</b>' + (d.tok ? '<small>Segue il tema: cambia se cambi tema o palette</small>' : d.pagina ? '<small>Segue lo sfondo di questa pagina</small>' : P.v && P.v !== 'nessuno' ? '<small>Colore fisso: non cambia con il tema</small>' : '<small>Trasparente</small>') + '</span><button type="button" class="pc-x" data-pcx title="Chiudi (Esc)">✕</button></div>' +
+    '<div class="pc-tit">Colori del tema</div><div class="pc-tema">' + TOKEN.map(t => '<label>' + sw(t, NOMI_TOKEN[t] + ' (' + String(tema()[t]).toUpperCase() + ')') + '<span>' + esc(NOMI_TOKEN[t]) + '</span></label>').join('') + '</div>' +
+    (P.p || P.n ? '<div class="pc-speciali">' + (P.p ? '<button type="button" class="pc-spec' + (P.v === 'pagina' ? ' on' : '') + '" data-pcv="pagina"><i style="background:' + esc(coloreVisibile('pagina')) + '">⧉</i><span><b>Come la pagina</b><small>usa lo sfondo scelto per questa pagina: se lo cambi, cambia anche questo. «Sfondo» del tema invece è il colore di fondo del tema.</small></span></button>' : '') +
+      (P.n ? '<button type="button" class="pc-spec' + (!P.v || P.v === 'nessuno' ? ' on' : '') + '" data-pcv="nessuno"><i class="pc-nessuno"></i><span><b>Nessuno</b><small>trasparente</small></span></button>' : '') + '</div>' : '') +
+    (doc12.length ? '<div class="pc-tit">Nel documento</div><div class="pc-riga">' + doc12.map(h => sw(h, h.toUpperCase())).join('') + '</div>' : '') +
+    (rec.length ? '<div class="pc-tit">Usati di recente</div><div class="pc-riga">' + rec.map(h => sw(h, descriviColore(h).nome)).join('') + '</div>' : '') +
+    '<div class="pc-tit">Personalizzato</div><div class="pc-perso"><label class="pc-scegli" title="Apri il selettore del sistema"><input type="color" data-pcnativo value="' + esc(valoreColore(P.v === 'pagina' ? (slideCorr() && slideCorr().sfondo !== 'pagina' && slideCorr().sfondo || 'sfondo') : P.v)) + '"><span>Scegli…</span></label>' +
+    '<span class="pc-hex"><input data-pchex value="' + esc(d.tok ? '' : (/^#/.test(String(P.v)) ? String(P.v).toUpperCase() : '')) + '" placeholder="' + esc(d.hex || '#RRGGBB') + '" spellcheck="false" aria-label="Codice del colore"></span>' +
+    (window.EyeDropper ? '<button type="button" class="pc-goccia" data-pcgoccia title="Contagocce: prendi un colore dallo schermo">💧</button>' : '') + '</div>' +
+    (puoAlfa ? '<div class="pc-alfa"><span>Trasparenza</span><input type="range" data-pcalfa min="0" max="100" value="' + alfa + '" style="--pc-c:' + esc(coloreVisibile(base)) + '"><b>' + alfa + '%</b></div>' : '') +
+    '<p class="pc-nota">Scrivi #RGB, #RRGGBB, #RRGGBBAA o rgb(…), poi Invio. Esc chiude.</p>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-cc]');
+  if (b) { e.preventDefault(); return apriPopColore(b); }
+  const P = PopColore; if (!P.el) return;
+  if (!P.el.contains(e.target)) return chiudiPopColore();
+  if (e.target.closest('[data-pcx]')) return chiudiPopColore();
+  const s = e.target.closest('[data-pcv]');
+  if (s) { const v = s.dataset.pcv, a = descriviColore(P.v).alfa; return usaColore(v === 'nessuno' || v === 'pagina' || a == null || a >= 100 || /^#[0-9a-f]{8}$/i.test(v) ? v : valoreConAlfa(v, a)); }
+  if (e.target.closest('[data-pcgoccia]')) { try { new EyeDropper().open().then(r => r && r.sRGBHex && usaColore(esaDa(r.sRGBHex) || r.sRGBHex), () => {}); } catch (er) { } }
+}, true);
+document.addEventListener('input', e => {
+  const P = PopColore; if (!P.el || !P.el.contains(e.target)) return;
+  const t = e.target;
+  if (t.hasAttribute('data-pcnativo')) { const a = descriviColore(P.v).alfa; usaColore(valoreConAlfa(t.value, a == null ? 100 : a), false); }
+  if (t.hasAttribute('data-pcalfa')) { usaColore(valoreConAlfa(baseColore(P.v), +t.value), false); }
+  if (t.hasAttribute('data-pchex')) { const h = esaDa(t.value); t.classList.toggle('errato', !!t.value && !h); }
+}, true);
+document.addEventListener('change', e => { const P = PopColore; if (P.el && P.el.contains(e.target) && (e.target.hasAttribute('data-pcnativo') || e.target.hasAttribute('data-pcalfa'))) disegnaPopColore(); }, true);
+document.addEventListener('keydown', e => {
+  const P = PopColore; if (!P.el) return;
+  if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); return chiudiPopColore(); }
+  if (e.key === 'Enter' && e.target.hasAttribute && e.target.hasAttribute('data-pchex')) { const h = esaDa(e.target.value); if (h) { e.preventDefault(); usaColore(h); const x = P.el && P.el.querySelector('[data-pchex]'); if (x) { x.focus(); x.select(); } } }
+}, true);
+// mentre il pannello del selettore di sistema è aperto il pannello resta; si ridisegna solo quando serve (non durante il trascinamento della trasparenza)
 // scrive un valore annidato: «motivo.tipo» → oggetto.motivo.tipo
 function impostaPercorso(o, perc, v) {
   const p = perc.split('.'); let q = o;
@@ -4786,7 +4948,30 @@ function impostaPercorso(o, perc, v) {
   q[p[p.length - 1]] = v;
 }
 function impostaSlide(perc, v) { impostaPercorso(slideCorr(), perc, v); }
+// campo colore: una riga con il colore scelto e il suo nome; al clic si apre il pannello dei colori
+// il colore come si vede nel pannello dell'editor: i token del tema diventano il loro valore (le variabili --accento… esistono solo sulla tela)
+function coloreVisibile(v) {
+  if (!v || v === 'nessuno') return 'transparent';
+  if (v === 'pagina') { const b = slideCorr() && slideCorr().sfondo; return b && b !== 'pagina' ? coloreVisibile(b) : coloreVisibile('sfondo'); }
+  const at = String(v).match(/^([a-z0-9]+)@(\d{1,3})$/);
+  if (at && TOKEN.includes(at[1])) return 'color-mix(in srgb, ' + tema()[at[1]] + ' ' + Math.min(100, +at[2]) + '%, transparent)';
+  return TOKEN.includes(v) ? tema()[v] : String(v);
+}
+function descriviColore(v) {
+  const at = String(v || '').match(/^([a-z0-9]+)@(\d{1,3})$/), tok = at && TOKEN.includes(at[1]) ? at[1] : TOKEN.includes(v) ? v : null, alfa = at ? +at[2] : null;
+  if (!v || v === 'nessuno') return { nome: 'Nessuno', css: 'transparent', alfa: 0, tok: null, hex: '' };
+  if (v === 'pagina') return { nome: 'Come la pagina', css: coloreVisibile('pagina'), alfa: 100, tok: null, hex: '', pagina: true };
+  if (tok) return { nome: NOMI_TOKEN[tok] + (alfa != null && alfa < 100 ? ' · ' + alfa + '%' : ''), tema: true, css: coloreVisibile(v), alfa: alfa == null ? 100 : alfa, tok, hex: String(tema()[tok]).toUpperCase() };
+  const m = String(v).match(/^#([0-9a-f]{6})([0-9a-f]{2})?$/i);
+  if (m) { const a = m[2] ? Math.round(parseInt(m[2], 16) / 255 * 100) : 100; return { nome: '#' + m[1].toUpperCase() + (a < 100 ? ' · ' + a + '%' : ''), css: v, alfa: a, tok: null, hex: '#' + m[1].toUpperCase() }; }
+  return { nome: String(v), css: v, alfa: 100, tok: null, hex: '' };
+}
 function campoColore(chiave, val, conNessuno = false, conPagina = false) {
+  const d = descriviColore(val);
+  return '<button type="button" class="cc" data-cc="' + esc(chiave) + '" data-ccv="' + esc(val || '') + '" data-ccn="' + (conNessuno ? 1 : 0) + '" data-ccp="' + (conPagina ? 1 : 0) + '" title="Scegli il colore">' +
+    '<span class="cc-sw"><i style="background:' + esc(d.css) + '"></i></span><span class="cc-nome">' + esc(d.nome) + (d.tema ? ' <em>tema</em>' : '') + '</span>' + (d.tok || d.pagina ? '<span class="cc-hex">' + esc(d.pagina ? '⧉' : d.hex) + '</span>' : '') + '<span class="cc-fr">▾</span></button>';
+}
+function campoColoreVecchio(chiave, val, conNessuno = false, conPagina = false) {
   return '<div class="colori">' + (conPagina ? '<button class="sw sw-pag' + (val === 'pagina' ? ' on' : '') + '" data-col="' + chiave + '" data-v="pagina" title="Come la pagina" style="background:' + colore(slideCorr().sfondo || 'sfondo') + '">⧉</button>' : '') + (conNessuno ? '<button class="sw' + (val === 'nessuno' || !val ? ' on' : '') + '" data-col="' + chiave + '" data-v="nessuno" title="Nessuno" style="background:repeating-linear-gradient(45deg,#555 0 3px,#222 3px 6px)"></button>' : '') +
     TOKEN.map(t => '<button class="sw' + (val === t ? ' on' : '') + '" data-col="' + chiave + '" data-v="' + t + '" title="' + NOMI_TOKEN[t] + '" style="background:' + tema()[t] + '"></button>').join('') +
     '<input type="color" data-k="' + chiave + '" value="' + valoreColore(val) + '" title="Colore personalizzato"></div>';
@@ -5279,7 +5464,7 @@ function fgCampo(i, chiave, val, etichetta, extra = '') {
 function pannelloSlide(s) {
   const tr = s.transizione || {}, c = s.camera || {};
   const fa = s.fondoAnim || {};
-  let h = sezione(studio() === 'sito' ? 'Sfondo della pagina' : nomeT() + ' ' + (cur + 1), riga('Sfondo', campoColore('sfondoSlide', s.sfondo || 'sfondo')) + rigaPalette() + controlliSfondoStatico(s) +
+  let h = sezione(studio() === 'sito' ? 'Sfondo della pagina' : nomeT() + ' ' + (cur + 1), riga(studio() === 'sito' ? 'Colore della pagina' : 'Sfondo', campoColore('sfondoSlide', s.sfondo || 'sfondo')) + rigaPalette() + controlliSfondoStatico(s) +
     (studio() === 'slide' && doc.master && doc.master.elementi.length ? '<label style="display:flex;gap:8px;align-items:center;color:var(--ui-debole);margin:4px 0 8px"><input type="checkbox" data-slm' + (s.senzaMaster ? '' : ' checked') + '> Mostra il master</label>' : '') +
     (studio() === 'movimento' ? riga('Durata s', '<input type="number" data-comp="durata" value="' + (s.durata || 6000) / 1000 + '" step="0.5" min="0.5">') : '') +
     riga('Animato', '<select data-fa="tipo">' + opzioni(SFONDI, fa.tipo || 'nessuno') + '</select>') +
@@ -5559,17 +5744,7 @@ pn.addEventListener('click', e => {
     if (/siC$/.test(mc.dataset.sf || mc.dataset.k)) o.c = 'testo'; else delete o.c;
   });
   const c = e.target.closest('[data-col]');
-  if (c) return cambia(() => {
-    if (c.dataset.col.startsWith('sl.')) impostaSlide(c.dataset.col.slice(3), c.dataset.v);
-    else if (c.dataset.col.startsWith('fs.')) impostaPercorso(fasce()[fasciaSel], c.dataset.col.slice(3), c.dataset.v);
-    else if (c.dataset.col === 'sfondoSlide') slideCorr().sfondo = c.dataset.v;
-    else if (c.dataset.col === 'sfondoFascia') fasce()[fasciaSel].sfondo = c.dataset.v;
-    else if (c.dataset.col === 'pen:c') { pennello.c = c.dataset.v; }
-    else if (c.dataset.col.startsWith('nav:')) { const si = arch().sito; navSito(si); si.nav[c.dataset.col.slice(4)] = c.dataset.v; }
-    else if (c.dataset.col.startsWith('sf_')) elSel().sfumatura = { ...elSel().sfumatura, [c.dataset.col.slice(3)]: c.dataset.v };
-    else if (c.dataset.col.startsWith('tx.')) impostaPercorso(elSel(), c.dataset.col.slice(3), c.dataset.v);
-    else elSel()[c.dataset.col] = c.dataset.v;
-  });
+  if (c) return cambia(() => impostaColore(c.dataset.col, c.dataset.v));
   const lv = e.target.closest('[data-liv]');
   if (lv && lv.dataset.g) {
     const g = lv.dataset.g, s2 = slideCorr(), mem = s2.elementi.filter(x => x.gruppo === g), az = lv.dataset.liv;
@@ -9494,7 +9669,7 @@ function pannelloFascia() {
   const tel = telOn();
   return sezione('Sezione', riga('Nome', '<input data-fa="nome" value="' + esc(f.nome) + '">') +
     riga(tel ? (doc.dispositivo === 'tab' ? 'Altezza tablet' : 'Altezza tel.') : 'Altezza', '<input type="number" data-fa="h" value="' + altF(f, tel) + '" min="80" step="10">') +
-    riga('Sfondo', campoColore('sfondoFascia', f.sfondo || 'pagina', false, true)) +
+    riga('Colore della sezione', campoColore('sfondoFascia', f.sfondo || 'pagina', false, true)) + '<p class="nota">«Come la pagina» = la sezione è trasparente e si vede il colore della pagina (Formato › Sfondo della pagina).</p>' +
     (!f.sfondo || f.sfondo === 'pagina' ? '<p class="nota">Usa lo sfondo della pagina: cambialo da «Sfondo della pagina» (clic su un punto vuoto).</p>' : '') +
     '<details class="fondo-fascia"' + (f.immagine || (f.velo && f.velo.on) || sfondoStatico(f) ? ' open' : '') + '><summary>Immagine, sfumatura, motivo…</summary>' + controlliFondoFascia(f) + '</details>' +
     (arch().sito.editMaster ? riga('Nelle pagine', '<select data-fa="condivisa">' + opzioni({ testa: 'In cima (intestazione, menu)', piede: 'In fondo (piè di pagina)' }, ruoloMaster(f)) + '</select>')
