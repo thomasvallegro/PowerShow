@@ -62,6 +62,8 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.5 qui sopra r
 - **Sito** (azzurro): pagine web animate. Ogni pagina è una tela continua divisa in sezioni con la loro altezza; la larghezza è responsive con vincoli come in Figma (sinistra, centro, destra, allunga, scala) e c'è un'impaginazione separata per il telefono. Gli elementi si animano quando entrano nello schermo e hanno effetti al passaggio del mouse. **File → Scarica il sito (.zip)** prepara le pagine `.html`, la cartella delle risorse e, se indichi il dominio, `sitemap.xml` e `robots.txt`: si carica così com'è sull'hosting.
 - **Movimento** (blu): composizioni animate con una durata ciascuna, da esportare in video MP4 o in HTML a ciclo, o da inserire come gruppo animato in una slide o in una sezione.
 
+**29 dicembre 2026 · la beta entra nello Studio.** Tutto quello che è elencato sotto in «PowerShow Studio beta» (Sito con master, modelli, navbar con logo e immagini, menu ☰, blog, lingue, cookie, anteprima e QR per l'iPhone; Vetro 2 e transizioni col vetro; motion graphic, rigging e disegno nello studio Movimento) ora è anche qui. I progetti salvati nello Studio restano e si aprono come prima; l'anteprima dal vivo sull'iPhone usa la copia dello Studio su Claude.
+
 ### Novità dello studio Slide
 
 - **Master delle slide**: logo, intestazione e numero di pagina messi una volta sola compaiono in tutte le slide (Documento → Master). Nei testi `{n}` è il numero della slide, `{tot}` il totale, `{titolo}` il titolo. Ogni slide può nasconderlo.
@@ -113,7 +115,7 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.5 qui sopra r
 
 ### ▶ [Apri PowerShow Studio beta](https://thomasvallegro.github.io/PowerShow/studio-beta/)
 
-Copia separata per le funzioni grandi in sviluppo: lo Studio in /studio resta invariato fino a dopo le assemblee. La beta salva i progetti nel browser in un archivio suo («powershow-beta»), quindi non tocca quelli dello Studio; i file .json si aprono in tutte e due.
+Copia separata per le funzioni grandi in sviluppo: le novità si provano qui e poi passano nello Studio (l'ultima volta il 29 dicembre 2026). La beta salva i progetti nel browser in un archivio suo («powershow-beta»), quindi non tocca quelli dello Studio; i file .json si aprono in tutte e due.
 
 - **Vetro liquido** (stile Apple «Liquid Glass») su forme e testi, in Slide, Sito e Movimento: Forma → «Vetro», oppure Formato › Stile › Effetti › Vetro liquido, oppure ⌘K. Tinta e sua intensità, sfocatura, rifrazione, saturazione del fondo, bordo di luce, riflesso diagonale, angoli (testi). La rifrazione (il fondo che si deforma verso i bordi, come in una lente) usa un filtro SVG dentro `backdrop-filter`, che funziona in Chrome ed Edge; Safari e Firefox mostrano il vetro sfocato con bordo e riflesso. Con il vetro la tavola si ingrandisce con `zoom` invece di `transform: scale`, perché sotto `scale` Chrome prendeva male lo sfondo dietro al vetro. Il PDF Rapido in Chrome lo disegna.
 - **Sito · web vero**: i link sono `<a href>` veri, che Google segue e che si aprono con ⌘ clic o con il tasto destro. Si mettono sugli elementi (Al clic: pagina, indirizzo, sezione, email, telefono) e dentro i testi con `[parola](destinazione)` o con 🔗 nella barra del testo. I testi diventano titoli `h1`–`h3` (Formato › Testo › Ruolo nella pagina, automatico o a mano). Ci sono anche favicon (emoji o immagine), immagine per le anteprime social (sito e pagina), nome del sito, pagina 404, immagini caricate solo quando servono, e sezioni **in tutte le pagine** (intestazione in cima o piè di pagina in fondo, modificate in un posto solo). La prima sezione può restare **fissa in alto** mentre si scorre.
@@ -183,7 +185,7 @@ Il motore (`<script id="motore">`) è lo stesso codice che finisce dentro ogni p
 
 Per l'esportazione video il file include [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 e [html-to-image](https://github.com/bubkoo/html-to-image) 1.11.13, entrambe con licenza MIT.
 
-PowerShow Studio include anche [KaTeX](https://katex.org) 0.19.1 (licenza MIT) per le formule e una selezione di icone [Lucide](https://lucide.dev) 1.87 (licenza ISC, © Lucide Icons and Contributors).
+PowerShow Studio include anche [KaTeX](https://katex.org) 0.19.1 (licenza MIT) per le formule e una selezione di icone [Lucide](https://lucide.dev) 1.87 (licenza ISC, © Lucide Icons and Contributors). Lo Studio e la beta includono anche [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 di Kazuhiko Arase (licenza MIT) per il QR dell'anteprima su iPhone.
 
 ## Licenza
 
