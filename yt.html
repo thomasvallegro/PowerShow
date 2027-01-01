@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video · PowerShow</title>
+<style>html, body { margin: 0; height: 100%; background: #000; } iframe { display: block; width: 100%; height: 100%; border: 0; }</style>
+</head>
+<body>
+<!-- Ponte per i video di YouTube: YouTube rifiuta il lettore (errore 153) quando la pagina che lo contiene non ha un
+     indirizzo web vero (la finestra di presentazione di PowerShow, un file .html aperto dal disco). Questa pagina ha
+     un indirizzo https e carica il lettore al posto suo. Accetta solo indirizzi di youtube-nocookie.com o youtube.com. -->
+<script>
+  const q = new URLSearchParams(location.search), u = q.get('u') || '';
+  let ok = false;
+  try { const x = new URL(u); ok = x.protocol === 'https:' && /^(www\.)?youtube(-nocookie)?\.com$/.test(x.hostname) && x.pathname.startsWith('/embed/'); } catch (e) { }
+  if (ok) {
+    const f = document.createElement('iframe');
+    f.src = u; f.title = q.get('t') || 'Video di YouTube';
+    f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
+    document.body.append(f);
+  } else document.body.textContent = 'Indirizzo del video non valido';
+</script>
+</body>
+</html>

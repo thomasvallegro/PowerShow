@@ -62,6 +62,8 @@ Versione in sviluppo, separata da quella principale: l'editor v0.5.5 qui sopra r
 - **Sito** (azzurro): pagine web animate. Ogni pagina è una tela continua divisa in sezioni con la loro altezza; la larghezza è responsive con vincoli come in Figma (sinistra, centro, destra, allunga, scala) e c'è un'impaginazione separata per il telefono. Gli elementi si animano quando entrano nello schermo e hanno effetti al passaggio del mouse. **File → Scarica il sito (.zip)** prepara le pagine `.html`, la cartella delle risorse e, se indichi il dominio, `sitemap.xml` e `robots.txt`: si carica così com'è sull'hosting.
 - **Movimento** (blu): composizioni animate con una durata ciascuna, da esportare in video MP4 o in HTML a ciclo, o da inserire come gruppo animato in una slide o in una sezione.
 
+- **YouTube nella finestra di presentazione** (Studio e beta): risolto l'errore 153 «Video player configuration error». La finestra di presentazione ha un indirizzo blob: e YouTube rifiuta il lettore senza un indirizzo web; ora in quei casi (anche un file .html aperto dal disco) il video passa dalla pagina ponte `yt.html` su GitHub Pages. I siti pubblicati su un dominio vero non cambiano.
+
 **29 dicembre 2026 · la beta entra nello Studio.** Tutto quello che è elencato sotto in «PowerShow Studio beta» (Sito con master, modelli, navbar con logo e immagini, menu ☰, blog, lingue, cookie, anteprima e QR per l'iPhone; Vetro 2 e transizioni col vetro; motion graphic, rigging e disegno nello studio Movimento) ora è anche qui. I progetti salvati nello Studio restano e si aprono come prima; l'anteprima dal vivo sull'iPhone usa la copia dello Studio su Claude.
 
 ### Novità dello studio Slide

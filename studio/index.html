@@ -1054,6 +1054,17 @@ const Vetro2 = (() => {
   if (document.body) avvia(); else document.addEventListener('DOMContentLoaded', avvia);
   return { aggiorna, scansiona };
 })();
+/* YouTube rifiuta il lettore (errore 153 «Video player configuration error») quando la pagina non ha un indirizzo web:
+   la finestra di presentazione (indirizzo blob:) o un file .html aperto dal disco non mandano il «Referer».
+   In quei casi il video passa da una pagina ponte su GitHub Pages, che ha un indirizzo https vero. */
+(() => {
+  if (/^https?:$/.test(location.protocol)) return;
+  const PONTE = 'https://thomasvallegro.github.io/PowerShow/yt.html';
+  const gira = () => { for (const f of document.querySelectorAll('iframe[src*="youtube-nocookie.com/embed/"], iframe[src*="youtube.com/embed/"]')) {
+    if (f.dataset.ponte) continue; f.dataset.ponte = '1'; f.src = PONTE + '?u=' + encodeURIComponent(f.src) + '&t=' + encodeURIComponent(f.title || ''); } };
+  if (document.body) gira(); else document.addEventListener('DOMContentLoaded', gira);
+  new MutationObserver(gira).observe(document.documentElement, { childList: true, subtree: true });
+})();
 /* ---- trasformazione delle forme (Magic Move): tracciati e icone cambiano disegno punto per punto,
    le forme passano da un contorno all'altro (cerchio → stella, rombo → freccia…) */
 function curvaEase(t) {   // la stessa curva di EASE, calcolata in JS per le animazioni a fotogrammi
