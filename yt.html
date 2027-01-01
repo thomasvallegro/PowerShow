@@ -21,6 +21,16 @@
     f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
     f.referrerPolicy = 'strict-origin-when-cross-origin';
     document.body.append(f);
+    // con api=1 (video interattivo) la presentazione comanda il video da qui: play, pausa, vai a… e riceve il tempo
+    if (q.get('api') === '1' && parent !== window) {
+      let pl = null;
+      window.onYouTubeIframeAPIReady = () => { pl = new YT.Player(f, { events: { onStateChange: () => stato() } }); };
+      const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.append(sc);
+      const stato = () => { if (!pl || typeof pl.getCurrentTime !== 'function') return; parent.postMessage({ prsw: 'yt-stato', t: pl.getCurrentTime(), s: pl.getPlayerState() }, '*'); };
+      setInterval(stato, 200);
+      addEventListener('message', e => { if (e.source !== parent) return; const m = e.data; if (!m || m.prsw !== 'yt' || !pl) return;
+        if (['playVideo', 'pauseVideo', 'seekTo'].includes(m.f) && typeof pl[m.f] === 'function') pl[m.f](...(Array.isArray(m.a) ? m.a.slice(0, 2) : [])); });
+    }
   } else document.body.textContent = 'Indirizzo del video non valido';
 </script>
 </body>

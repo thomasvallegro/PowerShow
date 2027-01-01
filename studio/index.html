@@ -138,6 +138,11 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .cc-nome em { font-style: normal; font-size: 10px; padding: 1px 5px; border-radius: 5px; background: var(--ui-hover, rgb(127 127 127 / .15)); color: var(--ui-debole); }
 .cc-hex { color: var(--ui-debole); font: 11px ui-monospace, Menlo, monospace; }
 .cc-fr { color: var(--ui-debole); font-size: 10px; }
+.qz-dom { min-width: 0; margin: 8px 0; padding: 8px; border: 1px solid var(--ui-linea); border-radius: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.qz-testa { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .qz-testa b { flex: 1 0 100%; } .qz-testa label { display: flex; gap: 4px; align-items: center; color: var(--ui-debole); } .qz-testa select { flex: 1; min-width: 0; }
+.qz-r > input:not([type]) { flex: 1; min-width: 0; width: auto; } .qz-r button { flex: none; }
+.qz-dom textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.qz-r { display: flex; gap: 6px; align-items: center; } .qz-r input:not([type]) { flex: 1; min-width: 0; }
 .pop-colore { position: fixed; z-index: 9000; width: 292px; max-height: calc(100vh - 16px); overflow: auto; padding: 12px; border: 1px solid var(--ui-linea); border-radius: 14px; background: var(--ui-pannello); color: var(--ui-testo); box-shadow: 0 18px 50px rgb(0 0 0 / .35); font: 12.5px/1.35 var(--ui-font, system-ui); }
 .pc-testa { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
 .pc-anteprima { flex: none; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
@@ -1061,9 +1066,124 @@ const Vetro2 = (() => {
   if (/^https?:$/.test(location.protocol)) return;
   const PONTE = 'https://thomasvallegro.github.io/PowerShow/yt.html';
   const gira = () => { for (const f of document.querySelectorAll('iframe[src*="youtube-nocookie.com/embed/"], iframe[src*="youtube.com/embed/"]')) {
-    if (f.dataset.ponte) continue; f.dataset.ponte = '1'; f.src = PONTE + '?u=' + encodeURIComponent(f.src) + '&t=' + encodeURIComponent(f.title || ''); } };
+    if (f.dataset.ponte) continue; f.dataset.ponte = '1'; f.src = PONTE + '?u=' + encodeURIComponent(f.src) + '&t=' + encodeURIComponent(f.title || '') + (f.closest('[data-quiz]') ? '&api=1' : ''); } };
   if (document.body) gira(); else document.addEventListener('DOMContentLoaded', gira);
   new MutationObserver(gira).observe(document.documentElement, { childList: true, subtree: true });
+})();
+/* ---- Video interattivi: il video si ferma ai punti scelti e mostra una domanda. Risposta giusta: prosegue.
+   Dopo N errori riparte dal punto di stop precedente (o dall'inizio) e la domanda torna alla fine del tratto.
+   Non si può saltare avanti oltre una domanda non superata. A fine video un riepilogo.
+   Funziona con i video da file e con YouTube (API IFrame, anche attraverso la pagina ponte). */
+const QuizVideo = (() => {
+  if (document.getElementById('area')) return null;   // nell'editor no: solo in presentazione e nel sito
+  let api = null;
+  const caricaYT = () => api || (api = new Promise(ok => {
+    if (window.YT && YT.Player) return ok(YT);
+    const prima = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prima) prima(); ok(YT); };
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.append(sc);
+  }));
+  const adattatore = el => {
+    const v = el.querySelector('video');
+    if (v) return { t: () => v.currentTime, play: () => { const r = v.play(); if (r && r.catch) r.catch(() => {}); }, pausa: () => v.pause(), vai: x => { v.currentTime = x; }, fine: cb => v.addEventListener('ended', cb), gioca: () => !v.paused };
+    const f = el.querySelector('iframe');
+    if (!f) return null;
+    let fine = null;
+    if (/\/yt\.html\?/.test(f.src)) {   // via la pagina ponte: comandi e stato per messaggi
+      const st = { t: 0, s: -1 };
+      addEventListener('message', e => { if (e.source !== f.contentWindow) return; const m = e.data; if (!m || m.prsw !== 'yt-stato') return; st.t = +m.t || 0; if (m.s === 0 && st.s !== 0 && fine) fine(); st.s = m.s; });
+      const cmd = (fn, a) => { try { f.contentWindow.postMessage({ prsw: 'yt', f: fn, a: a || [] }, '*'); } catch (e) { } };
+      return { t: () => st.t, play: () => cmd('playVideo'), pausa: () => cmd('pauseVideo'), vai: x => { st.t = x; cmd('seekTo', [x, true]); }, fine: cb => { fine = cb; }, gioca: () => st.s === 1 };
+    }
+    if (!/youtube(-nocookie)?\.com\/embed\//.test(f.src)) return null;
+    let pl = null;
+    caricaYT().then(Y => { pl = new Y.Player(f, { events: { onStateChange: e => { if (e.data === 0 && fine) fine(); } } }); });
+    const ok = () => pl && typeof pl.getCurrentTime === 'function';
+    return { t: () => ok() ? pl.getCurrentTime() : 0, play: () => ok() && pl.playVideo(), pausa: () => ok() && pl.pauseVideo(), vai: x => ok() && pl.seekTo(x, true), fine: cb => { fine = cb; }, gioca: () => ok() && pl.getPlayerState() === 1 };
+  };
+  const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const mmss = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+  let aperti = 0;
+  const avvia = el => {
+    if (el._quiz) return;
+    let cfg; try { cfg = JSON.parse(el.dataset.quiz); } catch (e) { return; }
+    const D = (cfg.d || []).filter(q => q && q.testo && Array.isArray(q.r) && q.r.length > 1).sort((a, b) => a.t - b.t);
+    const A = adattatore(el);
+    if (!D.length || !A) return;
+    el._quiz = true;
+    const N = Math.max(1, +cfg.n || 3), S = D.map(() => ({ ok: false, tent: 0, giri: 0, primo: false }));
+    let ap = -1, tent = 0, scelte = new Set(), bloc = false, finito = false;
+    const box = document.createElement('div'); box.className = 'quiz-vid'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    el.append(box);
+    for (const ev of ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel', 'dblclick']) box.addEventListener(ev, e => e.stopPropagation());
+    const apri = () => { if (box.hidden) { box.hidden = false; aperti++; } };
+    const chiudi = () => { if (!box.hidden) { box.hidden = true; aperti = Math.max(0, aperti - 1); } };
+    const disegna = msg => {
+      const q = D[ap], multi = q.tipo === 'multi';
+      box.innerHTML = '<div class="qv-carta"><div class="qv-testa">Domanda ' + (ap + 1) + ' di ' + D.length + '</div><div class="qv-dom">' + esc(q.testo) + '</div>' +
+        (multi ? '<div class="qv-nota">Scegli tutte le risposte giuste, poi Conferma</div>' : '') +
+        '<div class="qv-risp">' + q.r.map((r, j) => '<button type="button" class="qv-r' + (scelte.has(j) ? ' sc' : '') + '" data-j="' + j + '"' + (bloc ? ' disabled' : '') + '>' + (multi ? '<span class="qv-box">' + (scelte.has(j) ? '✓' : '') + '</span>' : '') + esc(r.testo) + '</button>').join('') + '</div>' +
+        (multi ? '<div class="qv-az"><button type="button" class="qv-ok" data-conferma' + (bloc || !scelte.size ? ' disabled' : '') + '>Conferma</button></div>' : '') +
+        (msg ? '<div class="qv-msg ' + msg[0] + '" role="status">' + esc(msg[1]) + '</div>' : '') + '</div>';
+      const b = box.querySelector('.qv-r:not([disabled])'); if (b && !msg) b.focus({ preventScroll: true });
+    };
+    const mostra = i => { ap = i; tent = 0; scelte = new Set(); bloc = false; A.pausa(); A.vai(D[i].t); disegna(); apri(); };
+    const rispondi = () => {
+      const q = D[ap], giuste = new Set(q.r.map((r, j) => r.giusta ? j : -1).filter(j => j >= 0));
+      const ok = scelte.size === giuste.size && [...scelte].every(j => giuste.has(j));
+      S[ap].tent++; tent++; bloc = true;
+      if (ok) {
+        if (tent === 1 && S[ap].giri === 0) S[ap].primo = true;
+        S[ap].ok = true; disegna(['giusto', 'Giusto!']);
+        setTimeout(() => { chiudi(); ap = -1; A.play(); }, 900);
+      } else if (tent >= N) {
+        S[ap].giri++; disegna(['sbagliato', 'Non è giusta. Rivediamo lo spezzone…']);
+        const da = ap > 0 ? D[ap - 1].t : 0;
+        setTimeout(() => { chiudi(); ap = -1; A.vai(da); A.play(); }, 1600);
+      } else {
+        disegna(['sbagliato', 'Non è giusta. Riprova.']);
+        setTimeout(() => { bloc = false; scelte = new Set(); disegna(['sbagliato', 'Non è giusta. Riprova.']); }, 900);
+      }
+    };
+    box.addEventListener('click', e => {
+      if (ap < 0) { const r = e.target.closest('[data-rif]'); if (r) { if (r.dataset.rif === 'di-nuovo') { S.forEach(x => Object.assign(x, { ok: false, tent: 0, giri: 0, primo: false })); finito = false; chiudi(); A.vai(0); A.play(); } else chiudi(); } return; }
+      if (bloc) return;
+      const b = e.target.closest('.qv-r');
+      if (b) { const j = +b.dataset.j; if (D[ap].tipo === 'multi') { if (scelte.has(j)) scelte.delete(j); else scelte.add(j); disegna(); } else { scelte = new Set([j]); rispondi(); } return; }
+      if (e.target.closest('[data-conferma]') && scelte.size) rispondi();
+    });
+    A.fine(() => {
+      if (finito || S.some(x => !x.ok)) return;
+      finito = true; ap = -1;
+      const primi = S.filter(x => x.primo).length;
+      box.innerHTML = '<div class="qv-carta"><div class="qv-testa">Riepilogo</div><div class="qv-dom">' + primi + ' su ' + D.length + ' al primo tentativo</div><ol class="qv-riep">' +
+        D.map((q, i) => '<li><span>' + esc(q.testo.length > 70 ? q.testo.slice(0, 68) + '…' : q.testo) + '</span><small>' + mmss(q.t) + ' · ' + S[i].tent + (S[i].tent === 1 ? ' tentativo' : ' tentativi') + (S[i].giri ? ' · spezzone rivisto ' + S[i].giri + (S[i].giri === 1 ? ' volta' : ' volte') : '') + '</small></li>').join('') +
+        '</ol><div class="qv-az"><button type="button" class="qv-ok" data-rif="di-nuovo">Ricomincia</button><button type="button" class="qv-r" data-rif="chiudi">Chiudi</button></div></div>';
+      apri();
+    });
+    setInterval(() => {
+      if (ap >= 0) { if (A.gioca()) A.pausa(); return; }
+      const i = S.findIndex(x => !x.ok);
+      if (i >= 0 && A.t() >= D[i].t - .15) mostra(i);   // anche se si è trascinata la barra oltre: si torna alla domanda
+    }, 150);
+  };
+  // con un quiz aperto i tasti non cambiano slide (Invio e spazio servono ai pulsanti del quiz)
+  addEventListener('keydown', e => { if (aperti && [' ', 'Enter', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Backspace'].includes(e.key)) e.stopImmediatePropagation(); }, true);
+  const st = document.createElement('style');
+  st.textContent = '.quiz-vid { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 4%; background: rgb(0 0 0 / .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: inherit; font-family: var(--f-corpo, system-ui); }' +
+    '.quiz-vid[hidden] { display: none; }' +
+    '.qv-carta { width: min(100%, 880px); max-height: 100%; overflow: auto; padding: 4% 5%; border-radius: 24px; background: var(--superficie, #1c1c22); color: var(--testo, #fff); box-shadow: 0 30px 80px rgb(0 0 0 / .45); font-size: clamp(14px, 2.2cqi, 30px); container-type: inline-size; }' +
+    '.quiz-vid { container-type: inline-size; } .qv-testa { color: var(--accento, #f5b400); font-weight: 700; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; }' +
+    '.qv-dom { margin: .35em 0 .7em; font-family: var(--f-titoli, inherit); font-weight: 700; font-size: 1.25em; line-height: 1.2; } .qv-nota { margin: -.4em 0 .6em; opacity: .7; font-size: .7em; }' +
+    '.qv-risp { display: grid; gap: .45em; } .qv-r, .qv-ok { display: flex; align-items: center; gap: .6em; width: 100%; padding: .65em .9em; border: 2px solid color-mix(in srgb, var(--testo, #fff) 18%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--testo, #fff) 6%, transparent); color: inherit; font: inherit; font-size: .9em; text-align: left; cursor: pointer; }' +
+    '.qv-r:hover:not([disabled]), .qv-r:focus-visible { border-color: var(--accento, #f5b400); outline: none; } .qv-r.sc { border-color: var(--accento, #f5b400); background: color-mix(in srgb, var(--accento, #f5b400) 18%, transparent); } .qv-r[disabled] { opacity: .6; cursor: default; }' +
+    '.qv-box { display: inline-grid; place-items: center; flex: none; width: 1.2em; height: 1.2em; border: 2px solid currentColor; border-radius: 5px; font-size: .8em; }' +
+    '.qv-az { display: flex; gap: .5em; margin-top: .7em; } .qv-ok { justify-content: center; width: auto; background: var(--accento, #f5b400); border-color: var(--accento, #f5b400); color: var(--sfondo, #000); font-weight: 700; } .qv-ok[disabled] { opacity: .45; }' +
+    '.qv-msg { margin-top: .7em; padding: .55em .8em; border-radius: 12px; font-weight: 600; font-size: .85em; } .qv-msg.giusto { background: rgb(40 180 90 / .2); color: #5be08a; } .qv-msg.sbagliato { background: rgb(230 70 60 / .18); color: #ff8a80; }' +
+    '.qv-riep { margin: .2em 0 0; padding-left: 1.2em; font-size: .8em; } .qv-riep li { margin: .35em 0; } .qv-riep small { display: block; opacity: .65; }' +
+    '@media (prefers-reduced-transparency: reduce) { .quiz-vid { backdrop-filter: none; background: rgb(0 0 0 / .8); } }';
+  const via = () => { document.head.append(st); setTimeout(() => document.querySelectorAll('[data-quiz]').forEach(avvia), 50); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via();
+  return { avvia };
 })();
 /* ---- trasformazione delle forme (Magic Move): tracciati e icone cambiano disegno punto per punto,
    le forme passano da un contorno all'altro (cerchio → stella, rombo → freccia…) */
@@ -3334,6 +3454,33 @@ function scatolaGruppo(el) {
   const x0 = Math.min(...m.map(e => e.x)), y0 = Math.min(...m.map(e => e.y)), x1 = Math.max(...m.map(e => e.x + e.w)), y1 = Math.max(...m.map(e => e.y + e.h));
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
+// quiz nel video: attivo e con almeno una domanda completa (testo, 2+ risposte, una giusta)
+const quizPronto = el => !!(el.quiz && el.quiz.on && Array.isArray(el.quiz.domande) && el.quiz.domande.some(q => q.testo && q.r && q.r.length > 1 && q.r.some(r => r.giusta)));
+const tempoQuiz = v => { v = String(v || '').trim().replace(',', '.'); const p = v.split(':').map(Number); if (p.some(x => !Number.isFinite(x))) return 0; return Math.max(0, p.reduce((a, x) => a * 60 + x, 0)); };
+const tempoQuizTesto = x => { x = +x || 0; const m = Math.floor(x / 60), s = x - m * 60; return m + ':' + (s < 10 ? '0' : '') + (Math.round(s * 10) / 10); };
+function sezioneQuizVideo(el) {
+  const q = el.quiz || {}, D = Array.isArray(q.domande) ? q.domande : [];
+  let h = '<label style="display:flex;gap:8px;color:var(--ui-debole);margin-bottom:6px"><input type="checkbox" data-k="tx.quiz.on"' + (q.on ? ' checked' : '') + '> Video interattivo: si ferma e fa una domanda</label>';
+  if (!q.on) return sezione('Quiz nel video', h + '<p class="nota">Ai punti che scegli il video si ferma e appare una domanda. Risposta giusta: prosegue. Dopo i tentativi sbagliati rivede lo spezzone dal punto di stop precedente. Non si può saltare avanti oltre una domanda non superata; alla fine un riepilogo.</p>');
+  h += '<div class="quattro"><label>Tentativi<input type="number" data-k="tx.quiz.n" value="' + (+q.n || 3) + '" min="1" max="9"></label></div>';
+  D.forEach((d, i) => {
+    const tipo = d.tipo || 'scelta', R = d.r || [];
+    h += '<div class="qz-dom"><div class="qz-testa"><b>Domanda ' + (i + 1) + '</b><label>a <input data-qz="' + i + ':t" value="' + esc(tempoQuizTesto(d.t)) + '" placeholder="1:30" title="Quando si ferma il video: minuti:secondi" style="width:64px"></label>' +
+      '<select data-qz="' + i + ':tipo">' + opzioni({ scelta: 'Scelta multipla', multi: 'Più risposte giuste', vf: 'Vero / Falso' }, tipo) + '</select><button data-qz-az="via:' + i + '" title="Togli la domanda">✕</button></div>' +
+      '<textarea data-qz="' + i + ':testo" rows="2" placeholder="Testo della domanda">' + esc(d.testo || '') + '</textarea>';
+    if (tipo === 'vf') h += '<label class="qz-r">Giusta: <select data-qz="' + i + ':vf">' + opzioni({ v: 'Vero', f: 'Falso' }, R[1] && R[1].giusta ? 'f' : 'v') + '</select></label>';
+    else {
+      R.forEach((r, j) => { h += '<div class="qz-r"><input type="' + (tipo === 'multi' ? 'checkbox' : 'radio') + '" name="qz' + i + '" data-qz="' + i + ':g:' + j + '"' + (r.giusta ? ' checked' : '') + ' title="Risposta giusta"><input data-qz="' + i + ':r:' + j + '" value="' + esc(r.testo || '') + '" placeholder="Risposta ' + (j + 1) + '"><button data-qz-az="viaR:' + i + ':' + j + '" title="Togli"' + (R.length <= 2 ? ' disabled' : '') + '>✕</button></div>'; });
+      if (R.length < 6) h += '<div class="pulsanti"><button data-qz-az="piuR:' + i + '">+ Risposta</button></div>';
+    }
+    const manca = !d.testo ? 'manca il testo' : !R.some(r => r.giusta) ? 'segna la risposta giusta' : R.some(r => !String(r.testo || '').trim()) ? 'una risposta è vuota' : '';
+    if (manca) h += '<p class="nota qz-avviso" style="color:var(--ui-pericolo,#e0453a)">⚠ ' + manca + '</p>';
+    h += '</div>';
+  });
+  h += '<div class="pulsanti"><button data-qz-az="piu">+ Domanda</button></div>' +
+    '<p class="nota">Il tempo è quello del video (minuti:secondi). Si prova in ▶ Riproduci: nell\'editor il video non parte. ' + (el.tipo === 'incorpora' ? 'Con YouTube serve internet.' : 'Con un video da file funziona anche senza internet.') + '</p>';
+  return sezione('Quiz nel video', h);
+}
 function attrsEl(el) {
   const a = el.anim || {}, o = { id: el.id };
   const sg = a.gruppo && el.gruppo ? scatolaGruppo(el) : null;
@@ -3365,6 +3512,7 @@ function attrsEl(el) {
     o.esce = a.uscita.effetto; o.escePasso = a.uscita.passo; o.esceDur = a.uscita.durata || 600;
   }
   if ((el.tipo === 'video' || el.tipo === 'audio') && el.auto !== false) o.auto = '1';
+  if ((el.tipo === 'video' || el.tipo === 'incorpora') && quizPronto(el)) o.quiz = JSON.stringify({ n: +el.quiz.n || 3, d: el.quiz.domande.filter(q => q.testo && q.r && q.r.length > 1).map(q => ({ t: +q.t || 0, tipo: q.tipo || 'scelta', testo: q.testo, r: q.r.map(r => ({ testo: r.testo || '', giusta: !!r.giusta })) })) });
   if (el.tipo === 'audio' && el.mostra) o.mostra = '1';
   if (el.tipo === 'formula') o.tex = el.tex || '';
   if (el.tipo === 'connettore') { o.collegaDa = el.da; o.collegaA = el.a; }
@@ -3414,7 +3562,7 @@ function htmlMedia(el, src, mini) {
   }
   if (el.tipo === 'audio') return '<span aria-hidden="true">🔊</span><span>' + esc(el.nome || 'Audio') + '</span>' + (src ? '<audio src="' + esc(src) + '" preload="auto"' + (el.loop ? ' loop' : '') + '></audio>' : '');
   if (el.tipo === 'incorpora') {
-    const u = urlIncorpora(el.url);
+    const u0 = urlIncorpora(el.url), u = u0 && quizPronto(el) && /youtube(-nocookie)?\.com\/embed\//.test(u0) ? u0 + '&enablejsapi=1&playsinline=1' : u0;   // col quiz il video si comanda da fuori
     if (!u || mini) return '<div class="ph">🌐 ' + (u ? 'Contenuto incorporato' : 'Incolla un indirizzo nel pannello') + '</div>';
     return '<iframe src="' + esc(u) + '" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin" title="' + esc(el.alt || 'Contenuto incorporato') + '"></iframe>';
   }
@@ -5167,6 +5315,7 @@ function pannelloStile(el) {
       '<label><input type="checkbox" data-k="loop"' + (el.loop ? ' checked' : '') + '> In loop</label><label><input type="checkbox" data-k="controlli"' + (el.controlli ? ' checked' : '') + '> Comandi</label></div>' +
       riga('Adatta', '<select data-k="adatta">' + opzioni({ cover: 'Riempi (ritaglia)', contain: 'Intero' }, el.adatta || 'cover') + '</select>') +
       '<div class="quattro">' + num('raggio', el.raggio || 0, 'Angoli') + '</div><p class="nota">Il video parte quando compare (all\'arrivo della slide o al suo clic) e si ferma quando cambi slide. Alcuni browser bloccano l\'audio automatico finché non clicchi una volta.</p>');
+    if (!el.sfondoVideo) h += sezioneQuizVideo(el);
   } else if (el.tipo === 'audio') {
     const r = el.src && el.src.startsWith('asset:') ? RISORSE.get(el.src.slice(6)) : null;
     h += sezione('Audio', '<p class="nota" style="margin:0 0 8px">' + (r ? 'File: ' + esc(r.nome || '') + ' · ' + kb(r.blob.size) : 'Nessun file') + '</p>' +
@@ -5184,6 +5333,7 @@ function pannelloStile(el) {
     h += sezione('Contenuto incorporato', riga('Indirizzo', '<input data-k="url" value="' + esc(el.url || '') + '" placeholder="https://youtu.be/…">') +
       '<p class="nota">' + (el.url && !urlIncorpora(el.url) ? '⚠ Indirizzo non valido: deve iniziare con https://' : 'Funziona con YouTube, Vimeo, Google Slides e le pagine web che permettono l\'incorporamento. Puoi anche incollare un link di YouTube direttamente sul palco.') + '</p>' +
       '<div class="quattro">' + num('raggio', el.raggio || 0, 'Angoli') + '</div>' + riga('Titolo', '<input data-k="alt" value="' + esc(el.alt || '') + '" placeholder="Descrizione">'));
+    if (/youtube(-nocookie)?\.com\/embed\//.test(urlIncorpora(el.url) || '')) h += sezioneQuizVideo(el);
   } else if (el.tipo === 'grafico') {
     h += sezione('Grafico', '<textarea data-k="dati" rows="6" placeholder="Etichetta: valore">' + esc(el.dati || '') + '</textarea>' +
       '<p class="nota">Una riga per barra: «Etichetta: 42». Puoi aggiungere un\'unità: «Voti: 78%».</p>' +
@@ -5808,6 +5958,25 @@ pn.addEventListener('click', e => {
 });
 pn.addEventListener('input', e => {
   if (e.target.dataset.palette) { e.target.nextElementSibling.style.background = e.target.value; return; }
+  if (e.target.dataset.qz) {   // campi delle domande del quiz nel video: si scrive senza ridisegnare il pannello
+    const el = elSel(); if (!el || !el.quiz) return;
+    const [i, k, j] = e.target.dataset.qz.split(':'), d = el.quiz.domande[+i]; if (!d) return;
+    prepara();
+    const av = e.target.closest('.qz-dom') && e.target.closest('.qz-dom').querySelector('.qz-avviso'); if (av && (k === 'testo' || k === 'r')) av.remove();
+    if (k === 't') d.t = tempoQuiz(e.target.value);
+    else if (k === 'testo') d.testo = e.target.value;
+    else if (k === 'r') d.r[+j].testo = e.target.value;
+    else if (k === 'g') { if (d.tipo === 'multi') d.r[+j].giusta = e.target.checked; else d.r.forEach((r, x) => { r.giusta = x === +j; }); }
+    else if (k === 'vf') { d.r = [{ testo: 'Vero', giusta: e.target.value === 'v' }, { testo: 'Falso', giusta: e.target.value === 'f' }]; }
+    else if (k === 'tipo') {
+      d.tipo = e.target.value;
+      if (d.tipo === 'vf') d.r = [{ testo: 'Vero', giusta: true }, { testo: 'Falso', giusta: false }];
+      else if (d.r.length === 2 && d.r[0].testo === 'Vero' && d.r[1].testo === 'Falso') d.r = [{ testo: '', giusta: true }, { testo: '', giusta: false }, { testo: '', giusta: false }];
+      else if (d.tipo === 'scelta' && d.r.filter(r => r.giusta).length > 1) { let p = false; d.r.forEach(r => { if (r.giusta && !p) p = true; else r.giusta = false; }); }
+    }
+    if (k === 'tipo' || k === 'g' || k === 'vf') disegnaPannello();
+    return;
+  }
   const t = e.target, el = elSel();
   if (t.id && t.id.startsWith('cor')) return;
   if (t.dataset.multi || t.id === 'multiSfalsa' || t.id === 'gfNome' || /^gr(Col|Gap|Largo)$/.test(t.id)) return;
@@ -5817,7 +5986,7 @@ pn.addEventListener('input', e => {
     const v = t.type === 'checkbox' ? t.checked : (t.type === 'number' || t.type === 'range') ? numero(t.value) : t.value;
     if (t.dataset.k.startsWith('fs.')) { impostaPercorso(fasce()[fasciaSel], t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
     else if (t.dataset.k.startsWith('sl.')) { impostaSlide(t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
-    else if (t.dataset.k.startsWith('tx.') && el) { impostaPercorso(el, t.dataset.k.slice(3), v); if (t.dataset.k === 'tx.vetro.on' && t.checked && el.vetro && el.vetro.ver == null && Object.keys(el.vetro).length <= 1) el.vetro.ver = 2; const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
+    else if (t.dataset.k.startsWith('tx.') && el) { impostaPercorso(el, t.dataset.k.slice(3), v); if (t.dataset.k === 'tx.quiz.on' && t.checked && !(el.quiz.domande && el.quiz.domande.length)) { el.quiz.domande = [{ t: 30, tipo: 'scelta', testo: '', r: [{ testo: '', giusta: true }, { testo: '', giusta: false }, { testo: '', giusta: false }] }]; el.quiz.n = el.quiz.n || 3; } if (t.dataset.k === 'tx.vetro.on' && t.checked && el.vetro && el.vetro.ver == null && Object.keys(el.vetro).length <= 1) el.vetro.ver = 2; const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
     else if (t.dataset.k === 'sfondoSlide') slideCorr().sfondo = v;
     else if (t.dataset.k === 'sfondoFascia') fasce()[fasciaSel].sfondo = v;
     else if (t.dataset.k === 'pen:c') pennello.c = v;
@@ -5930,6 +6099,14 @@ pn.addEventListener('click', e => {
       if (az === 'annulla') { const t = fr[c].tratti || []; t.pop(); }
     });
   }
+  const qa = e.target.closest('[data-qz-az]');
+  if (qa) { const el = elSel(); if (!el) return; const [az, i, j] = qa.dataset.qzAz.split(':');
+    return cambia(() => { el.quiz = el.quiz || { on: true }; const D = el.quiz.domande = el.quiz.domande || [];
+      if (az === 'piu') { const ult = D.length ? Math.max(...D.map(d => +d.t || 0)) : 0; D.push({ t: ult + 30, tipo: 'scelta', testo: '', r: [{ testo: '', giusta: true }, { testo: '', giusta: false }, { testo: '', giusta: false }] }); }
+      if (az === 'via') D.splice(+i, 1);
+      if (az === 'piuR') D[+i].r.push({ testo: '', giusta: false });
+      if (az === 'viaR' && D[+i].r.length > 2) { D[+i].r.splice(+j, 1); if (!D[+i].r.some(r => r.giusta)) D[+i].r[0].giusta = true; }
+      D.sort((a, b) => (+a.t || 0) - (+b.t || 0)); }); }
   const vp = e.target.closest('[data-vetropreset]');
   if (vp) { const P = PRESET_VETRO[vp.dataset.vetropreset], els = elsSel().filter(conVetro); if (P && els.length) { const { nome, ...x } = P; cambia(() => els.forEach(q => { q.vetro = { ...q.vetro, ...x, ver: 2 }; })); avviso('Vetro «' + nome + '»'); } return; }
   const va = e.target.closest('[data-voce-az]');
@@ -5951,6 +6128,7 @@ pn.addEventListener('change', e => {
   }
   if (e.target.dataset.palette) return cambiaPalette(e.target.dataset.palette, e.target.value);
   if (e.target.hasAttribute('data-navpreset')) { if (e.target.value) applicaStileMenu(e.target.value); return; }
+  if (e.target.dataset.qz) { chiudi(); return; }   // campi del quiz: niente ridisegno (il campo dopo perderebbe il clic)
   if (e.target.dataset.siimg && e.target.files && e.target.files[0]) return impostaImmagineSito(e.target.dataset.siimg, e.target.files[0]);
   if (e.target.dataset.seqimg != null && e.target.files && e.target.files.length) return sequenzaDaImmagini(e.target.files);
   if (e.target.dataset.seqvid != null && e.target.files && e.target.files[0]) return sequenzaDaVideo(e.target.files[0]);
