@@ -3652,7 +3652,7 @@ function htmlMedia(el, src, mini) {
   if (el.tipo === 'pdf') {
     // sotto: copertina (se c'è) e nome, visibili nel PDF esportato e nelle miniature; sopra: il PDF sfogliabile
     const ph = '<div class="pdf-ph"' + (el.copertina ? ' style="background-image:url(&quot;' + esc(srcDi(el.copertina) || el.copertina) + '&quot;)"' : '') + '>' + (el.copertina ? '' : '<span aria-hidden="true">📄</span><span>' + esc(el.nome || 'PDF') + '</span>' + (src ? '' : '<small>Scegli un PDF nel pannello</small>')) + '</div>';
-    if (!src || mini) return ph;
+    if (!src || mini || (genera.perPdf && el.copertina)) return ph;   // nel PDF esportato: la pagina come immagine, non il visore
     return ph + '<iframe data-pdf="' + esc(src) + '" data-pagina="' + (+el.pagina || 1) + '" title="' + esc(el.nome || 'Documento PDF') + '"></iframe>';
   }
   if (el.tipo === 'grafico') return htmlGrafico(el);
@@ -7447,10 +7447,11 @@ async function pdfSchermo(opz) {
   video.muted = true; video.playsInline = true; video.srcObject = flusso;
   const foglio = $('#esportaPdf'), titolo = document.title;
   let fr = null;
+  const ripristina = await copertinePdf(scala);
   try {
     await video.play();
-    genera.noTempo = true;
-    try { presenta(false, true); } finally { genera.noTempo = false; }
+    genera.noTempo = true; genera.perPdf = true;
+    try { presenta(false, true); } finally { genera.noTempo = false; genera.perPdf = false; }
     foglio.hidden = true;
     $('#presenta').classList.add('in-cattura');
     fr = $('#schermo');
@@ -7505,6 +7506,7 @@ async function pdfSchermo(opz) {
     }
     return creaPdf(pagine, doc.titolo || 'PowerShow');
   } finally {
+    ripristina();
     flusso.getTracks().forEach(x => x.stop());
     video.srcObject = null;
     document.title = titolo;
@@ -7512,6 +7514,31 @@ async function pdfSchermo(opz) {
     if (!$('#presenta').hidden) esciPresentazione();
     foglio.hidden = false;
   }
+}
+// PDF esportato: il visore PDF dal vivo, fotografato, esce spostato (pagina fuori centro, barra del visore).
+// Al suo posto la pagina scelta del documento disegnata con PDF.js, come immagine dritta e centrata nel riquadro.
+const PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+let pdfjsP = null;
+const pdfjs = () => pdfjsP || (pdfjsP = import((window.PRSW_PDFJS || PDFJS_URL) + 'pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = (window.PRSW_PDFJS || PDFJS_URL) + 'pdf.worker.min.mjs'; return m; }).catch(e => { pdfjsP = null; throw e; }));
+async function copertinePdf(scala) {
+  const fatti = [];
+  for (const s of doc.slide) for (const el of s.elementi || []) {
+    if (el.tipo !== 'pdf' || !el.src || el.copertina) continue;
+    try {
+      const r = el.src.startsWith('asset:') ? RISORSE.get(el.src.slice(6)) : null;
+      const buf = r && r.blob ? await r.blob.arrayBuffer() : await (await fetch(srcDi(el.src) || el.src)).arrayBuffer();
+      const lib = await pdfjs(), pdf = await lib.getDocument({ data: new Uint8Array(buf) }).promise;
+      const pag = await pdf.getPage(Math.min(pdf.numPages, Math.max(1, +el.pagina || 1)));
+      const v0 = pag.getViewport({ scale: 1 }), v = pag.getViewport({ scale: Math.min(el.w * scala / v0.width, el.h * scala / v0.height) });
+      const c = document.createElement('canvas'); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      await pag.render({ canvasContext: x, viewport: v }).promise;
+      fatti.push([el, c.toDataURL('image/jpeg', .9)]);
+      pdf.destroy();
+    } catch (e) { console.warn('PowerShow: pagina del PDF non disegnata, resta il visore', e); }
+  }
+  for (const [el, u] of fatti) el.copertina = u;
+  return () => { for (const [el] of fatti) delete el.copertina; };
 }
 // dopo la slide con un video interattivo: una pagina per ogni domanda, con le risposte giuste segnate
 async function pagineQuiz(w, cattura, aspetta) {
@@ -7553,9 +7580,10 @@ async function pdfFotogrammi(opz) {
   const { perPasso, scala, avanzamento, annullato } = opz;
   const dati = await datiRisorse();
   const H = libreria('libHtmlToImage', 'htmlToImage');
-  genera.noTempo = true;
+  const ripristina = await copertinePdf(scala);
+  genera.noTempo = true; genera.perPdf = true;
   let html;
-  try { html = documento(dati).replace('<head>', '<head>\n<script>' + OROLOGIO_FINTO + '<\/script>'); } finally { genera.noTempo = false; }
+  try { html = documento(dati).replace('<head>', '<head>\n<script>' + OROLOGIO_FINTO + '<\/script>'); } finally { genera.noTempo = false; genera.perPdf = false; ripristina(); }
   const fr = document.createElement('iframe');
   fr.setAttribute('aria-hidden', 'true');
   fr.style.cssText = 'position:fixed;left:-40000px;top:0;border:0;width:' + LW() + 'px;height:' + LH() + 'px';
