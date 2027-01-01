@@ -138,6 +138,14 @@ input[type=checkbox] { accent-color: var(--ui-accento); }
 .cc-nome em { font-style: normal; font-size: 10px; padding: 1px 5px; border-radius: 5px; background: var(--ui-hover, rgb(127 127 127 / .15)); color: var(--ui-debole); }
 .cc-hex { color: var(--ui-debole); font: 11px ui-monospace, Menlo, monospace; }
 .cc-fr { color: var(--ui-debole); font-size: 10px; }
+.qz-prova { margin: 8px 0; border-radius: 10px; overflow: hidden; background: linear-gradient(135deg, #3a6186, #89253e); height: 150px; font-family: var(--qv-font); }
+.qz-prova-velo { height: 100%; box-sizing: border-box; display: grid; padding: 10px; background: var(--qv-velo); backdrop-filter: blur(calc(var(--qv-sfoc) / 2)); place-items: center; }
+.qz-prova-velo.pos-basso { place-items: end center; } .qz-prova-velo.pos-alto { place-items: start center; } .qz-prova-velo.pos-sinistra { place-items: center start; } .qz-prova-velo.pos-destra { place-items: center end; }
+.qz-prova-carta { width: 70%; display: grid; gap: 3px; padding: 8px 10px; border-radius: calc(var(--qv-r) / 2.5); border: var(--qv-bordo); background: var(--qv-carta); color: var(--qv-testo); box-shadow: var(--qv-ombra); backdrop-filter: var(--qv-bf); font-size: calc(10px * var(--qv-dim)); }
+.qz-prova-velo.pos-basso .qz-prova-carta { width: 92%; } .qz-prova-velo.pos-sinistra .qz-prova-carta, .qz-prova-velo.pos-destra .qz-prova-carta { width: 48%; }
+.qz-prova-carta small { color: var(--qv-acc); font-weight: 700; font-size: .75em; } .qz-prova-carta b { font-size: 1.15em; }
+.qz-prova-carta span { padding: 2px 6px; border-radius: calc(var(--qv-r) / 4); border: 1px solid color-mix(in srgb, var(--qv-testo) 20%, transparent); }
+.qz-prova-carta span.sc { border-color: var(--qv-acc); background: color-mix(in srgb, var(--qv-acc) 20%, transparent); } .qz-prova-carta em { font-style: normal; font-weight: 700; color: var(--qv-ok); }
 .qz-dom { min-width: 0; margin: 8px 0; padding: 8px; border: 1px solid var(--ui-linea); border-radius: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .qz-testa { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .qz-testa b { flex: 1 0 100%; } .qz-testa label { display: flex; gap: 4px; align-items: center; color: var(--ui-debole); } .qz-testa select { flex: 1; min-width: 0; }
 .qz-r > input:not([type]) { flex: 1; min-width: 0; width: auto; } .qz-r button { flex: none; }
@@ -1112,14 +1120,16 @@ const QuizVideo = (() => {
     el._quiz = true;
     const N = Math.max(1, +cfg.n || 3), S = D.map(() => ({ ok: false, tent: 0, giri: 0, primo: false }));
     let ap = -1, tent = 0, scelte = new Set(), bloc = false, finito = false;
-    const box = document.createElement('div'); box.className = 'quiz-vid'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const box = document.createElement('div'); box.className = 'quiz-vid pos-' + String((cfg.s && cfg.s.pos) || 'centro').replace(/[^a-z]/g, ''); box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    if (cfg.s && cfg.s.v) for (const [k, v] of Object.entries(cfg.s.v)) if (/^--qv-[a-z]+$/.test(k)) box.style.setProperty(k, String(v));
     el.append(box);
     for (const ev of ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'wheel', 'dblclick']) box.addEventListener(ev, e => e.stopPropagation());
     const apri = () => { if (box.hidden) { box.hidden = false; aperti++; } };
     const chiudi = () => { if (!box.hidden) { box.hidden = true; aperti = Math.max(0, aperti - 1); } };
     const disegna = msg => {
       const q = D[ap], multi = q.tipo === 'multi';
-      box.innerHTML = '<div class="qv-carta"><div class="qv-testa">Domanda ' + (ap + 1) + ' di ' + D.length + '</div><div class="qv-dom">' + esc(q.testo) + '</div>' +
+      const qui = D.filter(x => Math.abs(x.t - q.t) < .05), nQui = qui.indexOf(q) + 1;
+      box.innerHTML = '<div class="qv-carta"><div class="qv-testa">Domanda ' + (ap + 1) + ' di ' + D.length + (qui.length > 1 ? ' · ' + nQui + ' di ' + qui.length + ' in questo punto' : '') + '</div><div class="qv-dom">' + esc(q.testo) + '</div>' +
         (multi ? '<div class="qv-nota">Scegli tutte le risposte giuste, poi Conferma</div>' : '') +
         '<div class="qv-risp">' + q.r.map((r, j) => '<button type="button" class="qv-r' + (scelte.has(j) ? ' sc' : '') + '" data-j="' + j + '"' + (bloc ? ' disabled' : '') + '>' + (multi ? '<span class="qv-box">' + (scelte.has(j) ? '✓' : '') + '</span>' : '') + esc(r.testo) + '</button>').join('') + '</div>' +
         (multi ? '<div class="qv-az"><button type="button" class="qv-ok" data-conferma' + (bloc || !scelte.size ? ' disabled' : '') + '>Conferma</button></div>' : '') +
@@ -1137,7 +1147,7 @@ const QuizVideo = (() => {
         setTimeout(() => { chiudi(); ap = -1; A.play(); }, 900);
       } else if (tent >= N) {
         S[ap].giri++; disegna(['sbagliato', 'Non è giusta. Rivediamo lo spezzone…']);
-        const da = ap > 0 ? D[ap - 1].t : 0;
+        let da = 0; for (let x = ap - 1; x >= 0; x--) if (D[x].t < D[ap].t - .05) { da = D[x].t; break; }   // con più domande nello stesso momento: il punto di stop prima di questo
         setTimeout(() => { chiudi(); ap = -1; A.vai(da); A.play(); }, 1600);
       } else {
         disegna(['sbagliato', 'Non è giusta. Riprova.']);
@@ -1169,16 +1179,19 @@ const QuizVideo = (() => {
   // con un quiz aperto i tasti non cambiano slide (Invio e spazio servono ai pulsanti del quiz)
   addEventListener('keydown', e => { if (aperti && [' ', 'Enter', 'ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Backspace'].includes(e.key)) e.stopImmediatePropagation(); }, true);
   const st = document.createElement('style');
-  st.textContent = '.quiz-vid { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 4%; background: rgb(0 0 0 / .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: inherit; font-family: var(--f-corpo, system-ui); }' +
-    '.quiz-vid[hidden] { display: none; }' +
-    '.qv-carta { width: min(100%, 880px); max-height: 100%; overflow: auto; padding: 4% 5%; border-radius: 24px; background: var(--superficie, #1c1c22); color: var(--testo, #fff); box-shadow: 0 30px 80px rgb(0 0 0 / .45); font-size: clamp(14px, 2.2cqi, 30px); container-type: inline-size; }' +
-    '.quiz-vid { container-type: inline-size; } .qv-testa { color: var(--accento, #f5b400); font-weight: 700; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; }' +
-    '.qv-dom { margin: .35em 0 .7em; font-family: var(--f-titoli, inherit); font-weight: 700; font-size: 1.25em; line-height: 1.2; } .qv-nota { margin: -.4em 0 .6em; opacity: .7; font-size: .7em; }' +
-    '.qv-risp { display: grid; gap: .45em; } .qv-r, .qv-ok { display: flex; align-items: center; gap: .6em; width: 100%; padding: .65em .9em; border: 2px solid color-mix(in srgb, var(--testo, #fff) 18%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--testo, #fff) 6%, transparent); color: inherit; font: inherit; font-size: .9em; text-align: left; cursor: pointer; }' +
-    '.qv-r:hover:not([disabled]), .qv-r:focus-visible { border-color: var(--accento, #f5b400); outline: none; } .qv-r.sc { border-color: var(--accento, #f5b400); background: color-mix(in srgb, var(--accento, #f5b400) 18%, transparent); } .qv-r[disabled] { opacity: .6; cursor: default; }' +
+  st.textContent = '.quiz-vid { --qv-carta: var(--superficie, #1c1c22); --qv-testo: var(--testo, #fff); --qv-acc: var(--accento, #f5b400); --qv-ok: #2fbf71; --qv-ko: #e5484d; --qv-r: 24px; --qv-bordo: none; --qv-ombra: 0 30px 80px rgb(0 0 0 / .45); --qv-velo: rgb(0 0 0 / .55); --qv-sfoc: 6px; --qv-font: var(--f-corpo, system-ui); --qv-dim: 1; --qv-bf: none;' +
+    ' position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 4%; background: var(--qv-velo); backdrop-filter: blur(var(--qv-sfoc)); -webkit-backdrop-filter: blur(var(--qv-sfoc)); border-radius: inherit; font-family: var(--qv-font); container-type: inline-size; }' +
+    '.quiz-vid[hidden] { display: none; } .quiz-vid.pos-basso { place-items: end center; } .quiz-vid.pos-alto { place-items: start center; } .quiz-vid.pos-sinistra { place-items: center start; } .quiz-vid.pos-destra { place-items: center end; }' +
+    '.qv-carta { width: min(100%, 880px); box-sizing: border-box; max-height: 100%; overflow: auto; padding: 4% 5%; border-radius: var(--qv-r); border: var(--qv-bordo); background: var(--qv-carta); color: var(--qv-testo); box-shadow: var(--qv-ombra); backdrop-filter: var(--qv-bf); -webkit-backdrop-filter: var(--qv-bf); font-size: calc(clamp(14px, 2.2cqi, 30px) * var(--qv-dim)); }' +
+    '.quiz-vid.pos-basso .qv-carta { width: min(100%, 1200px); padding: 2.2% 3%; } .quiz-vid.pos-sinistra .qv-carta, .quiz-vid.pos-destra .qv-carta { width: 46%; }' +
+    '.qv-testa { color: var(--qv-acc); font-weight: 700; font-size: .7em; letter-spacing: .06em; text-transform: uppercase; }' +
+    '.qv-dom { margin: .35em 0 .7em; font-weight: 700; font-size: 1.25em; line-height: 1.2; } .qv-nota { margin: -.4em 0 .6em; opacity: .7; font-size: .7em; }' +
+    '.qv-risp { display: grid; gap: .45em; } .quiz-vid.pos-basso .qv-risp { grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); }' +
+    '.qv-r, .qv-ok { display: flex; align-items: center; gap: .6em; width: 100%; padding: .65em .9em; border: 2px solid color-mix(in srgb, var(--qv-testo) 18%, transparent); border-radius: calc(var(--qv-r) * .55); background: color-mix(in srgb, var(--qv-testo) 6%, transparent); color: inherit; font: inherit; font-size: .9em; text-align: left; cursor: pointer; }' +
+    '.qv-r:hover:not([disabled]), .qv-r:focus-visible { border-color: var(--qv-acc); outline: none; } .qv-r.sc { border-color: var(--qv-acc); background: color-mix(in srgb, var(--qv-acc) 18%, transparent); } .qv-r[disabled] { opacity: .6; cursor: default; }' +
     '.qv-box { display: inline-grid; place-items: center; flex: none; width: 1.2em; height: 1.2em; border: 2px solid currentColor; border-radius: 5px; font-size: .8em; }' +
-    '.qv-az { display: flex; gap: .5em; margin-top: .7em; } .qv-ok { justify-content: center; width: auto; background: var(--accento, #f5b400); border-color: var(--accento, #f5b400); color: var(--sfondo, #000); font-weight: 700; } .qv-ok[disabled] { opacity: .45; }' +
-    '.qv-msg { margin-top: .7em; padding: .55em .8em; border-radius: 12px; font-weight: 600; font-size: .85em; } .qv-msg.giusto { background: rgb(40 180 90 / .2); color: #5be08a; } .qv-msg.sbagliato { background: rgb(230 70 60 / .18); color: #ff8a80; }' +
+    '.qv-az { display: flex; gap: .5em; margin-top: .7em; } .qv-ok { justify-content: center; width: auto; background: var(--qv-acc); border-color: var(--qv-acc); color: var(--qv-carta); font-weight: 700; } .qv-ok[disabled] { opacity: .45; }' +
+    '.qv-msg { margin-top: .7em; padding: .55em .8em; border-radius: calc(var(--qv-r) * .5); font-weight: 600; font-size: .85em; } .qv-msg.giusto { background: color-mix(in srgb, var(--qv-ok) 20%, transparent); color: var(--qv-ok); } .qv-msg.sbagliato { background: color-mix(in srgb, var(--qv-ko) 18%, transparent); color: var(--qv-ko); }' +
     '.qv-riep { margin: .2em 0 0; padding-left: 1.2em; font-size: .8em; } .qv-riep li { margin: .35em 0; } .qv-riep small { display: block; opacity: .65; }' +
     '@media (prefers-reduced-transparency: reduce) { .quiz-vid { backdrop-filter: none; background: rgb(0 0 0 / .8); } }';
   const via = () => { document.head.append(st); setTimeout(() => document.querySelectorAll('[data-quiz]').forEach(avvia), 50); };
@@ -3458,6 +3471,52 @@ function scatolaGruppo(el) {
 const quizPronto = el => !!(el.quiz && el.quiz.on && Array.isArray(el.quiz.domande) && el.quiz.domande.some(q => q.testo && q.r && q.r.length > 1 && q.r.some(r => r.giusta)));
 const tempoQuiz = v => { v = String(v || '').trim().replace(',', '.'); const p = v.split(':').map(Number); if (p.some(x => !Number.isFinite(x))) return 0; return Math.max(0, p.reduce((a, x) => a * 60 + x, 0)); };
 const tempoQuizTesto = x => { x = +x || 0; const m = Math.floor(x / 60), s = x - m * 60; return m + ':' + (s < 10 ? '0' : '') + (Math.round(s * 10) / 10); };
+// stile del pannello dei quiz: stile pronto + regolazioni del progetto (Documento) + eventuale stile proprio del video
+const PRESET_QUIZ = {
+  tema: { nome: 'Tema', carta: 'superficie', testo: 'testo', accento: 'accento', giusto: '#2fbf71', sbagliato: '#e5484d', raggio: 24, bordoW: 0, bordoC: 'testo', ombra: 'forte', velo: 55, sfoc: 6, font: 'corpo', dim: 100, pos: 'centro', vetro: false },
+  chiaro: { nome: 'Chiaro', carta: '#ffffff', testo: '#16161c', accento: 'accento', giusto: '#1f9d55', sbagliato: '#d93b3b', raggio: 20, bordoW: 0, bordoC: '#16161c', ombra: 'leggera', velo: 35, sfoc: 4, font: 'corpo', dim: 100, pos: 'centro', vetro: false },
+  scuro: { nome: 'Scuro', carta: '#121216', testo: '#ffffff', accento: 'accento', giusto: '#35d07f', sbagliato: '#ff6b6b', raggio: 22, bordoW: 1, bordoC: '#ffffff@15', ombra: 'forte', velo: 60, sfoc: 8, font: 'corpo', dim: 100, pos: 'centro', vetro: false },
+  vetro: { nome: 'Vetro', carta: '#ffffff@14', testo: '#ffffff', accento: 'accento', giusto: '#4ce08f', sbagliato: '#ff7a7a', raggio: 30, bordoW: 1, bordoC: '#ffffff@40', ombra: 'forte', velo: 18, sfoc: 0, font: 'corpo', dim: 100, pos: 'centro', vetro: true },
+  lavagna: { nome: 'Lavagna', carta: '#1f3a2e', testo: '#f2f0e6', accento: '#f5d76e', giusto: '#9be37a', sbagliato: '#ff9a8a', raggio: 8, bordoW: 10, bordoC: '#7a5230', ombra: 'forte', velo: 45, sfoc: 3, font: 'titoli', dim: 105, pos: 'centro', vetro: false },
+  sottotitolo: { nome: 'In basso, come un sottotitolo', carta: '#000000@78', testo: '#ffffff', accento: 'accento', giusto: '#35d07f', sbagliato: '#ff6b6b', raggio: 16, bordoW: 0, bordoC: '#ffffff', ombra: 'nessuna', velo: 0, sfoc: 0, font: 'corpo', dim: 90, pos: 'basso', vetro: false },
+};
+const CHIAVI_QUIZ = ['carta', 'testo', 'accento', 'giusto', 'sbagliato', 'raggio', 'bordoW', 'bordoC', 'ombra', 'velo', 'sfoc', 'font', 'dim', 'pos', 'vetro'];
+function stileQuiz(el) {
+  const d = doc.quizStile || {}, base = PRESET_QUIZ[d.preset] || PRESET_QUIZ.tema, r = { ...base };
+  for (const k of CHIAVI_QUIZ) if (d[k] != null) r[k] = d[k];
+  const e = el && el.quiz && el.quiz.stileProprio ? el.quiz.stile || {} : null;
+  if (e) { if (PRESET_QUIZ[e.preset]) Object.assign(r, PRESET_QUIZ[e.preset]); for (const k of CHIAVI_QUIZ) if (e[k] != null) r[k] = e[k]; }
+  return r;
+}
+function varsQuiz(st) {   // variabili CSS che il motore mette sul pannello del quiz
+  const OM = { nessuna: 'none', leggera: '0 8px 24px rgb(0 0 0 / .18)', forte: '0 30px 80px rgb(0 0 0 / .45)' };
+  const ff = st.font === 'titoli' ? 'var(--f-titoli, inherit)' : !st.font || st.font === 'corpo' ? 'var(--f-corpo, system-ui)' : st.font;
+  return { '--qv-carta': colore(st.carta), '--qv-testo': colore(st.testo), '--qv-acc': colore(st.accento), '--qv-ok': colore(st.giusto), '--qv-ko': colore(st.sbagliato),
+    '--qv-r': (+st.raggio || 0) + 'px', '--qv-bordo': (+st.bordoW > 0 ? (+st.bordoW) + 'px solid ' + colore(st.bordoC) : 'none'), '--qv-ombra': OM[st.ombra] || OM.forte,
+    '--qv-velo': 'rgb(0 0 0 / ' + Math.max(0, Math.min(100, +st.velo || 0)) / 100 + ')', '--qv-sfoc': Math.max(0, +st.sfoc || 0) + 'px', '--qv-font': ff, '--qv-dim': Math.max(50, Math.min(200, +st.dim || 100)) / 100,
+    '--qv-bf': st.vetro ? 'blur(18px) saturate(1.7) brightness(1.05)' : 'none' };
+}
+function controlliStileQuiz(pre, st, sorg) {
+  const font = { corpo: 'Del testo (tema)', titoli: 'Dei titoli (tema)', ...scelteFont() };
+  const num = (k, et, min, max, u) => '<label>' + et + '<input type="number" data-' + pre + '="' + k + '" value="' + (st[k] ?? '') + '" min="' + min + '" max="' + max + '">' + '</label>';
+  const v = varsQuiz(st), prova = Object.entries(v).map(([k, x]) => k + ':' + x).join(';');
+  return riga('Stile pronto', '<select data-' + pre + '="preset">' + '<option value="">Scegli…</option>' + Object.entries(PRESET_QUIZ).map(([k, x]) => '<option value="' + k + '"' + ((sorg || {}).preset === k ? ' selected' : '') + '>' + esc(x.nome) + '</option>').join('') + '</select>') +
+    '<div class="qz-prova" style="' + esc(prova) + '"><div class="qz-prova-velo pos-' + esc(st.pos || 'centro') + '"><div class="qz-prova-carta"><small>DOMANDA 1 DI 3</small><b>Di cosa parla il video?</b><span>Risposta</span><span class="sc">Risposta scelta</span><em class="ok">Giusto!</em></div></div></div>' +
+    riga('Posizione', '<select data-' + pre + '="pos">' + opzioni({ centro: 'Al centro', basso: 'In basso (sottotitolo)', alto: 'In alto', sinistra: 'A sinistra', destra: 'A destra' }, st.pos || 'centro') + '</select>') +
+    riga('Sfondo carta', campoColore(pre + ':carta', st.carta)) + riga('Testo', campoColore(pre + ':testo', st.testo)) + riga('Accento', campoColore(pre + ':accento', st.accento)) +
+    riga('Giusto', campoColore(pre + ':giusto', st.giusto)) + riga('Sbagliato', campoColore(pre + ':sbagliato', st.sbagliato)) +
+    '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:4px 0"><input type="checkbox" data-' + pre + '="vetro"' + (st.vetro ? ' checked' : '') + '> Carta di vetro (sfoca il video dietro)</label>' +
+    '<div class="quattro">' + num('raggio', 'Angoli px', 0, 80) + num('bordoW', 'Bordo px', 0, 20) + num('velo', 'Velo %', 0, 100) + num('sfoc', 'Sfocatura px', 0, 30) + '</div>' +
+    (+st.bordoW > 0 ? riga('Colore bordo', campoColore(pre + ':bordoC', st.bordoC)) : '') +
+    riga('Ombra', '<select data-' + pre + '="ombra">' + opzioni({ nessuna: 'Nessuna', leggera: 'Leggera', forte: 'Forte' }, st.ombra || 'forte') + '</select>') +
+    riga('Carattere', '<select data-' + pre + '="font">' + opzioni(font, font[st.font] ? st.font : 'corpo') + '</select>') +
+    '<div class="quattro">' + num('dim', 'Grandezza %', 50, 200) + '</div>' +
+    '<p class="nota">Con i colori del tema (pallini) il quiz cambia quando cambi tema. «Velo» scurisce il video dietro il quiz.</p>';
+}
+function sezioneStileQuizDoc() {
+  const d = doc.quizStile || {};
+  return sezione('Stile dei quiz nei video', '<p class="nota" style="margin-top:0">Vale per tutti i quiz del progetto; un video può avere il suo stile (nel suo pannello, Quiz nel video).</p>' + controlliStileQuiz('qs', stileQuiz(null), d));
+}
 function sezioneQuizVideo(el) {
   const q = el.quiz || {}, D = Array.isArray(q.domande) ? q.domande : [];
   let h = '<label style="display:flex;gap:8px;color:var(--ui-debole);margin-bottom:6px"><input type="checkbox" data-k="tx.quiz.on"' + (q.on ? ' checked' : '') + '> Video interattivo: si ferma e fa una domanda</label>';
@@ -3466,7 +3525,8 @@ function sezioneQuizVideo(el) {
   D.forEach((d, i) => {
     const tipo = d.tipo || 'scelta', R = d.r || [];
     h += '<div class="qz-dom"><div class="qz-testa"><b>Domanda ' + (i + 1) + '</b><label>a <input data-qz="' + i + ':t" value="' + esc(tempoQuizTesto(d.t)) + '" placeholder="1:30" title="Quando si ferma il video: minuti:secondi" style="width:64px"></label>' +
-      '<select data-qz="' + i + ':tipo">' + opzioni({ scelta: 'Scelta multipla', multi: 'Più risposte giuste', vf: 'Vero / Falso' }, tipo) + '</select><button data-qz-az="via:' + i + '" title="Togli la domanda">✕</button></div>' +
+      '<select data-qz="' + i + ':tipo">' + opzioni({ scelta: 'Scelta multipla', multi: 'Più risposte giuste', vf: 'Vero / Falso' }, tipo) + '</select><button data-qz-az="qui:' + i + '" title="Un\'altra domanda nello stesso momento">+ qui</button><button data-qz-az="via:' + i + '" title="Togli la domanda">✕</button></div>' +
+      (D.filter(x => Math.abs((+x.t || 0) - (+d.t || 0)) < .05).length > 1 ? '<p class="nota" style="margin:0">Stesso momento di altre domande: escono una dopo l\'altra, in questo ordine.</p>' : '') +
       '<textarea data-qz="' + i + ':testo" rows="2" placeholder="Testo della domanda">' + esc(d.testo || '') + '</textarea>';
     if (tipo === 'vf') h += '<label class="qz-r">Giusta: <select data-qz="' + i + ':vf">' + opzioni({ v: 'Vero', f: 'Falso' }, R[1] && R[1].giusta ? 'f' : 'v') + '</select></label>';
     else {
@@ -3478,7 +3538,9 @@ function sezioneQuizVideo(el) {
     h += '</div>';
   });
   h += '<div class="pulsanti"><button data-qz-az="piu">+ Domanda</button></div>' +
-    '<p class="nota">Il tempo è quello del video (minuti:secondi). Si prova in ▶ Riproduci: nell\'editor il video non parte. ' + (el.tipo === 'incorpora' ? 'Con YouTube serve internet.' : 'Con un video da file funziona anche senza internet.') + '</p>';
+    '<label style="display:flex;gap:8px;color:var(--ui-debole);margin:10px 0 4px"><input type="checkbox" data-k="tx.quiz.stileProprio"' + (q.stileProprio ? ' checked' : '') + '> Stile proprio per questo video</label>' +
+    (q.stileProprio ? controlliStileQuiz('qse', stileQuiz(el), q.stile || {}) : '<p class="nota">Usa lo stile del progetto (Documento › Stile dei quiz nei video).</p>') +
+    '<p class="nota">Il tempo è quello del video (minuti:secondi); più domande con lo stesso tempo escono di fila («+ qui»). Si prova in ▶ Riproduci: nell\'editor il video non parte. ' + (el.tipo === 'incorpora' ? 'Con YouTube serve internet.' : 'Con un video da file funziona anche senza internet.') + '</p>';
   return sezione('Quiz nel video', h);
 }
 function attrsEl(el) {
@@ -3512,7 +3574,7 @@ function attrsEl(el) {
     o.esce = a.uscita.effetto; o.escePasso = a.uscita.passo; o.esceDur = a.uscita.durata || 600;
   }
   if ((el.tipo === 'video' || el.tipo === 'audio') && el.auto !== false) o.auto = '1';
-  if ((el.tipo === 'video' || el.tipo === 'incorpora') && quizPronto(el)) o.quiz = JSON.stringify({ n: +el.quiz.n || 3, d: el.quiz.domande.filter(q => q.testo && q.r && q.r.length > 1).map(q => ({ t: +q.t || 0, tipo: q.tipo || 'scelta', testo: q.testo, r: q.r.map(r => ({ testo: r.testo || '', giusta: !!r.giusta })) })) });
+  if ((el.tipo === 'video' || el.tipo === 'incorpora') && quizPronto(el)) o.quiz = JSON.stringify({ n: +el.quiz.n || 3, s: { v: varsQuiz(stileQuiz(el)), pos: stileQuiz(el).pos || 'centro' }, d: el.quiz.domande.filter(q => q.testo && q.r && q.r.length > 1).map(q => ({ t: +q.t || 0, tipo: q.tipo || 'scelta', testo: q.testo, r: q.r.map(r => ({ testo: r.testo || '', giusta: !!r.giusta })) })) });
   if (el.tipo === 'audio' && el.mostra) o.mostra = '1';
   if (el.tipo === 'formula') o.tex = el.tex || '';
   if (el.tipo === 'connettore') { o.collegaDa = el.da; o.collegaA = el.a; }
@@ -4988,6 +5050,8 @@ function impostaColore(k, v) {
   else if (k === 'sfondoFascia') fasce()[fasciaSel].sfondo = v;
   else if (k === 'pen:c') { pennello.c = v; }
   else if (k.startsWith('nav:')) { const si = arch().sito; navSito(si); si.nav[k.slice(4)] = v; }
+  else if (k.startsWith('qs:')) { doc.quizStile = { ...(doc.quizStile || {}), [k.slice(3)]: v }; }
+  else if (k.startsWith('qse:')) { const el = elSel(); if (el && el.quiz) el.quiz.stile = { ...(el.quiz.stile || {}), [k.slice(4)]: v }; }
   else if (k.startsWith('sf_')) { const el = elSel(); if (el) el.sfumatura = { ...el.sfumatura, [k.slice(3)]: v }; }
   else if (k.startsWith('tx.')) { const el = elSel(); if (el) impostaPercorso(el, k.slice(3), v); }
   else { const el = elSel(); if (el) el[k] = v; }
@@ -5699,6 +5763,7 @@ function pannelloPresentazione() {
   h += sezione('Movimento', '<label style="display:flex;gap:8px;margin-bottom:8px"><input type="checkbox" data-doc="parallasse"' + (doc.parallasse ? ' checked' : '') + '> Parallasse 3D col mouse</label>' +
     '<label style="display:flex;gap:8px"><input type="checkbox" data-doc="tela"' + (doc.tela ? ' checked' : '') + '> Tela infinita con telecamera</label>' +
     '<p class="nota">Con la tela infinita le slide stanno tutte su un unico piano e la presentazione vola dall\'una all\'altra, ruotando e zoomando.</p>');
+  if (doc.slide.some(s => (s.elementi || []).some(e => (e.tipo === 'video' || e.tipo === 'incorpora') && e.quiz && e.quiz.on)) || doc.quizStile) h += sezioneStileQuizDoc();
   if (doc.tela) h += sezione('Mappa della tela', '<svg class="mappa" id="mappa"></svg><p class="nota">Trascina le slide per spostarle. Clic per selezionarne una.</p>' +
     '<div class="pulsanti"><button data-disponi="riga">In fila</button><button data-disponi="griglia">Griglia</button><button data-disponi="spirale">Spirale</button><button data-disponi="matrioska">Matrioska</button><button data-disponi="caos">Sparse</button></div>');
   return h;
@@ -5958,6 +6023,16 @@ pn.addEventListener('click', e => {
 });
 pn.addEventListener('input', e => {
   if (e.target.dataset.palette) { e.target.nextElementSibling.style.background = e.target.value; return; }
+  if (e.target.dataset.qs != null || e.target.dataset.qse != null) {   // stile dei quiz (progetto o video)
+    const t = e.target, proprio = t.dataset.qse != null, k = proprio ? t.dataset.qse : t.dataset.qs, el = elSel();
+    if (proprio && !(el && el.quiz)) return;
+    prepara();
+    const o = proprio ? (el.quiz.stile = { ...(el.quiz.stile || {}) }) : (doc.quizStile = { ...(doc.quizStile || {}) });
+    if (k === 'preset') { if (!t.value) return; for (const c of CHIAVI_QUIZ) delete o[c]; o.preset = t.value; }
+    else o[k] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? (t.value === '' ? null : +t.value) : t.value;
+    if (t.type !== 'number') { chiudi(); disegnaPannello(); } else { const b = pn.querySelector('.qz-prova'); if (b) { const st = stileQuiz(proprio ? el : null); for (const [x, y] of Object.entries(varsQuiz(st))) b.style.setProperty(x, y); } }
+    return;
+  }
   if (e.target.dataset.qz) {   // campi delle domande del quiz nel video: si scrive senza ridisegnare il pannello
     const el = elSel(); if (!el || !el.quiz) return;
     const [i, k, j] = e.target.dataset.qz.split(':'), d = el.quiz.domande[+i]; if (!d) return;
@@ -6104,6 +6179,7 @@ pn.addEventListener('click', e => {
     return cambia(() => { el.quiz = el.quiz || { on: true }; const D = el.quiz.domande = el.quiz.domande || [];
       if (az === 'piu') { const ult = D.length ? Math.max(...D.map(d => +d.t || 0)) : 0; D.push({ t: ult + 30, tipo: 'scelta', testo: '', r: [{ testo: '', giusta: true }, { testo: '', giusta: false }, { testo: '', giusta: false }] }); }
       if (az === 'via') D.splice(+i, 1);
+      if (az === 'qui') D.splice(+i + 1, 0, { t: +D[+i].t || 0, tipo: 'scelta', testo: '', r: [{ testo: '', giusta: true }, { testo: '', giusta: false }, { testo: '', giusta: false }] });
       if (az === 'piuR') D[+i].r.push({ testo: '', giusta: false });
       if (az === 'viaR' && D[+i].r.length > 2) { D[+i].r.splice(+j, 1); if (!D[+i].r.some(r => r.giusta)) D[+i].r[0].giusta = true; }
       D.sort((a, b) => (+a.t || 0) - (+b.t || 0)); }); }
@@ -6128,7 +6204,8 @@ pn.addEventListener('change', e => {
   }
   if (e.target.dataset.palette) return cambiaPalette(e.target.dataset.palette, e.target.value);
   if (e.target.hasAttribute('data-navpreset')) { if (e.target.value) applicaStileMenu(e.target.value); return; }
-  if (e.target.dataset.qz) { chiudi(); return; }   // campi del quiz: niente ridisegno (il campo dopo perderebbe il clic)
+  if (e.target.dataset.qz) { chiudi(); return; }
+  if (e.target.dataset.qs != null || e.target.dataset.qse != null) { chiudi(); if (e.target.type === 'number') disegnaPannello(); return; }   // campi del quiz: niente ridisegno (il campo dopo perderebbe il clic)
   if (e.target.dataset.siimg && e.target.files && e.target.files[0]) return impostaImmagineSito(e.target.dataset.siimg, e.target.files[0]);
   if (e.target.dataset.seqimg != null && e.target.files && e.target.files.length) return sequenzaDaImmagini(e.target.files);
   if (e.target.dataset.seqvid != null && e.target.files && e.target.files[0]) return sequenzaDaVideo(e.target.files[0]);
