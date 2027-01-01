@@ -7211,6 +7211,17 @@ function fineEl(el) {
   return f;
 }
 // quanto serve a una slide perché tutto si veda: transizione, animazioni iniziali, ogni passo, una pausa per leggere
+// «una pagina per slide»: il clic in cui la slide è più piena (entrati i suoi elementi, prima che qualcuno esca).
+// A parità, il più avanti. Prima si prendeva sempre la fine: una slide che svuota tutto con un clic usciva vuota.
+function clicPieno(s) {
+  const n = passiSlide(s), vis = s.elementi.filter(e => !e.nascosto);
+  let meglio = n, max = -1;
+  for (let k = 0; k <= n; k++) {
+    const c = vis.filter(e => { const a = e.anim || {}; return ((a.passo || 0) <= k) && !(uscitaVera(a) && a.uscita.passo <= k); }).length;
+    if (c >= max) { max = c; meglio = k; }
+  }
+  return meglio;
+}
 function minimoSlide(s, i) {
   const tr = i === 0 ? 0 : ((s.transizione && s.transizione.durata) || 700);
   const k = passiSlide(s);
@@ -7426,7 +7437,7 @@ function disegnaEsportaPdf() {
     '<div class="ev-riga"><span>Motore</span><span class="seg" role="radiogroup"><button data-epmotore="schermo" class="' + (statoPdf.motore === 'schermo' ? 'on' : '') + '">Fedele · cattura lo schermo</button><button data-epmotore="ricostruita" class="' + (statoPdf.motore === 'ricostruita' ? 'on' : '') + '">Rapido · senza permessi</button></span></div>' +
     '<div class="ev-riga"><span>Qualità</span><span class="seg" role="radiogroup"><button data-epscala="1" class="' + (statoPdf.scala === 1 ? 'on' : '') + '">Normale · ' + LW() + ' px</button><button data-epscala="2" class="' + (statoPdf.scala === 2 ? 'on' : '') + '">Alta · ' + LW() * 2 + ' px</button></span></div>' +
     '<p class="nota">' + n + (n === 1 ? ' pagina' : ' pagine') + '. Ogni pagina è la cattura della slide come si vede in presentazione: sfondo, effetti, grafici e immagini compresi. ' +
-    (statoPdf.modo === 'slide' ? 'Si cattura lo stato finale, dopo tutti i clic: un elemento che esce con un clic non compare.' : 'Si cattura la slide all\'inizio e dopo ogni clic.') +
+    (statoPdf.modo === 'slide' ? 'Si cattura la slide quando è più piena: dopo i clic che fanno entrare, prima di quelli che fanno uscire.' : 'Si cattura la slide all\'inizio e dopo ogni clic.') +
     (statoPdf.motore === 'schermo'
       ? ' <b>Fedele</b>: la presentazione parte in questa scheda e ogni pagina è una foto di quello che vedi, identica alla proiezione. Il browser chiede una volta il permesso: scegli <b>questa scheda</b> (in Safari la finestra). Non toccare mouse e tastiera finché non finisce; ci vogliono circa ' + Math.ceil(stimaPdfSchermo() / 1000) + ' secondi.'
       : ' <b>Rapido</b>: ridisegna le slide senza chiedere permessi; in Safari ombre, bagliori e spazi tra le parole possono uscire sbagliati.') +
@@ -7495,12 +7506,13 @@ async function pdfSchermo(opz) {
     for (let i = 0; i < doc.slide.length; i++) {
       const m = minimoSlide(doc.slide[i], i);
       await attendi(m.tr + m.base + 700);
+      const kp = perPasso ? -1 : clicPieno(doc.slide[i]);
       for (let j = 0; j < m.passi.length; j++) {
-        if (perPasso) await cattura();
+        if (perPasso || j === kp) await cattura();
         cmdSchermo('next');
         await attendi((m.passi[j] || 0) + 700);
       }
-      await cattura();
+      if (perPasso || kp === m.passi.length) await cattura();
       if (opz.quiz && domandeQuizSlide(doc.slide[i])) await pagineQuiz(fr.contentWindow, cattura, attendi);
       if (i < doc.slide.length - 1) cmdSchermo('next');
     }
@@ -7616,12 +7628,13 @@ async function pdfFotogrammi(opz) {
     for (let i = 0; i < doc.slide.length; i++) {
       const m = minimoSlide(doc.slide[i], i);
       await scorri(m.tr + m.base + 1200);
+      const kp = perPasso ? -1 : clicPieno(doc.slide[i]);
       for (let j = 0; j < m.passi.length; j++) {
-        if (perPasso) await cattura();
+        if (perPasso || j === kp) await cattura();
         w.deck.next();
         await scorri((m.passi[j] || 0) + 1200);
       }
-      await cattura();
+      if (perPasso || kp === m.passi.length) await cattura();
       if (opz.quiz && domandeQuizSlide(doc.slide[i])) await pagineQuiz(w, cattura, async ms => { await scorri(ms); });
       if (i < doc.slide.length - 1) w.deck.next();
     }
