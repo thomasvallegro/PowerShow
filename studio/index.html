@@ -1110,14 +1110,14 @@ const QuizVideo = (() => {
   };
   const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const mmss = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
-  let aperti = 0;
+  let aperti = 0, fermo = false;
   const avvia = el => {
     if (el._quiz) return;
     let cfg; try { cfg = JSON.parse(el.dataset.quiz); } catch (e) { return; }
     const D = (cfg.d || []).filter(q => q && q.testo && Array.isArray(q.r) && q.r.length > 1).sort((a, b) => a.t - b.t);
     const A = adattatore(el);
-    if (!D.length || !A) return;
-    el._quiz = true;
+    if (!D.length) return;
+    el._quiz = true; el._quizN = D.length;
     const N = Math.max(1, +cfg.n || 3), S = D.map(() => ({ ok: false, tent: 0, giri: 0, primo: false }));
     let ap = -1, tent = 0, scelte = new Set(), bloc = false, finito = false;
     const box = document.createElement('div'); box.className = 'quiz-vid pos-' + String((cfg.s && cfg.s.pos) || 'centro').replace(/[^a-z]/g, ''); box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
@@ -1161,6 +1161,13 @@ const QuizVideo = (() => {
       if (b) { const j = +b.dataset.j; if (D[ap].tipo === 'multi') { if (scelte.has(j)) scelte.delete(j); else scelte.add(j); disegna(); } else { scelte = new Set([j]); rispondi(); } return; }
       if (e.target.closest('[data-conferma]') && scelte.size) rispondi();
     });
+    // per il PDF: la domanda k con le risposte giuste segnate
+    el._quizSol = k => { const q = D[k]; if (!q) return; const g = new Set(q.r.map((r, j) => r.giusta ? j : -1).filter(j => j >= 0));
+      box.innerHTML = '<div class="qv-carta"><div class="qv-testa">Domanda ' + (k + 1) + ' di ' + D.length + ' · ' + mmss(q.t) + ' · soluzione</div><div class="qv-dom">' + esc(q.testo) + '</div>' +
+        '<div class="qv-risp">' + q.r.map((r, j) => '<div class="qv-r' + (g.has(j) ? ' qv-giusta' : ' qv-no') + '">' + (g.has(j) ? '<span class="qv-box">✓</span>' : '<span class="qv-box"></span>') + esc(r.testo) + '</div>').join('') + '</div></div>';
+      apri(); };
+    el._quizTogli = () => { chiudi(); };
+    if (!A) return;
     A.fine(() => {
       if (finito || S.some(x => !x.ok)) return;
       finito = true; ap = -1;
@@ -1171,6 +1178,7 @@ const QuizVideo = (() => {
       apri();
     });
     setInterval(() => {
+      if (fermo) return;
       if (ap >= 0) { if (A.gioca()) A.pausa(); return; }
       const i = S.findIndex(x => !x.ok);
       if (i >= 0 && A.t() >= D[i].t - .15) mostra(i);   // anche se si è trascinata la barra oltre: si torna alla domanda
@@ -1192,8 +1200,13 @@ const QuizVideo = (() => {
     '.qv-box { display: inline-grid; place-items: center; flex: none; width: 1.2em; height: 1.2em; border: 2px solid currentColor; border-radius: 5px; font-size: .8em; }' +
     '.qv-az { display: flex; gap: .5em; margin-top: .7em; } .qv-ok { justify-content: center; width: auto; background: var(--qv-acc); border-color: var(--qv-acc); color: var(--qv-carta); font-weight: 700; } .qv-ok[disabled] { opacity: .45; }' +
     '.qv-msg { margin-top: .7em; padding: .55em .8em; border-radius: calc(var(--qv-r) * .5); font-weight: 600; font-size: .85em; } .qv-msg.giusto { background: color-mix(in srgb, var(--qv-ok) 20%, transparent); color: var(--qv-ok); } .qv-msg.sbagliato { background: color-mix(in srgb, var(--qv-ko) 18%, transparent); color: var(--qv-ko); }' +
+    '.qv-r.qv-giusta { border-color: var(--qv-ok); background: color-mix(in srgb, var(--qv-ok) 20%, transparent); font-weight: 700; } .qv-r.qv-giusta .qv-box { color: var(--qv-ok); } .qv-r.qv-no { opacity: .55; }' +
     '.qv-riep { margin: .2em 0 0; padding-left: 1.2em; font-size: .8em; } .qv-riep li { margin: .35em 0; } .qv-riep small { display: block; opacity: .65; }' +
     '@media (prefers-reduced-transparency: reduce) { .quiz-vid { backdrop-filter: none; background: rgb(0 0 0 / .8); } }';
+  // comandi per l'esportazione PDF: quante domande nella slide attiva, mostra la soluzione k dell'n-esimo video, togli
+  const inSlide = () => [...document.querySelectorAll('.slide.attiva [data-quiz]')];
+  window.prswQuiz = { ferma: () => { fermo = true; }, elenco: () => inSlide().map(e => { avvia(e); return e._quizN || 0; }),
+    soluzione: (n, k) => { const e = inSlide()[n]; if (e && e._quizSol) e._quizSol(k); }, togli: () => inSlide().forEach(e => e._quizTogli && e._quizTogli()) };
   const via = () => { document.head.append(st); setTimeout(() => document.querySelectorAll('[data-quiz]').forEach(avvia), 50); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', via); else via();
   return { avvia };
@@ -7376,7 +7389,9 @@ async function videoFotogrammi(opz) {
 /* ---------------------------------------------------------------- PDF: cattura delle slide
    Ogni pagina è un'immagine della slide come appare proiettata (sfondo, effetti, grafici, foto),
    presa con lo stesso orologio finto del video: animazioni finite, contatori al valore finale. */
-const statoPdf = { modo: 'slide', scala: 2, motore: 'schermo', lavoro: null };
+const statoPdf = { modo: 'slide', scala: 2, motore: 'schermo', lavoro: null, quiz: true };
+// domande dei quiz nei video di una slide (una pagina PDF ciascuna, con la soluzione)
+const domandeQuizSlide = s => (s.elementi || []).filter(e => (e.tipo === 'video' || e.tipo === 'incorpora') && quizPronto(e)).reduce((n, e) => n + e.quiz.domande.filter(q => q.testo && q.r && q.r.length > 1).length, 0);
 // html-to-image copia gli stili calcolati degli elementi HTML, ma negli SVG lascia «var(--accento)» senza valore: li risolviamo prima di catturare
 function risolviColoriSvg(d) {
   const w = d.defaultView;
@@ -7395,7 +7410,7 @@ function apriEsportaPdf() {
   $('#esportaPdf').hidden = false;
   disegnaEsportaPdf();
 }
-function paginePdf() { return doc.slide.reduce((n, s) => n + (statoPdf.modo === 'passi' ? passiSlide(s) + 1 : 1), 0); }
+function paginePdf() { return doc.slide.reduce((n, s) => n + (statoPdf.modo === 'passi' ? passiSlide(s) + 1 : 1) + (statoPdf.quiz ? domandeQuizSlide(s) : 0), 0); }
 function disegnaEsportaPdf() {
   const n = paginePdf();
   $('#esportaPdf .corpo-ev').innerHTML =
@@ -7407,7 +7422,8 @@ function disegnaEsportaPdf() {
     (statoPdf.motore === 'schermo'
       ? ' <b>Fedele</b>: la presentazione parte in questa scheda e ogni pagina è una foto di quello che vedi, identica alla proiezione. Il browser chiede una volta il permesso: scegli <b>questa scheda</b> (in Safari la finestra). Non toccare mouse e tastiera finché non finisce; ci vogliono circa ' + Math.ceil(stimaPdfSchermo() / 1000) + ' secondi.'
       : ' <b>Rapido</b>: ridisegna le slide senza chiedere permessi; in Safari ombre, bagliori e spazi tra le parole possono uscire sbagliati.') +
-    ' Video, audio e contenuti incorporati (YouTube) non vengono inclusi.</p>';
+    ' Video, audio e contenuti incorporati (YouTube) non vengono inclusi.</p>' +
+    (doc.slide.some(s => domandeQuizSlide(s)) ? '<label class="ev-riga" style="gap:8px;justify-content:flex-start"><input type="checkbox" data-epquiz' + (statoPdf.quiz ? ' checked' : '') + '> Domande dei quiz nei video con le soluzioni: una pagina per domanda, dopo la slide del video</label>' : '');
 }
 function stimaPdfSchermo() {
   return 3000 + doc.slide.reduce((t, s, i) => { const m = minimoSlide(s, i); return t + m.tr + m.base + 900 + m.passi.reduce((a, p) => a + (p || 0) + 900, 0); }, 0);
@@ -7455,7 +7471,7 @@ async function pdfSchermo(opz) {
     const tela = document.createElement('canvas');
     tela.width = LW() * scala; tela.height = LH() * scala;
     const cx = tela.getContext('2d');
-    const totale = doc.slide.reduce((n, s) => n + (perPasso ? passiSlide(s) + 1 : 1), 0), pagine = [];
+    const totale = paginePdf(), pagine = [];
     const cattura = async () => {
       if (annullato() || traccia.readyState === 'ended' || $('#presenta').hidden) throw new Error('annullato');
       await nuovoFotogramma();
@@ -7476,6 +7492,7 @@ async function pdfSchermo(opz) {
         await attendi((m.passi[j] || 0) + 700);
       }
       await cattura();
+      if (opz.quiz && domandeQuizSlide(doc.slide[i])) await pagineQuiz(fr.contentWindow, cattura, attendi);
       if (i < doc.slide.length - 1) cmdSchermo('next');
     }
     return creaPdf(pagine, doc.titolo || 'PowerShow');
@@ -7487,6 +7504,14 @@ async function pdfSchermo(opz) {
     if (!$('#presenta').hidden) esciPresentazione();
     foglio.hidden = false;
   }
+}
+// dopo la slide con un video interattivo: una pagina per ogni domanda, con le risposte giuste segnate
+async function pagineQuiz(w, cattura, aspetta) {
+  const Q = w.prswQuiz; if (!Q) return;
+  Q.ferma();
+  const conta = Q.elenco();
+  for (let n = 0; n < conta.length; n++) for (let k = 0; k < conta[n]; k++) { Q.togli(); Q.soluzione(n, k); await aspetta(350); await cattura(); }
+  Q.togli(); await aspetta(100);
 }
 // PDF minimo: una pagina per immagine JPEG, nessuna libreria
 function creaPdf(pagine, titolo) {
@@ -7541,7 +7566,7 @@ async function pdfFotogrammi(opz) {
     // il tempo finto avanza a passi di 50 ms, così contatori e animazioni a fotogrammi arrivano in fondo
     let T = 0;
     const scorri = async ms => { const fine = T + ms; while (T < fine) { T = Math.min(fine, T + 50); w.__orologio.avanza(T); } await attendi(0); };
-    const totale = doc.slide.reduce((n, s) => n + (perPasso ? passiSlide(s) + 1 : 1), 0), pagine = [];
+    const totale = paginePdf(), pagine = [];
     const cattura = async () => {
       if (annullato()) throw new Error('annullato');
       palco.style.transform = 'none';
@@ -7561,6 +7586,7 @@ async function pdfFotogrammi(opz) {
         await scorri((m.passi[j] || 0) + 1200);
       }
       await cattura();
+      if (opz.quiz && domandeQuizSlide(doc.slide[i])) await pagineQuiz(w, cattura, async ms => { await scorri(ms); });
       if (i < doc.slide.length - 1) w.deck.next();
     }
     return creaPdf(pagine, doc.titolo || 'PowerShow');
@@ -7568,6 +7594,7 @@ async function pdfFotogrammi(opz) {
 }
 $('#esportaPdf').addEventListener('click', async e => {
   const m = e.target.closest('[data-epmodo]'), sc = e.target.closest('[data-epscala]'), mo = e.target.closest('[data-epmotore]');
+  if (e.target.hasAttribute('data-epquiz') && !statoPdf.lavoro) { statoPdf.quiz = e.target.checked; return disegnaEsportaPdf(); }
   if (mo && !statoPdf.lavoro) { statoPdf.motore = mo.dataset.epmotore; return disegnaEsportaPdf(); }
   if (m && !statoPdf.lavoro) { statoPdf.modo = m.dataset.epmodo; return disegnaEsportaPdf(); }
   if (sc && !statoPdf.lavoro) { statoPdf.scala = +sc.dataset.epscala; return disegnaEsportaPdf(); }
@@ -7580,7 +7607,7 @@ $('#esportaPdf').addEventListener('click', async e => {
     $('#esportaPdf').classList.add('in-corso');
     etichetta.textContent = 'Preparo le slide…';
     try {
-      const blob = await (statoPdf.motore === 'schermo' ? pdfSchermo : pdfFotogrammi)({ perPasso: statoPdf.modo === 'passi', scala: statoPdf.scala, annullato: () => lavoro.annulla,
+      const blob = await (statoPdf.motore === 'schermo' ? pdfSchermo : pdfFotogrammi)({ perPasso: statoPdf.modo === 'passi', scala: statoPdf.scala, quiz: statoPdf.quiz, annullato: () => lavoro.annulla,
         avanzamento: (p, k, n) => { barra.style.width = (p * 100).toFixed(1) + '%'; etichetta.textContent = 'Pagina ' + k + ' di ' + n; } });
       await scaricaBlob(nomeFile() + '.pdf', blob);
       $('#esportaPdf').hidden = true;
