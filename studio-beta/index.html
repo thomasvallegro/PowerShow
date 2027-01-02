@@ -2261,6 +2261,7 @@ class Regista {
     if (n === this.i) return;
     if (this._riavvolgi) this._riavvolgi();
     const da = this.slide[this.i], a = this.slide[n];
+    if (this._mmPulisci) this._mmPulisci();   // un Magic Move ancora in corso: via lo strato di sfondo e le dissolvenze
     // tornando indietro si usa, al contrario, la transizione con cui si era arrivati alla slide che si lascia
     const tr = indietro && da ? da : a;
     const tipo = subito || RIDUCI || !da ? 'nessuna' : (tr.dataset.transizione || 'dissolvenza');
@@ -2304,7 +2305,9 @@ class Regista {
   transizione(da, a, tipo, durata, segno, prima, inverti) {
     da.classList.add('uscente');
     const o = { duration: durata, easing: EASE }, anims = [];
+    let pulisci = null;
     const fine = () => {
+      if (pulisci) pulisci();
       da.classList.remove('uscente');
       if (inverti) { a.classList.remove('attiva'); ferma(a); da.classList.add('attiva'); } else ferma(da);
       for (const s of [a, da]) { s.getAnimations().forEach(x => x.cancel()); s.style.filter = s.style.opacity = s.style.transformOrigin = ''; s.classList.remove('veneziana'); }
@@ -2365,9 +2368,24 @@ class Regista {
         if (v.usati) { const pz = el.querySelectorAll('.pz'); v.usati.forEach(j => { if (pz[j]) pz[j].style.visibility = 'hidden'; }); }
         else el.style.visibility = 'hidden';
       }
-      const bg = getComputedStyle(a).backgroundColor;
-      da.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durata * .6, fill: 'forwards' });
-      anims.push(a.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, { backgroundColor: bg }], { duration: durata, easing: 'ease' }));
+      /* Niente calo di luminosità: la slide che si lascia resta piena sotto e svaniscono solo i suoi elementi;
+         lo sfondo della nuova (colore, motivo, vignetta, grana, sfumatura) entra come uno strato che si dissolve sopra.
+         Prima svanivano insieme slide vecchia e sfondo nuovo: a metà strada trasparivano il nero dello schermo e due vignette. */
+      if (!document.getElementById('prsw-mm')) document.head.insertAdjacentHTML('beforeend', '<style id="prsw-mm">.slide.mm-trasp { background: transparent !important; }</style>');
+      const cs = getComputedStyle(a), strato = document.createElement('div');
+      strato.className = 'mm-fondo'; strato.setAttribute('aria-hidden', 'true');
+      strato.style.cssText = 'position:absolute;inset:0;pointer-events:none;background-color:' + cs.backgroundColor + ';background-image:' + cs.backgroundImage +
+        ';background-size:' + cs.backgroundSize + ';background-position:' + cs.backgroundPosition + ';background-repeat:' + cs.backgroundRepeat + ';background-blend-mode:' + cs.backgroundBlendMode;
+      a.prepend(strato); a.classList.add('mm-trasp');
+      const via = [];
+      for (const el of da.querySelectorAll('.el')) {
+        const su = el.parentElement && el.parentElement.closest('.el');
+        if (su && da.contains(su)) continue;   // i figli svaniscono con il genitore
+        via.push(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: durata * .6, easing: 'ease', fill: 'forwards' }));
+      }
+      pulisci = () => { via.forEach(x => x.cancel()); strato.remove(); a.classList.remove('mm-trasp'); if (this._mmPulisci === pulisci) this._mmPulisci = null; };
+      this._mmPulisci = pulisci;
+      anims.push(strato.animate([{ opacity: 0 }, { opacity: 1 }], { duration: durata, easing: 'ease' }));
     }
     if (inverti) for (const x of anims) if (x.effect) {   // la stessa transizione, riprodotta dalla fine all'inizio
       x.effect.updateTiming({ fill: 'both' });
