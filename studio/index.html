@@ -2723,7 +2723,7 @@ function curvaPillola(el) {
   const r = Math.round((el.arrot == null ? 100 : el.arrot) / 100 * Math.min(el.w || 0, el.h || 0) / 2) + 'px';
   return el.latiCurva === 'sinistra' ? r + ' 0 0 ' + r : el.latiCurva === 'destra' ? '0 ' + r + ' ' + r + ' 0' : r;
 }
-const FORME = { rett: 'Rettangolo', cerchio: 'Cerchio / ellisse', pillola: 'Pillola', triangolo: 'Triangolo', rombo: 'Rombo', esagono: 'Esagono', stella: 'Stella', freccia: 'Freccia', fumetto: 'Fumetto' };
+const FORME = { rett: 'Rettangolo', cerchio: 'Cerchio / ellisse', pillola: 'Pillola', triangolo: 'Triangolo', rombo: 'Rombo', esagono: 'Esagono', stella: 'Stella', freccia: 'Freccia', fumetto: 'Fumetto', linea: 'Linea' };
 const POLIGONI = {
   triangolo: 'polygon(50% 0, 100% 100%, 0 100%)',
   rombo: 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)',
@@ -3344,6 +3344,8 @@ function cssProps(el) {
     if (el.maiuscolo) p.push(['text-transform', 'uppercase']);
     if (el.spaziatura) p.push(['letter-spacing', el.spaziatura + 'em']);
     if (el.fondo && el.fondo !== 'nessuno') p.push(['background-color', colore(el.fondo)], ['padding', '0.15em 0.3em']);
+  } else if (el.tipo === 'forma' && el.forma === 'linea') {
+    p.push(['overflow', 'visible']);   // la linea si disegna in SVG (svgLinea): punte e onde possono uscire dal riquadro
   } else if (el.tipo === 'forma') {
     p.push(['background-color', colore(el.fondo || 'accento')], ['border-radius', el.forma === 'cerchio' ? '50%' : el.forma === 'pillola' ? curvaPillola(el) : (el.raggio || 0) + 'px']);
     if (grad) p.push(['background-image', grad]);
@@ -3605,6 +3607,96 @@ function attrsEl(el) {
   if (el.opacita != null && el.opacita < 1) o.op = el.opacita;
   return o;
 }
+/* ---- linea vera (forma «linea»): tratto SVG orizzontale se il riquadro è più largo che alto, verticale altrimenti.
+   Stili: continua, tratteggiata, puntini, tratto-punto, onda, zig-zag, catena, simboli; 1-3 linee parallele;
+   colori: uno solo, sfumatura lungo la linea o sequenza (ogni trattino/onda/simbolo il colore dopo); estremità a scelta. */
+const STILI_LINEA = { continua: 'Continua', tratteggio: 'Tratteggiata', puntini: 'Puntini', trattopunto: 'Tratto-punto', onda: 'Ondulata', zigzag: 'Zig-zag', catena: 'Catena', simboli: 'Simboli / emoji' };
+const CAPI_LINEA = { nessuna: 'Nessuna', freccia: 'Freccia piena', aperta: 'Freccia aperta', cerchio: 'Cerchio', quadrato: 'Quadrato', barra: 'Barretta' };
+const PUNTE_LINEA = { piatta: 'Piatta', tonda: 'Arrotondata', quadra: 'Squadrata' };
+const MODI_LINEA = { unico: 'Un colore', sfumatura: 'Sfumatura (dissolvenza)', sequenza: 'Sequenza (un colore dopo l\'altro)' };
+let idLinea = 0;
+function coloriLinea(el) {
+  const L = el.linea || {}, m = L.modo || 'unico', n = m === 'unico' ? 1 : Math.max(2, Math.min(4, +L.nColori || 2));
+  return [el.fondo || 'testo', L.c2 || 'accento', L.c3 || 'accento2', L.c4 || 'debole'].slice(0, n);
+}
+function lineaSottile(el) { const a = Math.min(el.w, el.h), b = Math.max(el.w, el.h); return el.tipo === 'forma' && el.forma !== 'linea' && a > 0 && a <= 24 && b / a >= 6; }
+function inLinea(el) {   // rettangolo sottile → linea uguale a vista: stesso riquadro, spessore = lato corto
+  const a = Math.max(1, Math.round(Math.min(el.w, el.h) * 10) / 10);
+  const tonda = el.forma === 'pillola' || (el.raggio || 0) >= a / 2;
+  el.linea = { spessore: a, ...(tonda ? { punta: 'tonda' } : {}), ...(el.linea || {}) };
+  el.forma = 'linea';
+}
+function svgLinea(el) {
+  const L = el.linea || {}, f = x => +(+x).toFixed(2);
+  const w = Math.max(1, +el.w || 1), h = Math.max(1, +el.h || 1), oriz = w >= h, lung = oriz ? w : h, alto = oriz ? h : w;
+  const sp = Math.max(.5, +L.spessore || Math.min(alto, 8));
+  const stile = STILI_LINEA[L.stile] ? L.stile : 'continua', modo = MODI_LINEA[L.modo] ? L.modo : 'unico', col = coloriLinea(el), N = col.length;
+  const nP = Math.max(1, Math.min(3, +L.multi || 1)), dist = +L.distanza || sp * 2.2;
+  const y0 = alto / 2, righe = Array.from({ length: nP }, (_, i) => y0 + (i - (nP - 1) / 2) * dist);
+  const id = 'pln' + (++idLinea).toString(36) + Math.random().toString(36).slice(2, 6);
+  const paint = k => modo === 'sfumatura' ? 'url(#' + id + ')' : colore(col[((k % N) + N) % N]);
+  const ampio = stile === 'onda' ? (+L.ampiezza || sp * 1.6) * 1.2 + sp / 2 : stile === 'zigzag' ? (+L.ampiezza || sp * 1.6) + sp / 2 : stile === 'catena' ? (+L.ampiezza || Math.max(sp * 2.2, 6)) + sp / 2 : 0;
+  const hh = Math.max(sp * 1.7, (nP - 1) * dist / 2 + sp * 1.4, ampio * 1.15);
+  const ci = CAPI_LINEA[L.inizio] ? L.inizio : 'nessuna', cf = CAPI_LINEA[L.fine] ? L.fine : 'nessuna';
+  const accorcia = c => c === 'freccia' ? hh * 1.5 : c === 'aperta' ? sp * .7 : c === 'cerchio' ? hh * .85 : c === 'quadrato' ? hh * .8 : c === 'barra' ? sp / 2 : 0;
+  const x0 = Math.min(lung / 2, accorcia(ci)), x1 = Math.max(lung / 2, lung - accorcia(cf)), tratto0 = Math.max(.01, x1 - x0);
+  let cap = { piatta: 'butt', tonda: 'round', quadra: 'square' }[L.punta] || (stile === 'puntini' ? 'round' : 'butt');
+  let defs = modo === 'sfumatura' ? '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="' + f(lung) + '" y2="0">' +
+    col.map((c, i) => '<stop offset="' + f(i / (N - 1)) + '" style="stop-color:' + colore(c) + '"/>').join('') + '</linearGradient>' : '';
+  const traccia = (d, k, extra = '', spess = sp, capx = cap) => '<path d="' + d + '" style="fill:none;stroke:' + paint(k) + ';stroke-width:' + f(spess) + 'px;stroke-linecap:' + capx + ';stroke-linejoin:round' + extra + '"/>';
+  let corpo = '';
+  if (['continua', 'tratteggio', 'puntini', 'trattopunto'].includes(stile)) {
+    const punto = cap === 'butt' ? sp : .01;   // con la punta piatta il puntino è un quadratino
+    const d = +L.trat || sp * 4, g = +L.spazio || (stile === 'puntini' ? sp * 2 : sp * 2.5);
+    const pat = stile === 'tratteggio' ? [d, g] : stile === 'puntini' ? [punto, Math.max(g, .01)] : stile === 'trattopunto' ? [d, g, punto, g] : null;
+    for (const y of righe) {
+      const dd = 'M' + f(x0) + ' ' + f(y) + 'H' + f(x1);
+      if (modo !== 'sequenza') { corpo += traccia(dd, 0, pat ? ';stroke-dasharray:' + pat.map(f).join(' ') : ''); continue; }
+      const p = pat || [+L.trat || Math.max(sp * 4, Math.min(120, tratto0 / (N * 2))), 0], P = p.reduce((a, b) => a + b, 0);
+      for (let k = 0; k < N; k++) { const a = p.slice(); a[a.length - 1] += (N - 1) * P; corpo += traccia(dd, k, ';stroke-dasharray:' + a.map(f).join(' ') + ';stroke-dashoffset:' + f(-k * P)); }
+    }
+  } else if (stile === 'onda' || stile === 'zigzag') {
+    const A = +L.ampiezza || sp * 1.6, lam0 = +L.passo || Math.max(sp * 8, 16), n = Math.max(1, Math.round(tratto0 / lam0)), lam = tratto0 / n;
+    for (const y of righe) {
+      const pezzi = [];
+      for (let i = 0; i < n; i++) {
+        const a = x0 + i * lam;
+        pezzi.push(stile === 'onda'
+          ? 'Q' + f(a + lam / 4) + ' ' + f(y - 2 * A) + ' ' + f(a + lam / 2) + ' ' + f(y) + 'Q' + f(a + lam * 3 / 4) + ' ' + f(y + 2 * A) + ' ' + f(a + lam) + ' ' + f(y)
+          : 'L' + f(a + lam / 4) + ' ' + f(y - A) + 'L' + f(a + lam * 3 / 4) + ' ' + f(y + A) + 'L' + f(a + lam) + ' ' + f(y));
+      }
+      if (modo !== 'sequenza') corpo += traccia('M' + f(x0) + ' ' + f(y) + pezzi.join(''), 0);
+      else pezzi.forEach((q, i) => { corpo += traccia('M' + f(x0 + i * lam) + ' ' + f(y) + q, i); });
+    }
+  } else if (stile === 'catena') {
+    const A = +L.ampiezza || Math.max(sp * 2.2, 6), lm = +L.passo || A * 3.2, passo = lm * .72;
+    const n = Math.max(1, Math.floor((tratto0 - lm) / passo) + 1), avanzo = tratto0 - (lm + (n - 1) * passo);
+    for (const y of righe) for (let i = 0; i < n; i++) {
+      const x = x0 + avanzo / 2 + i * passo, alt = i % 2 ? Math.max(sp * 1.2, A * .55) : A;
+      corpo += '<rect x="' + f(x) + '" y="' + f(y - alt) + '" width="' + f(lm) + '" height="' + f(alt * 2) + '" rx="' + f(alt) + '" style="fill:none;stroke:' + paint(modo === 'sequenza' ? i : 0) + ';stroke-width:' + f(sp) + 'px"/>';
+    }
+  } else {   // simboli
+    const sim = String(L.simbolo || '★').slice(0, 8), dim = +L.dimSimbolo || Math.max(10, alto * .8), passo0 = +L.passo || dim * 1.5;
+    const n = Math.max(1, Math.floor(tratto0 / passo0)), passo = tratto0 / n;
+    for (const y of righe) for (let i = 0; i < n; i++) {
+      const cx = x0 + passo * (i + .5);
+      corpo += '<text x="' + f(cx) + '" y="' + f(y) + '" text-anchor="middle" dominant-baseline="central"' + (oriz ? '' : ' transform="rotate(-90 ' + f(cx) + ' ' + f(y) + ')"') +
+        ' style="fill:' + paint(modo === 'sequenza' ? i : 0) + ';font-size:' + f(dim) + 'px;font-family:var(--f-corpo),sans-serif">' + esc(sim) + '</text>';
+    }
+  }
+  const capo = (c, fine) => {
+    if (c === 'nessuna') return '';
+    const k = fine && modo === 'sequenza' ? N - 1 : 0, dir = fine ? 1 : -1, xe = fine ? lung : 0, pc = paint(k);
+    if (c === 'freccia') return '<path d="M' + f(xe) + ' ' + f(y0) + 'L' + f(xe - dir * hh * 1.5) + ' ' + f(y0 - hh) + 'L' + f(xe - dir * hh * 1.5) + ' ' + f(y0 + hh) + 'Z" style="fill:' + pc + '"/>';
+    if (c === 'aperta') return traccia('M' + f(xe - dir * hh * 1.2) + ' ' + f(y0 - hh) + 'L' + f(xe - dir * sp * .7) + ' ' + f(y0) + 'L' + f(xe - dir * hh * 1.2) + ' ' + f(y0 + hh), k, '', sp, 'round');
+    if (c === 'cerchio') return '<circle cx="' + f(xe - dir * hh * .85) + '" cy="' + f(y0) + '" r="' + f(hh * .85) + '" style="fill:' + pc + '"/>';
+    if (c === 'quadrato') return '<rect x="' + f(xe - dir * hh * .8 - hh * .8) + '" y="' + f(y0 - hh * .8) + '" width="' + f(hh * 1.6) + '" height="' + f(hh * 1.6) + '" style="fill:' + pc + '"/>';
+    return traccia('M' + f(xe - dir * sp / 2) + ' ' + f(y0 - hh) + 'V' + f(y0 + hh), k, '', sp, 'butt');   // barra
+  };
+  corpo += capo(ci, false) + capo(cf, true);
+  return '<svg class="linea-svg" viewBox="0 0 ' + f(w) + ' ' + f(h) + '" width="100%" height="100%" preserveAspectRatio="none" style="display:block;overflow:visible" aria-hidden="true">' +
+    (defs ? '<defs>' + defs + '</defs>' : '') + (oriz ? corpo : '<g transform="translate(' + f(w) + ' 0) rotate(90)">' + corpo + '</g>') + '</svg>';
+}
 function svgTracciato(el) {
   const vb = el.vb || [el.w, el.h];
   return '<svg viewBox="0 0 ' + vb[0] + ' ' + vb[1] + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + el.d + '" pathLength="1" style="fill: ' +
@@ -3681,6 +3773,7 @@ function nodoEl(el, opz) {
     else { const i = new Image(); i.src = srcDi(el.src); i.alt = el.alt || ''; i.draggable = false; d.append(i); }
   }
   if (el.tipo === 'tracciato' || el.tipo === 'connettore') d.innerHTML = svgTracciato(el);
+  if (el.tipo === 'forma' && el.forma === 'linea') d.innerHTML = svgLinea(el);
   if (el.tipo === 'formula') d.innerHTML = htmlFormula(el, true);
   if (['video', 'audio', 'incorpora', 'grafico', 'pdf'].includes(el.tipo)) d.innerHTML = htmlMedia(el, srcDi(el.src), opz && opz.mini);
   if (el.tipo === 'modulo') d.innerHTML = htmlModulo(el, true);
@@ -3796,6 +3889,7 @@ function genera(perMostrare = false, dati = null) {
       if (el.tipo === 'testo') dentro = contenutoTesto(el);
       if (el.tipo === 'tabella') dentro = htmlTabella(el);
       if (el.tipo === 'tracciato' || el.tipo === 'connettore') dentro = svgTracciato(el);
+      if (el.tipo === 'forma' && el.forma === 'linea') dentro = svgLinea(el);
       if (el.tipo === 'formula') dentro = htmlFormula(el, false);
       if (el.tipo === 'modulo') dentro = htmlModulo(el, perMostrare);
       if (el.tipo === 'disegni') dentro = htmlDisegni(el, dati, false, false, perMostrare);
@@ -4283,6 +4377,7 @@ function scalaMulti(e) {
     for (const [p, v] of cssProps(el)) n.style.setProperty(p, v);
     if (el.tipo === 'testo' && curvo(el)) n.innerHTML = contenutoTesto(el);
     if (el.tipo === 'tracciato' || el.tipo === 'connettore') n.innerHTML = svgTracciato(el);
+    if (el.tipo === 'forma' && el.forma === 'linea') n.innerHTML = svgLinea(el);
   }
   connettoriLive();
   disegnaSelezione();
@@ -4922,7 +5017,7 @@ $('#lista').addEventListener('drop', e => {
 $('#lista').addEventListener('dragend', () => { trascinata = null; document.querySelectorAll('.mini.sopra').forEach(x => x.classList.remove('sopra')); });
 
 /* ---------------------------------------------------------------- pannello destro */
-function opzioni(o, v) { return Object.entries(o).map(([k2, n]) => '<option value="' + esc(k2) + '"' + (k2 === v ? ' selected' : '') + '>' + n + '</option>').join(''); }
+function opzioni(o, v) { return Object.entries(o).filter(([, n]) => n !== undefined).map(([k2, n]) => '<option value="' + esc(k2) + '"' + (k2 === v ? ' selected' : '') + '>' + n + '</option>').join(''); }
 /* palette del tema modificabile dal pannello: cambiando un colore cambia ogni elemento che lo usa,
    sia con il nome del colore (accento, testo…) sia scritto a mano con lo stesso valore (#e32400) */
 function controlliSfondoStatico(s, pre = 'sl.') {
@@ -5230,6 +5325,34 @@ function numVecchio(chiave, val, etichetta, extra = '', attr = 'data-k') {
 }
 let sezioniChiuse = new Set();
 try { sezioniChiuse = new Set(JSON.parse(localStorage.getItem('prsw-chiuse') || '[]')); } catch (e) { /* niente */ }
+function sezioneLinea(el) {
+  const L = el.linea || {}, st = L.stile || 'continua', modo = L.modo || 'unico', sp = +L.spessore || Math.min(el.w, el.h, 8);
+  const sel = (k, o, v, et) => riga(et, '<select data-k="tx.linea.' + k + '">' + opzioni(o, v) + '</select>');
+  const n = (k, v, et, extra = 'min="0" step="1"') => num('tx.linea.' + k, v, et, extra);
+  let c = riga('Tipo', '<select data-k="forma">' + opzioni(FORME, 'linea') + '</select>') + sel('stile', STILI_LINEA, st, 'Stile');
+  let q = n('spessore', sp, 'Spessore', 'min="0.5" step="0.5"');
+  if (st === 'tratteggio' || st === 'trattopunto') q += n('trat', L.trat || '', 'Trattino', 'min="0" step="1" placeholder="' + Math.round(sp * 4) + '"') + n('spazio', L.spazio || '', 'Spazio', 'min="0" step="1" placeholder="' + Math.round(sp * 2.5) + '"');
+  if (st === 'puntini') q += n('spazio', L.spazio || '', 'Distanza', 'min="0" step="1" placeholder="' + Math.round(sp * 2) + '"');
+  if (st === 'continua' && modo === 'sequenza') q += n('trat', L.trat || '', 'Tratto', 'min="1" step="1" placeholder="auto"');
+  if (st === 'onda' || st === 'zigzag' || st === 'catena') q += n('ampiezza', L.ampiezza || '', 'Ampiezza', 'min="0" step="1" placeholder="auto"') + n('passo', L.passo || '', st === 'catena' ? 'Anello' : 'Passo', 'min="2" step="1" placeholder="auto"');
+  if (st === 'simboli') q += n('dimSimbolo', L.dimSimbolo || '', 'Dimensione', 'min="4" step="1" placeholder="auto"') + n('passo', L.passo || '', 'Passo', 'min="2" step="1" placeholder="auto"');
+  c += '<div class="quattro">' + q + '</div>';
+  if (st === 'simboli') c += riga('Simbolo', '<input type="text" data-k="tx.linea.simbolo" maxlength="8" value="' + esc(L.simbolo || '★') + '" placeholder="★ • ♥ 🌱 …">') + '<p class="nota">Le emoji tengono i loro colori; i simboli di testo (★ • ♥ ✦ ◆) prendono i colori della linea.</p>';
+  c += sel('multi', { 1: 'Una', 2: 'Doppia', 3: 'Tripla' }, String(L.multi || 1), 'Linee');
+  if ((+L.multi || 1) > 1) c += '<div class="quattro">' + n('distanza', L.distanza || '', 'Distanza', 'min="0" step="0.5" placeholder="' + Math.round(sp * 2.2) + '"') + '</div>';
+  let col = sel('modo', MODI_LINEA, modo, 'Modo') + riga(modo === 'unico' ? 'Colore' : 'Colore 1', campoColore('fondo', el.fondo || 'testo'));
+  if (modo !== 'unico') {
+    const nc = Math.max(2, Math.min(4, +L.nColori || 2));
+    col += sel('nColori', { 2: '2 colori', 3: '3 colori', 4: '4 colori' }, String(nc), 'Quanti');
+    const def = { c2: 'accento', c3: 'accento2', c4: 'debole' };
+    for (let i = 2; i <= nc; i++) col += riga('Colore ' + i, campoColore('tx.linea.c' + i, L['c' + i] || def['c' + i]));
+    col += '<p class="nota">' + (modo === 'sfumatura' ? 'I colori sfumano uno nell\'altro dall\'inizio alla fine della linea.' : 'Ogni trattino, puntino, onda, anello o simbolo prende il colore successivo, poi si ricomincia.') + '</p>';
+  }
+  const est = sel('inizio', CAPI_LINEA, L.inizio || 'nessuna', 'Inizio') + sel('fine', CAPI_LINEA, L.fine || 'nessuna', 'Fine') +
+    sel('punta', PUNTE_LINEA, L.punta || (st === 'puntini' ? 'tonda' : 'piatta'), 'Punta del tratto');
+  return sezione('Linea', c + '<p class="nota">Orizzontale se il riquadro è più largo che alto, verticale al contrario; per inclinarla usa la rotazione.</p>') +
+    sezione('Colori della linea', col) + sezione('Estremità', est);
+}
 function sezione(titolo, corpo) {
   const chiave = titolo.replace(/\s+\d+$/, '');
   return '<div class="sezione' + (sezioniChiuse.has(chiave) ? ' chiusa' : '') + '" data-sez="' + esc(chiave) + '"><h3><button class="apri" data-chiudi="' + esc(chiave) + '" aria-expanded="' + !sezioniChiuse.has(chiave) + '">' + titolo + '</button></h3>' + corpo + '</div>';
@@ -5379,7 +5502,11 @@ function pannelloStile(el) {
     h += sezioneSfumatura(el);
     h += sezioneTestoExtra(el);
   } else if (el.tipo === 'forma') {
-    h += sezione('Forma', riga('Tipo', '<select data-k="forma">' + opzioni(FORME, el.forma || 'rett') + '</select>') +
+    if (el.forma === 'linea') h += sezioneLinea(el);
+    else h += sezione('Forma', riga('Tipo', '<select data-k="forma">' + opzioni(FORME, el.forma || 'rett') + '</select>') +
+      (lineaSottile(el) ? (() => { const alt = doc.slide.filter(s2 => s2 !== slideCorr() && s2.elementi.some(x => x.id === el.id && lineaSottile(x))).length;
+        return '<p class="nota">Questo rettangolo sottile può diventare una linea vera (tratteggi, puntini, motivi, colori, punte).</p><div class="pulsanti-riga" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button data-linea="una">↔ Trasforma in linea</button>' +
+          (alt ? '<button data-linea="tutte" title="Stesso elemento (stesso nome) nelle altre slide: così il Magic Move resta coerente">…anche nelle altre ' + alt + ' slide</button>' : '') + '</div>'; })() : '') +
       riga('Riempimento', campoColore('fondo', el.fondo || 'accento', true)) +
       (el.forma === 'pillola'
         ? '<div class="riga"><span>Curvatura <span class="valore">' + (el.arrot == null ? 100 : el.arrot) + '%</span></span><input type="range" data-k="arrot" min="0" max="100" step="1" value="' + (el.arrot == null ? 100 : el.arrot) + '" aria-label="Curvatura della pillola"></div>' +
@@ -5489,7 +5616,7 @@ function pannelloStile(el) {
   }
   if (el.tipo === 'immagine' || el.tipo === 'video') {
     const q = el.inquadra || {};
-    h += sezione('Forma, filtro e movimento', riga('Maschera', '<select data-k="maschera">' + opzioni({ nessuna: 'Nessuna (rettangolo)', ...FORME }, el.maschera || 'nessuna') + '</select>') +
+    h += sezione('Forma, filtro e movimento', riga('Maschera', '<select data-k="maschera">' + opzioni({ nessuna: 'Nessuna (rettangolo)', ...FORME, linea: undefined }, el.maschera || 'nessuna') + '</select>') +
       '<div class="quattro">' + num('tx.inquadra.s', q.s || 100, 'Scala foto', 'min="10" max="800" step="1"') + num('tx.inquadra.x', q.x || 0, 'Foto X', 'step="0.5"') + num('tx.inquadra.y', q.y || 0, 'Foto Y', 'step="0.5"') + '</div>' +
       '<div class="pulsanti"><button data-az="inquadra">' + (inquadra === el.id ? 'Fine' : 'Modifica maschera') + '</button><button data-az="inquadraCentra">Centra foto</button></div>' +
       '<p class="nota">Doppio clic sulla foto (o «Modifica maschera»): trascini la foto dentro la cornice, la ingrandisci dagli angoli della parte fuori cornice o con la rotella. La cornice si sposta e si ridimensiona come sempre. Invio o Esc per finire. X e Y sono in % della cornice; scala 100% = riempie la cornice.</p>' +
@@ -5574,6 +5701,7 @@ function sezioneTestoExtra(el) {
   return h;
 }
 function sezioneSfumatura(el) {
+  if (el.tipo === 'forma' && el.forma === 'linea') return '';   // la linea ha la sua sfumatura in «Colori della linea»
   const s = el.sfumatura || {};
   return sezione('Sfumatura', '<label style="display:flex;gap:8px;color:var(--ui-debole);margin-bottom:8px"><input type="checkbox" data-sf="on"' + (s.on ? ' checked' : '') + '> Usa una sfumatura' + (el.tipo === 'testo' ? ' nelle lettere' : '') + '</label>' +
     (s.on ? controlliSfumatura(s, 'sf_', 'data-sf') : ''));
@@ -6082,13 +6210,14 @@ pn.addEventListener('input', e => {
     const v = t.type === 'checkbox' ? t.checked : (t.type === 'number' || t.type === 'range') ? numero(t.value) : t.value;
     if (t.dataset.k.startsWith('fs.')) { impostaPercorso(fasce()[fasciaSel], t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
     else if (t.dataset.k.startsWith('sl.')) { impostaSlide(t.dataset.k.slice(3), v); const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
+    else if (t.dataset.k.startsWith('tx.linea.') && el) { const kk = t.dataset.k.slice(9); impostaPercorso(el, t.dataset.k.slice(3), ['multi', 'nColori'].includes(kk) ? +v : (t.type === 'number' && t.value === '') ? undefined : v); if (el.linea) for (const x of Object.keys(el.linea)) if (el.linea[x] === undefined) delete el.linea[x]; }
     else if (t.dataset.k.startsWith('tx.') && el) { impostaPercorso(el, t.dataset.k.slice(3), v); if (t.dataset.k === 'tx.quiz.on' && t.checked && !(el.quiz.domande && el.quiz.domande.length)) { el.quiz.domande = [{ t: 30, tipo: 'scelta', testo: '', r: [{ testo: '', giusta: true }, { testo: '', giusta: false }, { testo: '', giusta: false }] }]; el.quiz.n = el.quiz.n || 3; } if (t.dataset.k === 'tx.vetro.on' && t.checked && el.vetro && el.vetro.ver == null && Object.keys(el.vetro).length <= 1) el.vetro.ver = 2; const val = t.previousElementSibling && t.previousElementSibling.querySelector && t.previousElementSibling.querySelector('.valore'); if (val && t.type === 'range') val.textContent = t.value + (val.dataset.u || ''); }
     else if (t.dataset.k === 'sfondoSlide') slideCorr().sfondo = v;
     else if (t.dataset.k === 'sfondoFascia') fasce()[fasciaSel].sfondo = v;
     else if (t.dataset.k === 'pen:c') pennello.c = v;
     else if (t.dataset.k.startsWith('nav:')) { const si = arch().sito; navSito(si); si.nav[t.dataset.k.slice(4)] = v; }
     else if (el && t.dataset.k.startsWith('sf_')) el.sfumatura = { ...el.sfumatura, [t.dataset.k.slice(3)]: v };
-    else if (el) el[t.dataset.k] = v;
+    else if (el) { if (t.dataset.k === 'forma' && v === 'linea' && el.forma !== 'linea') inLinea(el); else el[t.dataset.k] = v; }
   }
   if (t.dataset.sf && el) {
     const s = el.sfumatura = { a: 'accento', b: 'accento2', angolo: 135, tipo: 'lineare', ...el.sfumatura };
@@ -6180,6 +6309,10 @@ pn.addEventListener('input', e => {
   if (t.dataset.a === 'audio') t.previousElementSibling.querySelector('.valore').textContent = t.value;
 });
 pn.addEventListener('click', e => {
+  const bl = e.target.closest('[data-linea]');
+  if (bl) { const el = elSel(); if (!el) return;
+    return cambia(() => { const id = el.id; inLinea(el);
+      if (bl.dataset.linea === 'tutte') for (const s2 of doc.slide) for (const x of s2.elementi) if (x.id === id && lineaSottile(x)) inLinea(x); }); }
   const cb = e.target.closest('[data-cel]');
   if (cb) {
     const el = elSel(); if (!el || el.tipo !== 'disegni') return;
@@ -8173,7 +8306,7 @@ const AZIONI = {
   testo: () => aggiungi({ tipo: 'testo', testo: 'Doppio clic per scrivere', x: 560, y: 470, w: 800, h: 90, dim: 64, peso: 700, font: 'titoli', colore: 'testo', allinea: 'center', anim: { entrata: 'sale', durata: 800, testo: 'parole', sfalsa: 90 } }),
   rett: () => aggiungi({ tipo: 'forma', forma: 'rett', fondo: 'accento', x: 760, y: 390, w: 400, h: 300, raggio: 0, anim: { entrata: 'zoom', durata: 900, curva: { tipo: 'elastica' } } }),
   cerchio: () => aggiungi({ tipo: 'forma', forma: 'cerchio', fondo: 'accento2', x: 810, y: 390, w: 300, h: 300, anim: { entrata: 'zoom', durata: 900, curva: { tipo: 'elastica' } } }),
-  linea: () => aggiungi({ tipo: 'forma', forma: 'rett', fondo: 'testo', x: 120, y: 536, w: 1680, h: 6, anim: { entrata: 'allunga', durata: 1000, curva: { tipo: 'dolce' } } }),
+  linea: () => aggiungi({ tipo: 'forma', forma: 'linea', linea: { spessore: 6 }, fondo: 'testo', x: 120, y: 527, w: 1680, h: 24, anim: { entrata: 'allunga', durata: 1000, curva: { tipo: 'dolce' } } }),
   penna: () => impostaModo(modo === 'penna' ? null : 'penna'),
   immagine: () => { $('#fileImg').dataset.sostituisci = ''; $('#fileImg').click(); },
   modificaVivo: () => { $('#presenta').hidden = true; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); aggiornaBarraOnda(); avviso('Modifica dal vivo: la presentazione continua nell\'altra finestra'); },
@@ -8416,6 +8549,7 @@ const AZIONI = {
   aggiungiFg: () => { if (!$('#basso').hidden || testina > 0) aggiungiFotogramma(elSel(), Math.round(testina)); else { const el = elSel(); aggiungiFotogramma(el, Math.round(tempiDi(el).fine + 1000)); } },
 };
 function aggiungiForma(forma, w = 360, h = 360) {
+  if (forma === 'linea') return AZIONI.linea();
   aggiungi({ tipo: 'forma', forma, fondo: 'accento', x: Math.round((LW() - w) / 2), y: Math.round((LH() - h) / 2), w, h, anim: { entrata: 'zoom', durata: 900, curva: { tipo: 'elastica' } } });
 }
 function apriMenu(sel2, b) {
@@ -8910,6 +9044,7 @@ $('#scena').addEventListener('pointermove', e => {
   const n = mappaNodi.get(el.id);
   n.removeAttribute('style');
   for (const [p, v] of cssProps(el)) n.style.setProperty(p, v);
+  if (el.tipo === 'forma' && el.forma === 'linea') n.innerHTML = svgLinea(el);
   connettoriLive();
   posizionaSelezione();
 });
